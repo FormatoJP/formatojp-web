@@ -1,0 +1,44 @@
+export function Footer() {
+  return (
+    <footer className="border-t border-hairline bg-linen/40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="text-center sm:text-left">
+          <p className="font-serif text-xl tracking-[0.14em] text-ink">FORMATO JP</p>
+          <p className="text-xs text-muted mt-1">Santiago del Estero, Argentina · formatojp.com.ar</p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-ink">
+          <a
+            href="https://instagram.com/formatojp"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 hover:text-algarrobo transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            <span>@formatojp</span>
+          </a>
+
+          <a
+            href="https://wa.me/5493855799313?text=Hola%20Jos%C3%A9%2C%20me%20interesa%20consultar%20por%20los%20cuadros%20de%20Formato%20JP."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 hover:text-algarrobo transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+              />
+            </svg>
+            <span>+54 9 385 579-9313</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}
