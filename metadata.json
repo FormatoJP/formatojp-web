@@ -1,0 +1,6 @@
+{
+  "name": "FORMATO JP — Fotografía de Autor & Cuadros en Algarrobo",
+  "description": "Fotografía documental real y sin IA de José Pavoni desde Santiago del Estero. Cuadros enmarcados artesanalmente en madera maciza de algarrobo, simulador a escala y asesoramiento de pared.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
