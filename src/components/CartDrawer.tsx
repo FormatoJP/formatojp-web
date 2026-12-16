@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
-import { buildOrderWhatsAppUrl, calculateCartTotals, formatARS } from '../utils/pricing';
+import { isLargeFormatSize } from '../data/shipping';
+import {
+  buildOrderWhatsAppUrl,
+  calculateCartTotals,
+  calculateOuterDimensions,
+  formatARS,
+} from '../utils/pricing';
 import type { CartItem, PaymentMode, ShippingMode } from '../types';
 
 interface CartDrawerProps {
@@ -58,10 +64,12 @@ export function CartDrawer({
         {/* Encabezado Carrito */}
         <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-linen/60">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.22em] text-algarrobo font-medium block">
+            <span className="text-xs uppercase tracking-[0.16em] text-algarrobo font-semibold block">
               Tu Pedido
             </span>
-            <h3 className="font-serif text-2xl text-ink">Selección de Obras</h3>
+            <h3 className="font-serif font-medium text-2xl leading-tight tracking-normal text-ink">
+              Selección de Obras
+            </h3>
           </div>
           <button
             type="button"
@@ -89,15 +97,15 @@ export function CartDrawer({
                 </svg>
               </div>
               <div>
-                <p className="font-serif text-2xl text-ink">Tu selección está vacía</p>
-                <p className="text-xs text-muted mt-1 leading-relaxed">
+                <p className="font-serif font-medium text-2xl text-ink">Tu selección está vacía</p>
+                <p className="text-sm text-muted mt-1.5 leading-relaxed">
                   Explorá las colecciones Autóctono o Ciudad Secreta y configurá cada cuadro a medida.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onExploreWorks}
-                className="px-5 py-2.5 rounded-full bg-ink text-alabaster text-xs font-medium hover:bg-algarrobo transition-colors"
+                className="px-5 py-3 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors"
               >
                 Explorar obras
               </button>
@@ -115,20 +123,29 @@ export function CartDrawer({
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <h4 className="font-serif text-lg text-ink leading-tight truncate">
+                    <h4 className="font-serif font-medium text-lg text-ink leading-tight truncate">
                       {item.title}
                     </h4>
                     <button
                       type="button"
                       onClick={() => onRemoveItem(idx)}
-                      className="text-muted hover:text-ink text-xs px-1"
+                      className="text-muted hover:text-ink text-base font-medium px-1 leading-none"
                       aria-label={`Eliminar ${item.title}`}
                     >
                       &times;
                     </button>
                   </div>
-                  <p className="text-[11px] text-algarrobo font-medium mt-0.5">{item.sizeLabel}</p>
-                  <p className="text-[11px] text-muted line-clamp-1">{item.finishName}</p>
+                  {(() => {
+                    const dims = calculateOuterDimensions(item.size, item.finish);
+                    return (
+                      <p className="text-xs sm:text-sm text-algarrobo font-semibold mt-0.5 tabular-nums">
+                        {dims.isLamina
+                          ? `Lámina ${item.sizeLabel} · Sin marco`
+                          : `Lámina ${item.sizeLabel} · Final c/ marco: ${dims.framedLabel}`}
+                      </p>
+                    );
+                  })()}
+                  <p className="text-xs sm:text-sm text-muted line-clamp-1">{item.finishName}</p>
 
                   <div className="flex items-center justify-between mt-2.5">
                     <div className="inline-flex items-center border border-hairline rounded-full overflow-hidden">
@@ -136,21 +153,21 @@ export function CartDrawer({
                         type="button"
                         onClick={() => onUpdateQty(idx, -1)}
                         aria-label={`Restar cantidad de ${item.title}`}
-                        className="px-2.5 py-0.5 text-xs hover:bg-linen"
+                        className="px-3 py-1 text-sm font-medium hover:bg-linen"
                       >
                         -
                       </button>
-                      <span className="px-2 text-xs font-medium">{item.qty}</span>
+                      <span className="px-2.5 text-sm font-semibold tabular-nums">{item.qty}</span>
                       <button
                         type="button"
                         onClick={() => onUpdateQty(idx, 1)}
                         aria-label={`Sumar cantidad de ${item.title}`}
-                        className="px-2.5 py-0.5 text-xs hover:bg-linen"
+                        className="px-3 py-1 text-sm font-medium hover:bg-linen"
                       >
                         +
                       </button>
                     </div>
-                    <span className="text-xs font-semibold text-ink">
+                    <span className="text-sm font-semibold text-ink tabular-nums">
                       {formatARS(item.unitPrice * item.qty)}
                     </span>
                   </div>
@@ -165,7 +182,7 @@ export function CartDrawer({
           <div id="cart-footer" className="border-t border-hairline bg-linen/45 p-5 space-y-4">
             {/* Destino de Envío */}
             <div>
-              <span className="text-[10px] uppercase tracking-[0.18em] text-muted block mb-1.5">
+              <span className="text-xs uppercase tracking-[0.14em] text-muted font-semibold block mb-1.5">
                 Destino de envío
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -174,8 +191,8 @@ export function CartDrawer({
                   onClick={() => onSetShipping('argentina')}
                   className={
                     shipping === 'argentina'
-                      ? 'py-2 px-3 rounded-lg text-xs font-medium bg-ink text-alabaster border border-ink'
-                      : 'py-2 px-3 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline'
+                      ? 'py-2.5 px-3 rounded-lg text-sm font-semibold bg-ink text-alabaster border border-ink'
+                      : 'py-2.5 px-3 rounded-lg text-sm font-medium bg-alabaster text-ink border border-hairline'
                   }
                 >
                   Argentina
@@ -185,23 +202,25 @@ export function CartDrawer({
                   onClick={() => onSetShipping('exterior')}
                   className={
                     shipping === 'exterior'
-                      ? 'py-2 px-3 rounded-lg text-xs font-medium bg-ink text-alabaster border border-ink'
-                      : 'py-2 px-3 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline'
+                      ? 'py-2.5 px-3 rounded-lg text-sm font-semibold bg-ink text-alabaster border border-ink'
+                      : 'py-2.5 px-3 rounded-lg text-sm font-medium bg-alabaster text-ink border border-hairline'
                   }
                 >
                   Exterior / Mundo
                 </button>
               </div>
-              <p className="text-[11px] text-muted mt-1.5">
-                {shipping === 'argentina'
-                  ? 'Envío nacional asegurado con embalaje rígido para cuadro armado y garantía ante rotura.'
-                  : 'Envío internacional courier en empaque protector de alta resistencia (recomendado en formato Fotografía sin marco).'}
+              <p className="text-xs sm:text-sm text-muted mt-1.5 leading-snug">
+                {shipping === 'exterior'
+                  ? 'Envío internacional en tubo/empaque protector de alta resistencia para enmarcar en destino (recomendado en formato Fotografía sin marco).'
+                  : cart.some((item) => isLargeFormatSize(item.size) && item.finish !== 'lamina-tubo')
+                    ? 'Incluye gran formato (50×70 o 60×80 cm): entrega completa con vidrio en Santiago del Estero; al resto del país se despacha armado en algarrobo sin vidrio (para evitar roturas) o por transporte especial a coordinar.'
+                    : 'Envío completo a toda Argentina: cuadro armado con vidrio protector y embalaje rígido anti-impacto, o entrega local en Santiago del Estero.'}
               </p>
             </div>
 
             {/* Medio de Pago */}
             <div>
-              <span className="text-[10px] uppercase tracking-[0.18em] text-muted block mb-1.5">
+              <span className="text-xs uppercase tracking-[0.14em] text-muted font-semibold block mb-1.5">
                 Medio de pago
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -210,8 +229,8 @@ export function CartDrawer({
                   onClick={() => onSetPayment('transferencia')}
                   className={
                     payment === 'transferencia'
-                      ? 'py-2 px-2.5 rounded-lg text-xs font-medium bg-algarrobo text-alabaster border border-algarrobo'
-                      : 'py-2 px-2.5 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline'
+                      ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo'
+                      : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline'
                   }
                 >
                   Transferencia (10% OFF)
@@ -221,8 +240,8 @@ export function CartDrawer({
                   onClick={() => onSetPayment('mercadopago')}
                   className={
                     payment === 'mercadopago'
-                      ? 'py-2 px-2.5 rounded-lg text-xs font-medium bg-algarrobo text-alabaster border border-algarrobo'
-                      : 'py-2 px-2.5 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline'
+                      ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo'
+                      : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline'
                   }
                 >
                   3 Cuotas sin interés
@@ -231,25 +250,25 @@ export function CartDrawer({
             </div>
 
             {/* Resumen de Totales */}
-            <div className="pt-2 border-t border-hairline space-y-1 text-xs">
+            <div className="pt-2 border-t border-hairline space-y-1.5 text-sm tabular-nums">
               <div className="flex justify-between text-muted">
                 <span>Subtotal</span>
-                <span id="cart-subtotal">{formatARS(subtotal)}</span>
+                <span id="cart-subtotal" className="font-medium text-ink">{formatARS(subtotal)}</span>
               </div>
               {payment === 'transferencia' && (
-                <div className="flex justify-between text-algarrobo font-medium">
+                <div className="flex justify-between text-algarrobo font-semibold">
                   <span>Descuento Transferencia (10%)</span>
                   <span id="cart-discount">-{formatARS(discount)}</span>
                 </div>
               )}
               <div className="flex justify-between items-baseline pt-1 text-base font-semibold text-ink">
                 <span>Total estimado</span>
-                <span id="cart-total" className="font-serif text-2xl">
+                <span id="cart-total" className="font-serif font-semibold text-2xl tabular-nums">
                   {formatARS(total)}
                 </span>
               </div>
               {payment === 'mercadopago' && (
-                <p className="text-[11px] text-muted text-right">
+                <p className="text-xs sm:text-sm text-muted text-right">
                   3 cuotas sin interés de {formatARS(Math.round(total / 3))} vía Mercado Pago
                 </p>
               )}
@@ -261,14 +280,14 @@ export function CartDrawer({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-3 px-4 rounded-full bg-ink text-alabaster text-xs font-medium hover:bg-algarrobo transition-colors text-center"
+                className="w-full py-3 px-4 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors text-center"
               >
                 Coordinar pedido por WhatsApp
               </a>
               <button
                 type="button"
                 onClick={onOpenPaymentModal}
-                className="w-full py-2.5 px-4 rounded-full border border-ink/25 text-ink text-xs font-medium hover:bg-linen transition-colors"
+                className="w-full py-2.5 px-4 rounded-full border border-ink/30 text-ink text-sm font-semibold hover:bg-linen transition-colors"
               >
                 Ver datos de pago / Generar orden
               </button>

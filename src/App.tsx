@@ -4,10 +4,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BANK_ALIAS, CATALOG, FINISH_OPTIONS, SIZE_PRICES } from './data/catalog';
+import { BANK_ALIAS, CATALOG } from './data/catalog';
 import {
   calculateCartTotals,
-  calculateItemPrice,
+  createCartItemFromConfig,
   getPreferredSizeForArtwork,
 } from './utils/pricing';
 import { buildAppUrlSearch, parseAppUrlState } from './utils/urlState';
@@ -18,7 +18,6 @@ import { HomeView } from './components/HomeView';
 import { CollectionView } from './components/CollectionView';
 import { TallerView } from './components/TallerView';
 import { SobreView } from './components/SobreView';
-import { ImmersiveRoomModal } from './components/ImmersiveRoomModal';
 import { ConfiguratorModal } from './components/ConfiguratorModal';
 import { CartDrawer } from './components/CartDrawer';
 import { PaymentModal } from './components/PaymentModal';
@@ -58,17 +57,6 @@ export default function App() {
     'ciudad-secreta': 'Todas',
   });
 
-  // Vista de Galería Oscura (Lightbox al tocar cualquier obra)
-  const [immersive, setImmersive] = useState<{
-    isOpen: boolean;
-    index: number;
-    slideIndex: number;
-  }>({
-    isOpen: false,
-    index: 0,
-    slideIndex: 0,
-  });
-
   // Simulador / Configurador a Escala Real
   const [configurator, setConfigurator] = useState<{
     isOpen: boolean;
@@ -91,6 +79,11 @@ export default function App() {
   const [cartPayment, setCartPayment] = useState<PaymentMode>(initialPersistedCart.payment);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [lastOrderCode, setLastOrderCode] = useState<string | null>(null);
+  const [directOrderItems, setDirectOrderItems] = useState<CartItem[] | null>(null);
+  const [paymentModalMode, setPaymentModalMode] = useState<PaymentMode>('transferencia');
+  const [paymentModalShipping, setPaymentModalShipping] = useState<ShippingMode>(
+    initialPersistedCart.shipping,
+  );
 
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
 
@@ -151,7 +144,8 @@ export default function App() {
           ...prev,
           isOpen: true,
           artworkId: art.id,
-          size: getPreferredSizeForArtwork(art, parsed.size ?? prev.size),
+          size: getPreferredSizeForArtwork(art, parsed.size ?? '40x60'),
+          finish: 'algarrobo-paspartu',
         }));
       } else {
         setConfigurator((prev) => (prev.isOpen ? { ...prev, isOpen: false } : prev));
@@ -167,12 +161,65 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
   }, []);
 
-  // Bloquear scroll del body cuando algún modal o drawer esté abierto
-  const anyOverlayOpen = immersive.isOpen || configurator.isOpen || cartOpen || paymentModalOpen;
+  // Protección contra descarga directa de fotografías (clic derecho, arrastrar y guardar página)
   useEffect(() => {
-    document.body.style.overflow = anyOverlayOpen ? 'hidden' : '';
+    const isProtectedPhotoTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      if (target.tagName === 'IMG') return true;
+      if (
+        target.closest(
+          '#room-stage, #cfg-frame-box, [data-carousel-id], [data-testid^="artwork-card-"], [data-protected-photo]',
+        )
+      ) {
+        return true;
+      }
+      if (target.querySelector(':scope > img')) return true;
+      return false;
+    };
+
+    const handleContextMenu = (e: MouseEvent) => {
+      if (isProtectedPhotoTarget(e.target)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleDragStart = (e: DragEvent) => {
+      if (isProtectedPhotoTarget(e.target)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('dragstart', handleDragStart);
+    document.addEventListener('keydown', handleKeyDown);
+
     return () => {
-      document.body.style.overflow = '';
+      document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('dragstart', handleDragStart);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  // Bloquear scroll del documento (html y body) cuando algún modal o drawer esté abierto
+  const anyOverlayOpen = configurator.isOpen || cartOpen || paymentModalOpen;
+  useEffect(() => {
+    if (!anyOverlayOpen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
     };
   }, [anyOverlayOpen]);
 
@@ -195,101 +242,72 @@ export default function App() {
     setFilters((prev) => ({ ...prev, [series]: filterValue }));
   }, []);
 
-  // Vista de Galería Oscura (al hacer clic en cualquier obra)
-  const openImmersiveRoom = useCallback((index = 0, slideIndex = 0) => {
-    setImmersive({ isOpen: true, index, slideIndex });
-  }, []);
-
-  const closeImmersiveRoom = useCallback(() => {
-    setImmersive((prev) => ({ ...prev, isOpen: false }));
-  }, []);
-
-  const stepImmersive = useCallback((delta: number) => {
-    const total = CATALOG.length;
-    setImmersive((prev) => ({
-      ...prev,
-      index: (prev.index + delta + total) % total,
-      slideIndex: 0,
-    }));
-  }, []);
-
-  const setImmersiveSlide = useCallback((slideIdx: number) => {
-    setImmersive((prev) => {
-      const art = CATALOG[prev.index];
-      const totalSlides = art ? art.images.length : 2;
-      const normalized = ((slideIdx % totalSlides) + totalSlides) % totalSlides;
-      return { ...prev, slideIndex: normalized };
-    });
-  }, []);
-
-  // Configurador (respeta automáticamente las medidas disponibles de Edición Limitada)
+  // Configurador (inicia estandarizado en 40 × 60 / 60 × 40 cm y Marco Claro + Paspartú en todas las obras, salvo medida forzada)
   const openConfigurator = useCallback((artworkId: string, forcedSize?: SizeKey) => {
     const art = CATALOG.find((item) => item.id === artworkId) || CATALOG[0];
     setConfigurator((prev) => ({
       ...prev,
       isOpen: true,
       artworkId: art.id,
-      size: getPreferredSizeForArtwork(art, forcedSize ?? prev.size),
+      size: getPreferredSizeForArtwork(art, forcedSize ?? '40x60'),
+      finish: 'algarrobo-paspartu',
     }));
   }, []);
 
-  const configureFromImmersive = useCallback(
-    (artworkId: string) => {
-      closeImmersiveRoom();
-      openConfigurator(artworkId);
-    },
-    [closeImmersiveRoom, openConfigurator],
-  );
-
   const handleAddCurrentConfigToCart = useCallback(
     (qtyToAdd: number = 1) => {
-      const safeQty = Math.max(1, Math.floor(qtyToAdd));
       const art = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
-      const sizeKey = getPreferredSizeForArtwork(art, configurator.size);
-      const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['40x60'];
-      const finishId = configurator.finish;
-      const finishObj = FINISH_OPTIONS.find((f) => f.id === finishId) || FINISH_OPTIONS[0];
-      const unitPrice = calculateItemPrice(sizeKey, finishId);
+      const nextItem = createCartItemFromConfig(art, configurator.size, configurator.finish, qtyToAdd);
 
       setCart((prev) => {
         const existingIdx = prev.findIndex(
-          (item) => item.artworkId === art.id && item.size === sizeKey && item.finish === finishId,
+          (item) =>
+            item.artworkId === nextItem.artworkId &&
+            item.size === nextItem.size &&
+            item.finish === nextItem.finish,
         );
         if (existingIdx >= 0) {
           return prev.map((item, idx) =>
-            idx === existingIdx ? { ...item, qty: item.qty + safeQty } : item,
+            idx === existingIdx ? { ...item, qty: item.qty + nextItem.qty } : item,
           );
         }
-        return [
-          ...prev,
-          {
-            artworkId: art.id,
-            title: art.title,
-            seriesLabel: art.seriesLabel,
-            image: art.image,
-            size: sizeKey,
-            sizeLabel: sizeObj.label,
-            finish: finishId,
-            finishName: finishObj.name,
-            unitPrice,
-            qty: safeQty,
-          },
-        ];
+        return [...prev, nextItem];
       });
 
-      if (finishId === 'lamina-tubo') {
+      if (nextItem.finish === 'lamina-tubo') {
         setCartShipping('exterior');
       }
 
       setConfigurator((prev) => ({ ...prev, isOpen: false }));
       setCartOpen(true);
       showToast(
-        safeQty > 1
-          ? `"${art.title}" (×${safeQty}) agregada a tu selección`
+        nextItem.qty > 1
+          ? `"${art.title}" (×${nextItem.qty}) agregada a tu selección`
           : `"${art.title}" agregada a tu selección`,
       );
     },
     [configurator, showToast],
+  );
+
+  const handleBuyNowFromConfigurator = useCallback(
+    (qtyToBuy: number = 1) => {
+      const art = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
+      const directItem = createCartItemFromConfig(
+        art,
+        configurator.size,
+        configurator.finish,
+        qtyToBuy,
+      );
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+
+      setDirectOrderItems([directItem]);
+      setPaymentModalShipping(directItem.finish === 'lamina-tubo' ? 'exterior' : cartShipping);
+      setPaymentModalMode('transferencia');
+      setLastOrderCode(`FJP-${randomNum}`);
+      setConfigurator((prev) => ({ ...prev, isOpen: false }));
+      setPaymentModalOpen(true);
+    },
+    [configurator, cartShipping],
   );
 
   const handleUpdateCartQty = useCallback((index: number, delta: number) => {
@@ -308,9 +326,13 @@ export default function App() {
   const handleOpenOnlinePaymentModal = useCallback(() => {
     if (cart.length === 0) return;
     const randomNum = Math.floor(1000 + Math.random() * 9000);
+    setDirectOrderItems(null);
+    setPaymentModalShipping(cartShipping);
+    setPaymentModalMode('transferencia');
     setLastOrderCode(`FJP-${randomNum}`);
+    setCartOpen(false);
     setPaymentModalOpen(true);
-  }, [cart.length]);
+  }, [cart.length, cartShipping]);
 
   const handleCopyAlias = useCallback(() => {
     const successMsg = `Alias ${BANK_ALIAS} copiado`;
@@ -370,7 +392,6 @@ export default function App() {
             onSetCardSlide={handleSetCardSlide}
             onSwitchTab={handleSwitchTab}
             onOpenConfigurator={(id) => openConfigurator(id)}
-            onOpenImmersive={openImmersiveRoom}
           />
         )}
 
@@ -382,7 +403,6 @@ export default function App() {
             onSetFilter={handleSetFilter}
             onSetCardSlide={handleSetCardSlide}
             onOpenConfigurator={(id) => openConfigurator(id)}
-            onOpenImmersive={openImmersiveRoom}
           />
         )}
 
@@ -394,7 +414,6 @@ export default function App() {
             onSetFilter={handleSetFilter}
             onSetCardSlide={handleSetCardSlide}
             onOpenConfigurator={(id) => openConfigurator(id)}
-            onOpenImmersive={openImmersiveRoom}
           />
         )}
 
@@ -405,16 +424,6 @@ export default function App() {
 
       <Footer />
 
-      <ImmersiveRoomModal
-        isOpen={immersive.isOpen}
-        index={immersive.index}
-        slideIndex={immersive.slideIndex}
-        onClose={closeImmersiveRoom}
-        onStep={stepImmersive}
-        onSetSlide={setImmersiveSlide}
-        onConfigure={configureFromImmersive}
-      />
-
       <ConfiguratorModal
         isOpen={configurator.isOpen}
         artworkId={configurator.artworkId}
@@ -423,11 +432,18 @@ export default function App() {
         room={configurator.room}
         mapsApiKey={GOOGLE_MAPS_API_KEY}
         onShowToast={showToast}
+        onCopyAlias={handleCopyAlias}
         onClose={() => setConfigurator((prev) => ({ ...prev, isOpen: false }))}
+        onNavigateTab={(tab) => {
+          setConfigurator((prev) => ({ ...prev, isOpen: false }));
+          handleSwitchTab(tab);
+        }}
+        onSelectArtwork={(nextArtworkId) => openConfigurator(nextArtworkId)}
         onSelectRoom={(room) => setConfigurator((prev) => ({ ...prev, room }))}
         onSelectSize={(size) => setConfigurator((prev) => ({ ...prev, size }))}
         onSelectFinish={(finish) => setConfigurator((prev) => ({ ...prev, finish }))}
         onAddToCart={handleAddCurrentConfigToCart}
+        onBuyNow={handleBuyNowFromConfigurator}
       />
 
       <CartDrawer
@@ -450,10 +466,19 @@ export default function App() {
       <PaymentModal
         isOpen={paymentModalOpen}
         orderCode={lastOrderCode}
-        cart={cart}
-        shipping={cartShipping}
-        payment={cartPayment}
-        onClose={() => setPaymentModalOpen(false)}
+        cart={directOrderItems ?? cart}
+        shipping={directOrderItems ? paymentModalShipping : cartShipping}
+        payment={paymentModalMode}
+        onSelectPayment={(mode) => {
+          setPaymentModalMode(mode);
+          if (!directOrderItems) {
+            setCartPayment(mode);
+          }
+        }}
+        onClose={() => {
+          setPaymentModalOpen(false);
+          setDirectOrderItems(null);
+        }}
         onCopyAlias={handleCopyAlias}
       />
 
@@ -463,7 +488,7 @@ export default function App() {
           id="toast-msg"
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-ink text-alabaster text-xs font-medium shadow-xl border border-white/10"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-ink text-alabaster text-sm font-semibold shadow-xl border border-white/10"
         >
           {toastMessage}
         </div>

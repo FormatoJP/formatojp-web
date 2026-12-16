@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  buildGoogleMapsExternalUrl,
+  buildGoogleMapsPinUrl,
   buildGoogleMapsQueryExternalUrl,
   buildLocationQuery,
   buildMapsEmbedPlaceUrl,
-  formatCoordinatesDecimal,
+  formatCoordinatesCompact,
 } from '../utils/coordinates';
 import type { EmbedMapType } from '../utils/coordinates';
 import type { Artwork } from '../types';
@@ -37,7 +37,7 @@ export function ArtworkLocationMap({
 
   const handleCopyCoords = useCallback(() => {
     if (!activeCoords) return;
-    const text = formatCoordinatesDecimal(activeCoords.lat, activeCoords.lng);
+    const text = formatCoordinatesCompact(activeCoords.lat, activeCoords.lng, activeCoords.display);
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       void navigator.clipboard.writeText(text).then(() => {
         onCopySuccess?.(`Coordenadas copiadas: ${text}`);
@@ -56,23 +56,23 @@ export function ArtworkLocationMap({
       : '';
 
   const externalMapsUrl = activeCoords
-    ? buildGoogleMapsExternalUrl(activeCoords.lat, activeCoords.lng)
+    ? buildGoogleMapsPinUrl(activeCoords.lat, activeCoords.lng)
     : buildGoogleMapsQueryExternalUrl(locationQuery);
 
   return (
     <div id="cfg-location-map-section" data-testid="cfg-location-map-section" className="pt-0.5">
       {/* Detalle editorial discreto junto a la descripción (solo lectura, cero fricción de compra) */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-snug">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm leading-snug">
         <button
           type="button"
           onClick={toggleExpanded}
           aria-expanded={isExpanded}
           aria-controls="cfg-location-map-panel"
           data-testid="cfg-map-toggle"
-          className="inline-flex items-center gap-1.5 text-muted hover:text-algarrobo transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-algarrobo rounded-xs"
+          className="inline-flex items-center gap-1.5 text-ink font-medium hover:text-algarrobo transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-algarrobo rounded-xs"
         >
           <svg
-            className="w-3 h-3 text-algarrobo/80 group-hover:text-algarrobo shrink-0"
+            className="w-4 h-4 text-algarrobo shrink-0"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -94,7 +94,7 @@ export function ArtworkLocationMap({
             {isExpanded ? 'Ocultar mapa' : 'Ver mapa de la toma'}
           </span>
           <svg
-            className={`w-3 h-3 text-muted/70 transition-transform duration-200 shrink-0 ${
+            className={`w-3.5 h-3.5 text-muted transition-transform duration-200 shrink-0 ${
               isExpanded ? 'rotate-180' : ''
             }`}
             fill="none"
@@ -112,12 +112,19 @@ export function ArtworkLocationMap({
             <span className="text-hairline" aria-hidden="true">
               ·
             </span>
-            <span
+            <a
+              href={externalMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               data-testid="cfg-coords-inline"
-              className="font-mono tabular-nums text-[10px] text-muted/85"
+              aria-label={`Abrir coordenadas de ${artwork.title} en Google Maps`}
+              className="font-mono tabular-nums text-xs sm:text-sm text-muted hover:text-algarrobo underline-offset-4 hover:underline transition-colors inline-flex items-center gap-0.5"
             >
-              {formatCoordinatesDecimal(activeCoords.lat, activeCoords.lng)}
-            </span>
+              <span>
+                {formatCoordinatesCompact(activeCoords.lat, activeCoords.lng, activeCoords.display)}
+              </span>
+              <span aria-hidden="true">↗</span>
+            </a>
           </>
         )}
       </div>
@@ -130,7 +137,7 @@ export function ArtworkLocationMap({
           className="mt-2.5 rounded-xl border border-hairline bg-linen/45 overflow-hidden"
         >
           {/* Barra superior minimalista */}
-          <div className="px-3 py-1.5 border-b border-hairline/75 flex items-center justify-between gap-2 text-[10px]">
+          <div className="px-3 py-2 border-b border-hairline/75 flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               {apiKey && (
                 <div
@@ -145,7 +152,7 @@ export function ArtworkLocationMap({
                     className={`px-1.5 py-0.5 rounded-xs transition-colors whitespace-nowrap ${
                       mapType === 'roadmap'
                         ? 'text-ink font-semibold underline underline-offset-4 decoration-algarrobo'
-                        : 'text-muted hover:text-ink'
+                        : 'text-muted hover:text-ink font-medium'
                     }`}
                   >
                     Mapa
@@ -160,7 +167,7 @@ export function ArtworkLocationMap({
                     className={`px-1.5 py-0.5 rounded-xs transition-colors whitespace-nowrap ${
                       mapType === 'satellite'
                         ? 'text-ink font-semibold underline underline-offset-4 decoration-algarrobo'
-                        : 'text-muted hover:text-ink'
+                        : 'text-muted hover:text-ink font-medium'
                     }`}
                   >
                     Satélite
@@ -168,7 +175,7 @@ export function ArtworkLocationMap({
                 </div>
               )}
             </div>
-            <span className="text-muted truncate text-right">
+            <span className="text-muted truncate text-right font-medium">
               {activeCoords?.placeLabel || artwork.location}
             </span>
           </div>
@@ -177,8 +184,8 @@ export function ArtworkLocationMap({
           <div className="relative w-full min-h-[205px] h-[210px] bg-[#E8E3D9]">
             {!apiKey ? (
               <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-                <p className="text-xs font-medium text-ink">Google Maps no configurado</p>
-                <p className="text-[11px] text-muted mt-1 max-w-xs">
+                <p className="text-sm font-semibold text-ink">Google Maps no configurado</p>
+                <p className="text-sm text-muted mt-1 max-w-xs">
                   Configurá la clave de Google Maps Platform para visualizar el mapa de cada obra.
                 </p>
               </div>
@@ -199,13 +206,13 @@ export function ArtworkLocationMap({
           </div>
 
           {/* Pie compacto con coordenadas y enlace externo */}
-          <div className="px-3 py-1.5 bg-alabaster/90 border-t border-hairline/75 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+          <div className="px-3 py-2 bg-alabaster/90 border-t border-hairline/75 flex flex-wrap items-center justify-between gap-2 text-xs">
             {activeCoords ? (
               <span
                 data-testid="cfg-coords-decimal"
                 className="font-mono tabular-nums text-ink font-medium"
               >
-                {formatCoordinatesDecimal(activeCoords.lat, activeCoords.lng)}
+                {formatCoordinatesCompact(activeCoords.lat, activeCoords.lng, activeCoords.display)}
               </span>
             ) : (
               <span className="text-muted truncate">{artwork.location}</span>
@@ -217,7 +224,7 @@ export function ArtworkLocationMap({
                   <button
                     type="button"
                     onClick={handleCopyCoords}
-                    className="text-muted hover:text-ink transition-colors underline underline-offset-2 whitespace-nowrap"
+                    className="text-muted hover:text-ink font-medium transition-colors underline underline-offset-2 whitespace-nowrap"
                   >
                     Copiar
                   </button>
@@ -230,7 +237,7 @@ export function ArtworkLocationMap({
                 href={externalMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-algarrobo hover:text-ink transition-colors inline-flex items-center gap-0.5 whitespace-nowrap"
+                className="font-semibold text-algarrobo hover:text-ink transition-colors inline-flex items-center gap-0.5 whitespace-nowrap"
               >
                 <span>Abrir en Google Maps</span>
                 <span aria-hidden="true">↗</span>

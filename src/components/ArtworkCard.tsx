@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { CATALOG } from '../data/catalog';
+import { useEffect, useRef } from 'react';
+import { getArtworkCardPricingMeta } from '../utils/pricing';
 import type { Artwork } from '../types';
 
 interface ArtworkCardProps {
@@ -7,7 +7,6 @@ interface ArtworkCardProps {
   currentSlide: number;
   onSetSlide: (artworkId: string, slideIdx: number) => void;
   onOpenConfigurator: (artworkId: string) => void;
-  onOpenImmersive: (globalIdx: number, slideIdx: number) => void;
 }
 
 export function ArtworkCard({
@@ -15,12 +14,11 @@ export function ArtworkCard({
   currentSlide,
   onSetSlide,
   onOpenConfigurator,
-  onOpenImmersive,
 }: ArtworkCardProps) {
-  const globalIdx = CATALOG.findIndex((item) => item.id === artwork.id);
-  const slides = artwork.images;
-  const totalSlides = slides.length;
+  const mockupImgUrl = artwork.image || artwork.images[0];
+  const pureImgUrl = artwork.pureImage || artwork.images[1] || mockupImgUrl;
   const isTopTenMockup = (artwork.seriesIndex ?? 99) < 10;
+  const pricingMeta = getArtworkCardPricingMeta(artwork);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const suppressClickUntilRef = useRef<number>(0);
@@ -40,9 +38,10 @@ export function ArtworkCard({
     hasMoved: false,
   });
 
-  const [dragPercent, setDragPercent] = useState<number | null>(null);
   const currentSlideRef = useRef(currentSlide);
   currentSlideRef.current = currentSlide;
+
+  const showPurePhoto = currentSlide === 1;
 
   useEffect(() => {
     const handleMove = (clientX: number, clientY: number, rawEvent: Event) => {
@@ -61,7 +60,6 @@ export function ArtworkCard({
 
       if (!g.isHorizontal) {
         g.active = false;
-        setDragPercent(null);
         return;
       }
 
@@ -70,8 +68,6 @@ export function ArtworkCard({
       }
 
       g.hasMoved = true;
-      const width = container.offsetWidth || 1;
-      setDragPercent((dx / width) * 100);
     };
 
     const handleEnd = () => {
@@ -79,7 +75,6 @@ export function ArtworkCard({
       if (!g.active) return;
       const { startX, lastX, isHorizontal, hasMoved } = g;
       g.active = false;
-      setDragPercent(null);
 
       if (hasMoved) {
         suppressClickUntilRef.current = Date.now() + 320;
@@ -90,8 +85,7 @@ export function ArtworkCard({
         const diffX = startX - lastX;
         const threshold = Math.min(34, (container.offsetWidth || 200) * 0.15);
         if (Math.abs(diffX) >= threshold) {
-          const delta = diffX > 0 ? 1 : -1;
-          const next = ((currentSlideRef.current + delta) % totalSlides + totalSlides) % totalSlides;
+          const next = currentSlideRef.current === 0 ? 1 : 0;
           onSetSlide(artwork.id, next);
         }
       }
@@ -102,26 +96,17 @@ export function ArtworkCard({
         handleMove(e.touches[0].clientX, e.touches[0].clientY, e);
       }
     };
-    const onMouseMove = (e: MouseEvent) => {
-      if (gestureRef.current.active) {
-        handleMove(e.clientX, e.clientY, e);
-      }
-    };
 
     document.addEventListener('touchmove', onTouchMove, { passive: false });
     document.addEventListener('touchend', handleEnd);
     document.addEventListener('touchcancel', handleEnd);
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', handleEnd);
 
     return () => {
       document.removeEventListener('touchmove', onTouchMove);
       document.removeEventListener('touchend', handleEnd);
       document.removeEventListener('touchcancel', handleEnd);
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', handleEnd);
     };
-  }, [artwork.id, onSetSlide, totalSlides]);
+  }, [artwork.id, onSetSlide]);
 
   const startGesture = (clientX: number, clientY: number) => {
     gestureRef.current = {
@@ -134,151 +119,147 @@ export function ArtworkCard({
     };
   };
 
-  const stepSlide = (delta: number) => {
-    const next = ((currentSlide + delta) % totalSlides + totalSlides) % totalSlides;
-    onSetSlide(artwork.id, next);
+  const togglePurePhoto = () => {
+    onSetSlide(artwork.id, showPurePhoto ? 0 : 1);
   };
-
-  const translatePercent = -currentSlide * 100 + (dragPercent ?? 0);
 
   return (
     <article
       data-testid={`artwork-card-${artwork.id}`}
-      className="group flex flex-col justify-between bg-alabaster rounded-xl border border-hairline/90 overflow-hidden hover:border-algarrobo/45 transition-all duration-300"
+      role="button"
+      tabIndex={0}
+      aria-label={`Ver obra y medidas de ${artwork.title}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenConfigurator(artwork.id);
+        }
+      }}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        if (Date.now() < suppressClickUntilRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        onOpenConfigurator(artwork.id);
+      }}
+      className="group flex flex-col h-full bg-alabaster rounded-xl border border-hairline/90 overflow-hidden hover:border-algarrobo/45 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-algarrobo/50"
     >
-      <div>
-        {/* Carrusel de 2 imágenes: Ambiente + Obra pura */}
-        <div
-          ref={containerRef}
-          className="relative aspect-[4/5] bg-[#F3F1EC] overflow-hidden select-none"
-          style={{ touchAction: 'pan-y' }}
-          data-carousel-id={artwork.id}
-          onTouchStart={(e) => {
-            if ((e.target as HTMLElement).closest('button')) return;
-            if (e.touches.length === 1) {
-              startGesture(e.touches[0].clientX, e.touches[0].clientY);
-            }
+      {/* Vista previa en pared (en escritorio se mantiene el cuadro ambientado; en móvil se puede alternar con toque) */}
+      <div
+        ref={containerRef}
+        data-carousel-id={artwork.id}
+        data-view-mode={showPurePhoto ? 'pure' : 'mockup'}
+        className="relative aspect-[4/5] bg-[#F3F1EC] overflow-hidden select-none shrink-0"
+        style={{ touchAction: 'pan-y' }}
+        onTouchStart={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return;
+          if (e.touches.length === 1) {
+            startGesture(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }}
+      >
+        {/* Capa principal: vista en ambiente (cuadro enmarcado en pared) */}
+        <img
+          src={mockupImgUrl}
+          alt={`${artwork.title} — Vista en ambiente`}
+          loading="lazy"
+          draggable={false}
+          onError={(e) => {
+            const target = e.currentTarget;
+            target.onerror = null;
+            target.src = `https://placehold.co/600x750/EFECE6/181816?text=${encodeURIComponent(
+              artwork.title,
+            )}`;
           }}
-          onMouseDown={(e) => {
-            if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
-            startGesture(e.clientX, e.clientY);
+          className={`absolute inset-0 w-full h-full select-none transition-all duration-500 ease-out ${
+            isTopTenMockup
+              ? 'object-cover scale-[1.06] group-hover:scale-[1.08]'
+              : 'object-cover group-hover:scale-[1.02]'
+          } ${showPurePhoto ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+        />
+
+        {/* Capa de fotografía original en solitario */}
+        <img
+          src={pureImgUrl}
+          alt={`${artwork.title} — Fotografía original`}
+          loading="lazy"
+          draggable={false}
+          onError={(e) => {
+            const target = e.currentTarget;
+            target.onerror = null;
+            target.src = mockupImgUrl;
           }}
-        >
-          {/* Pista deslizante de 2 diapositivas */}
-          <div
-            data-carousel-track={artwork.id}
-            className={`flex w-full h-full will-change-transform ${
-              dragPercent === null ? 'transition-transform duration-300 ease-out' : ''
-            }`}
-            style={{ transform: `translateX(${translatePercent}%)` }}
-          >
-            {slides.map((imgUrl, sIdx) => {
-              const isMockupFocal = sIdx === 0 && isTopTenMockup;
-              return (
-                <img
-                  key={`${artwork.id}-slide-${sIdx}`}
-                  src={imgUrl}
-                  alt={`${artwork.title} — ${sIdx === 0 ? 'Vista en ambiente' : 'Fotografía pura'}`}
-                  loading="lazy"
-                  draggable={false}
-                  onClick={(e) => {
-                    if (Date.now() < suppressClickUntilRef.current) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      return;
-                    }
-                    onOpenImmersive(globalIdx, sIdx);
-                  }}
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    target.onerror = null;
-                    target.src = `https://placehold.co/600x750/EFECE6/181816?text=${encodeURIComponent(
-                      `${artwork.title} (${sIdx + 1}/${totalSlides})`,
-                    )}`;
-                  }}
-                  className={`w-full min-w-full h-full shrink-0 cursor-pointer select-none transition-transform duration-500 ease-out ${
-                    sIdx === 1
-                      ? 'object-contain bg-[#F3F1EC] p-2.5 group-hover:scale-[1.02]'
-                      : isMockupFocal
-                        ? 'object-cover scale-[1.06] group-hover:scale-[1.09]'
-                        : 'object-cover group-hover:scale-[1.02]'
-                  }`}
-                />
-              );
-            })}
-          </div>
+          className={`absolute inset-0 w-full h-full object-contain bg-[#F3F1EC] p-2.5 sm:p-3 select-none transition-opacity duration-300 ease-out ${
+            showPurePhoto ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        />
 
-          {/* Flechas discretas visibles al pasar el cursor en escritorio */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              stepSlide(-1);
-            }}
-            aria-label={`Vista anterior de ${artwork.title}`}
-            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white items-center justify-center backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              stepSlide(1);
-            }}
-            aria-label={`Siguiente vista de ${artwork.title}`}
-            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white items-center justify-center backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Acción discreta de vista fuera de la fotografía: Foto pura / En pared + Edición Limitada */}
-        <div className="px-2.5 sm:px-4 pt-2 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              stepSlide(1);
-            }}
-            aria-label={`Ver ${artwork.title} ${currentSlide === 0 ? 'foto pura' : 'en ambiente'}`}
-            className="text-[9px] sm:text-[10px] text-muted hover:text-algarrobo transition-colors"
-          >
-            {currentSlide === 0 ? 'Ver foto pura' : 'Ver en pared'}
-          </button>
-          {artwork.isLimitedEdition && (
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-algarrobo font-medium truncate">
-              Edición Limitada
-            </span>
-          )}
-        </div>
-
-        {/* Información esencial con anclaje territorial */}
-        <div className="p-2.5 sm:p-4 pt-1.5 pb-1.5 sm:pb-2">
-          <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-muted truncate">
-            {artwork.location}
-          </p>
-          <h3 className="font-serif text-base sm:text-xl text-ink mt-0.5 leading-snug line-clamp-1">
-            {artwork.title}
-          </h3>
-        </div>
-      </div>
-
-      {/* Acción principal clara y directa */}
-      <div className="p-2.5 sm:p-4 pt-2 sm:pt-3">
+        {/* Botón muy sutil para ver la fotografía original en solitario */}
         <button
           type="button"
-          onClick={() => onOpenConfigurator(artwork.id)}
-          aria-label={`Ver medidas de ${artwork.title}`}
-          className="w-full py-2 sm:py-2.5 px-3 rounded-full bg-ink text-alabaster text-[11px] sm:text-xs font-medium hover:bg-algarrobo transition-colors text-center whitespace-nowrap"
+          data-testid={`card-toggle-photo-${artwork.id}`}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            togglePurePhoto();
+          }}
+          aria-pressed={showPurePhoto}
+          aria-label={
+            showPurePhoto
+              ? `Ver ${artwork.title} en ambiente`
+              : `Ver fotografía original de ${artwork.title}`
+          }
+          className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-ink/30 backdrop-blur-md border border-white/15 text-white/85 text-[11px] font-normal tracking-[0.01em] leading-none opacity-75 hover:opacity-100 hover:bg-ink/55 hover:text-white active:scale-95 transition-all cursor-pointer"
         >
-          Ver medidas
+          {showPurePhoto ? (
+            <svg
+              className="w-3 h-3 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <rect x="4" y="4" width="16" height="16" rx="1.5" />
+              <rect x="7.5" y="7.5" width="9" height="9" rx="0.5" />
+            </svg>
+          ) : (
+            <svg
+              className="w-3 h-3 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z"
+              />
+              <circle cx="12" cy="12" r="2.75" />
+            </svg>
+          )}
+          <span>{showPurePhoto ? 'En pared' : 'Ver foto'}</span>
         </button>
+      </div>
+
+      {/* Bloque editorial limpio: título y precio unificado */}
+      <div className="flex flex-1 flex-col justify-between gap-2 sm:gap-2.5 p-3.5 sm:p-4">
+        <h3 className="font-serif font-medium text-[16px] md:text-xl text-ink leading-snug md:leading-tight tracking-normal line-clamp-2 group-hover:text-algarrobo transition-colors">
+          {artwork.title}
+        </h3>
+
+        <p
+          data-testid={`card-price-summary-${artwork.id}`}
+          className="text-sm md:text-[15px] font-sans leading-snug tabular-nums truncate"
+        >
+          <span className="font-semibold text-ink">
+            Desde {pricingMeta.formattedMinPrice}
+          </span>
+        </p>
       </div>
     </article>
   );

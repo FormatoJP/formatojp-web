@@ -38,7 +38,7 @@ test('sanitizePersistedCartState recomputes authoritative prices and drops inval
   assert.equal(result.payment, 'mercadopago');
   assert.equal(result.cart.length, 1);
   assert.equal(result.cart[0].title, 'Locomotora 9090');
-  assert.equal(result.cart[0].unitPrice, 135000);
+  assert.equal(result.cart[0].unitPrice, 149000);
   assert.equal(result.cart[0].qty, 2);
 });
 
@@ -65,7 +65,7 @@ test('loadPersistedCartState and savePersistedCartState round-trip safely with s
           sizeLabel: '50 × 70 cm',
           finish: 'algarrobo-ahumado',
           finishName: 'Algarrobo Oscuro + Paspartú',
-          unitPrice: 185000,
+          unitPrice: 216000,
           qty: 1,
         },
       ],
@@ -77,7 +77,7 @@ test('loadPersistedCartState and savePersistedCartState round-trip safely with s
   const loaded = loadPersistedCartState(fakeStorage);
   assert.equal(loaded.cart.length, 1);
   assert.equal(loaded.cart[0].size, '50x70');
-  assert.equal(loaded.cart[0].unitPrice, 185000);
+  assert.equal(loaded.cart[0].unitPrice, 216000);
 
   // Corrupted JSON falls back cleanly
   store.set(CART_STORAGE_KEY, '{not-json');

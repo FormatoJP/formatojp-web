@@ -1,26 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  BANK_ALIAS,
   CATALOG,
   FINISH_OPTIONS,
   ROOM_LIST,
   ROOM_STYLES,
   SIZE_KEYS,
-  SIZE_PRICES,
+  WHATSAPP_NUMBER,
 } from '../data/catalog';
 import {
-  WALL_ARRANGEMENT_META,
   buildConsultWhatsAppUrl,
   calculateItemPrice,
+  calculateOuterDimensions,
   calculateSimulatorGeometry,
   calculateTransferPrice,
   formatARS,
+  getArtworkCardPricingMeta,
   isSizeAvailableForArtwork,
 } from '../utils/pricing';
-import { buildArtworkShareUrl } from '../utils/urlState';
+import { SIMULATOR_ROOM_SCENES } from '../data/editorialAssets';
 import { ArtworkLocationMap } from './ArtworkLocationMap';
-import type { FinishId, RoomEnvKey, SizeKey, WallArrangement } from '../types';
-
-const ARRANGEMENTS: WallArrangement[] = ['single', 'diptych', 'triptych'];
+import { ShippingQuickQuote } from './ShippingQuickQuote';
+import { ShippingSummaryBlocks } from './ShippingSummaryBlocks';
+import type { Artwork, FinishId, RoomEnvKey, SizeKey, TabKey } from '../types';
 
 interface ConfiguratorModalProps {
   isOpen: boolean;
@@ -30,12 +32,29 @@ interface ConfiguratorModalProps {
   room: RoomEnvKey;
   mapsApiKey: string;
   onShowToast?: (message: string) => void;
+  onCopyAlias?: () => void;
   onClose: () => void;
+  onNavigateTab?: (tab: TabKey) => void;
+  onSelectArtwork?: (artworkId: string) => void;
   onSelectRoom: (room: RoomEnvKey) => void;
   onSelectSize: (size: SizeKey) => void;
   onSelectFinish: (finish: FinishId) => void;
   onAddToCart: (qty?: number) => void;
+  onBuyNow: (qty?: number) => void;
 }
+
+function getShuffledCarouselWorks(current: Artwork, limit = 6): Artwork[] {
+  const pool = CATALOG.filter((item) => item.id !== current.id);
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  return pool.slice(0, Math.min(limit, pool.length));
+}
+
+type InfoTabKey = 'envios' | 'obra' | 'pagos';
 
 export function ConfiguratorModal({
   isOpen,
@@ -45,209 +64,712 @@ export function ConfiguratorModal({
   room,
   mapsApiKey,
   onShowToast,
+  onCopyAlias,
   onClose,
+  onNavigateTab,
+  onSelectArtwork,
   onSelectRoom,
   onSelectSize,
   onSelectFinish,
   onAddToCart,
+  onBuyNow,
 }: ConfiguratorModalProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const controlsRef = useRef<HTMLDivElement | null>(null);
+  const modalBodyRef = useRef<HTMLDivElement | null>(null);
+  const titleBlockRef = useRef<HTMLDivElement | null>(null);
+  const similarRailRef = useRef<HTMLDivElement | null>(null);
+  const carouselWrapTimerRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
   const [stageWidthPx, setStageWidthPx] = useState<number>(560);
-  const [viewMode, setViewMode] = useState<'scale' | 'detail'>('scale');
-  const [arrangement, setArrangement] = useState<WallArrangement>('single');
+  const [stageHeightPx, setStageHeightPx] = useState<number>(560);
   const [useFallbackImg, setUseFallbackImg] = useState<boolean>(false);
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
+  const [hoveredSize, setHoveredSize] = useState<SizeKey | null>(null);
+  const [hoveredFinish, setHoveredFinish] = useState<FinishId | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<'size' | 'finish' | null>(null);
+  const [infoTab, setInfoTab] = useState<InfoTabKey>('envios');
+  const [shareOpen, setShareOpen] = useState<boolean>(false);
+  const [carouselSeed, setCarouselSeed] = useState<number>(0);
+  const [activeCarouselIdx, setActiveCarouselIdx] = useState<number>(0);
+  const [isCarouselPaused, setIsCarouselPaused] = useState<boolean>(false);
+  const [carouselResetTick, setCarouselResetTick] = useState<number>(0);
+  const [showSoloPhoto, setShowSoloPhoto] = useState<boolean>(false);
 
   const art = CATALOG.find((item) => item.id === artworkId) || CATALOG[0];
   const primaryImgUrl = art.pureImage || art.images[1] || art.image;
   const fallbackImgUrl = art.image || art.images[0] || primaryImgUrl;
   const activeImgSrc = useFallbackImg ? fallbackImgUrl : primaryImgUrl;
 
-  // Reiniciar vista, composición, scroll de controles y estado de imagen al cambiar de obra o abrir el simulador
+  const similarWorks = useMemo(
+    () => getShuffledCarouselWorks(art, 6),
+    [art, carouselSeed],
+  );
+  const loopedCarouselWorks = useMemo(
+    () => (similarWorks.length > 0 ? [...similarWorks, ...similarWorks] : []),
+    [similarWorks],
+  );
+
+  const getCarouselMetrics = () => {
+    const rail = similarRailRef.current;
+    if (!rail || similarWorks.length === 0) return null;
+    const firstCard = rail.querySelector<HTMLElement>('[data-carousel-card="0"]');
+    const secondCard = rail.querySelector<HTMLElement>('[data-carousel-card="1"]');
+    const stride =
+      firstCard && secondCard
+        ? Math.max(160, secondCard.offsetLeft - firstCard.offsetLeft)
+        : (firstCard?.offsetWidth || 210) + 16;
+    const singleSetWidth = stride * similarWorks.length;
+    return { rail, stride, singleSetWidth };
+  };
+
+  const handleStageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+
+  const handleStageTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      const currentIdx = ROOM_LIST.findIndex((r) => r.key === room);
+      if (currentIdx >= 0) {
+        const nextIdx =
+          dx < 0
+            ? (currentIdx + 1) % ROOM_LIST.length
+            : (currentIdx - 1 + ROOM_LIST.length) % ROOM_LIST.length;
+        setShowSoloPhoto(false);
+        onSelectRoom(ROOM_LIST[nextIdx].key);
+      }
+    }
+  };
+
+  const scrollSimilarRail = (delta: number, isManual = false) => {
+    if (isManual) {
+      setCarouselResetTick((prev) => prev + 1);
+    }
+    const metrics = getCarouselMetrics();
+    if (!metrics) return;
+    const { rail, stride, singleSetWidth } = metrics;
+    const count = similarWorks.length;
+    if (carouselWrapTimerRef.current !== null) {
+      window.clearTimeout(carouselWrapTimerRef.current);
+      carouselWrapTimerRef.current = null;
+    }
+
+    const currentIdx = Math.round(rail.scrollLeft / stride);
+
+    if (delta < 0 && currentIdx <= 0) {
+      rail.scrollTo({ left: singleSetWidth, behavior: 'instant' as ScrollBehavior });
+      requestAnimationFrame(() => {
+        rail.scrollTo({ left: (count - 1) * stride, behavior: 'smooth' });
+      });
+      setActiveCarouselIdx(count - 1);
+      return;
+    }
+
+    if (delta > 0 && currentIdx >= count) {
+      const normalizedIdx = currentIdx % count;
+      rail.scrollTo({ left: normalizedIdx * stride, behavior: 'instant' as ScrollBehavior });
+      requestAnimationFrame(() => {
+        rail.scrollTo({ left: (normalizedIdx + 1) * stride, behavior: 'smooth' });
+      });
+      setActiveCarouselIdx((normalizedIdx + 1) % count);
+      return;
+    }
+
+    const targetIdx = currentIdx + delta;
+    rail.scrollTo({ left: Math.max(0, targetIdx * stride), behavior: 'smooth' });
+    setActiveCarouselIdx(((targetIdx % count) + count) % count);
+  };
+
+  const jumpSimilarTo = (targetIdx: number) => {
+    setCarouselResetTick((prev) => prev + 1);
+    const metrics = getCarouselMetrics();
+    if (!metrics) return;
+    const { rail, stride } = metrics;
+    if (carouselWrapTimerRef.current !== null) {
+      window.clearTimeout(carouselWrapTimerRef.current);
+      carouselWrapTimerRef.current = null;
+    }
+    rail.scrollTo({ left: targetIdx * stride, behavior: 'smooth' });
+    setActiveCarouselIdx(targetIdx);
+  };
+
+  const handleSimilarScroll = () => {
+    const metrics = getCarouselMetrics();
+    if (!metrics) return;
+    const { rail, stride, singleSetWidth } = metrics;
+    const count = similarWorks.length;
+    const idx = ((Math.round(rail.scrollLeft / stride) % count) + count) % count;
+    setActiveCarouselIdx(idx);
+
+    if (carouselWrapTimerRef.current !== null) {
+      window.clearTimeout(carouselWrapTimerRef.current);
+    }
+    carouselWrapTimerRef.current = window.setTimeout(() => {
+      carouselWrapTimerRef.current = null;
+      if (rail.scrollLeft >= singleSetWidth - 2) {
+        rail.scrollTo({
+          left: Math.max(0, rail.scrollLeft - singleSetWidth),
+          behavior: 'instant' as ScrollBehavior,
+        });
+      }
+    }, 180);
+  };
+
+  // Reiniciar vista y renovar conjunto de 6 fotos al abrir o cambiar de obra
   useEffect(() => {
     if (!isOpen) return;
-    setViewMode('scale');
-    setArrangement('single');
     setUseFallbackImg(false);
     setImgLoaded(false);
-    if (controlsRef.current) {
-      controlsRef.current.scrollTop = 0;
+    setHoveredSize(null);
+    setHoveredFinish(null);
+    setOpenDropdown(null);
+    setInfoTab('envios');
+    setShareOpen(false);
+    setShowSoloPhoto(false);
+    setCarouselSeed((prev) => prev + 1);
+    setActiveCarouselIdx(0);
+    setIsCarouselPaused(false);
+    if (carouselWrapTimerRef.current !== null) {
+      window.clearTimeout(carouselWrapTimerRef.current);
+      carouselWrapTimerRef.current = null;
+    }
+    if (similarRailRef.current) {
+      similarRailRef.current.scrollLeft = 0;
+    }
+    if (modalBodyRef.current) {
+      modalBodyRef.current.scrollTo({ top: 0 });
     }
   }, [isOpen, artworkId]);
 
-  // Medir ancho real del escenario para recalcular grosor proporcional de 25 mm y 30 mm en píxeles
+  useEffect(() => {
+    return () => {
+      if (carouselWrapTimerRef.current !== null) {
+        window.clearTimeout(carouselWrapTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Carrusel automático suave que recorre las 6 obras y se pausa al interactuar
+  useEffect(() => {
+    if (!isOpen || isCarouselPaused || similarWorks.length <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      scrollSimilarRail(1);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, isCarouselPaused, similarWorks, carouselResetTick]);
+
+  // Medir ancho real del escenario para calcular el espesor exacto de la moldura (1,5 cm por lado)
   useLayoutEffect(() => {
     if (!isOpen) return;
     const el = stageRef.current;
     if (!el) return;
 
-    const updateWidth = () => {
+    const updateStageSize = () => {
       if (el.clientWidth > 0) {
         setStageWidthPx(el.clientWidth);
       }
+      if (el.clientHeight > 0) {
+        setStageHeightPx(el.clientHeight);
+      }
     };
 
-    updateWidth();
-    const rafId = requestAnimationFrame(updateWidth);
+    updateStageSize();
+    const rafId = requestAnimationFrame(updateStageSize);
 
     const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateWidth) : null;
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateStageSize) : null;
     observer?.observe(el);
-    window.addEventListener('resize', updateWidth);
+    window.addEventListener('resize', updateStageSize);
 
     return () => {
       cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener('resize', updateWidth);
+      window.removeEventListener('resize', updateStageSize);
     };
-  }, [isOpen, artworkId, viewMode, arrangement]);
+  }, [isOpen, artworkId]);
 
   // Cerrar con Escape
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (shareOpen) {
+          setShareOpen(false);
+        } else {
+          onClose();
+        }
+      }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, shareOpen, onClose]);
+
+  // Mantener las opciones desplegadas justo debajo de la imagen fija en pantallas angostas
+  useEffect(() => {
+    if (!isOpen || openDropdown === null) return;
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
+    const rafId = requestAnimationFrame(() => {
+      const body = modalBodyRef.current;
+      const titleEl = titleBlockRef.current;
+      if (!body || !titleEl) return;
+      const targetTop = Math.max(0, titleEl.offsetTop + titleEl.offsetHeight + 16);
+      body.scrollTo({ top: targetTop, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, openDropdown]);
 
   if (!isOpen) return null;
 
-  const sizeObj = SIZE_PRICES[size] || SIZE_PRICES['40x60'];
   const currentRoom = ROOM_STYLES[room] || ROOM_STYLES['living-claro'];
-  const geom = calculateSimulatorGeometry(
-    size,
-    finish,
-    stageWidthPx,
-    arrangement,
-    art.orientation || 'portrait',
-  );
+  const currentScene = SIMULATOR_ROOM_SCENES[room] || SIMULATOR_ROOM_SCENES['living-claro'];
 
-  const finalUnitPrice = calculateItemPrice(size, finish);
-  const finalTotalPrice = finalUnitPrice * geom.panelCount;
+  // Estado confirmado (precios y especificaciones)
+  const finishObj = FINISH_OPTIONS.find((f) => f.id === finish) || FINISH_OPTIONS[0];
+  const activeDims = calculateOuterDimensions(size, finish, art.orientation || 'portrait');
+  const outerDimText = activeDims.outerLabel;
+  const committedIsLamina = activeDims.isLamina;
+
+  const unitPrice = calculateItemPrice(size, finish);
+  const finalTotalPrice = unitPrice;
   const transferTotalPrice = calculateTransferPrice(finalTotalPrice);
   const installmentPrice = Math.round(finalTotalPrice / 3);
-  const consultUrl = buildConsultWhatsAppUrl(art, size, finish, arrangement);
+  const consultUrl = buildConsultWhatsAppUrl(art, size, finish, 'single');
 
-  const frameBoxClass = geom.isLamina
-    ? 'box-border transition-all duration-300 bg-white rounded-[1px] shadow-xl flex items-center justify-center'
-    : `box-border transition-all duration-300 ${
-        geom.isSmoked ? 'wood-smoked' : 'wood-natural'
+  // Estado en vivo del simulador (responde al hover o foco en escritorio)
+  const previewSize: SizeKey = hoveredSize ?? size;
+  const previewFinish: FinishId = hoveredFinish ?? finish;
+  const previewGeom = calculateSimulatorGeometry(
+    previewSize,
+    previewFinish,
+    stageWidthPx,
+    'single',
+    art.orientation || 'portrait',
+    currentScene.wallWidthCm,
+  );
+
+  const frameBoxClass = previewGeom.isLamina
+    ? 'box-border transition-all duration-300 ease-out bg-transparent rounded-none flex items-center justify-center'
+    : `box-border transition-all duration-300 ease-out ${
+        previewGeom.isSmoked ? 'wood-smoked' : 'wood-natural'
       } rounded-[2px] flex items-center justify-center`;
 
-  const outerDimText = `${Math.round(geom.totalWidthCm)} × ${Math.round(geom.totalHeightCm)} cm`;
-  const scaleBadgeText =
-    geom.panelCount > 1
-      ? `${WALL_ARRANGEMENT_META[arrangement].label} · Ancho total: ${Math.round(geom.combinedWidthCm)} cm (sep. ${geom.gapCm} cm)`
-      : geom.isLamina
-        ? `Fotografía sin marco · ${sizeObj.label}`
-        : `Foto ${sizeObj.label} · Cuadro final ${outerDimText} · Marco ${geom.frameThicknessMm} mm`;
+  const laminaPaperShadow =
+    '0 5px 14px -3px rgba(20, 18, 15, 0.24), 0 1px 4px rgba(20, 18, 15, 0.14)';
+  const activeWallShadow = previewGeom.isLamina ? laminaPaperShadow : currentScene.frameShadow;
 
-  const isDetailMode = viewMode === 'detail';
-  const detailFramePx = geom.isLamina ? 0 : geom.isLargeFormat ? 14 : 11;
-  const detailMatPx = geom.hasPaspartu && !geom.isLamina ? (sizeObj.wCm <= 30 ? 12 : 18) : 0;
+  // Escala física 1:1 en centímetros reales contra el ancho medido del muro visible de cada ambiente
+  const trueWidthPct = Math.min(72, previewGeom.widthPercent);
+  const furnitureRatio = previewGeom.totalWidthCm / Math.max(1, currentScene.furnitureWidthCm);
+  const targetFrameWidthPx = (stageWidthPx * trueWidthPct) / 100;
+  const hangZoneHeightPct = Math.max(
+    25,
+    100 - currentScene.hangTopPct - currentScene.hangBottomPct,
+  );
+  const availableHangHeightPx = (stageHeightPx * hangZoneHeightPct) / 100;
+  const frameAspectRatio = previewGeom.totalWidthCm / Math.max(1, previewGeom.totalHeightCm);
+  const maxNonDistortedWidthPx = availableHangHeightPx * frameAspectRatio * 0.96;
+  const renderedFrameWidthPx = Math.max(
+    36,
+    stageHeightPx > 0 ? Math.min(targetFrameWidthPx, maxNonDistortedWidthPx) : targetFrameWidthPx,
+  );
+  const effectivePanelWidthPercent =
+    stageWidthPx > 0 ? (renderedFrameWidthPx / stageWidthPx) * 100 : trueWidthPct;
 
-  // Ajuste de seguridad proporcional para trípticos grandes para que jamás se corten en el muro
-  const fitFactor =
-    !isDetailMode && geom.combinedWidthPercent > 88 ? 88 / geom.combinedWidthPercent : 1;
-  const effectivePanelWidthPercent = geom.widthPercent * fitFactor;
-  const effectiveFramePx = geom.isLamina ? 0 : Math.max(2.5, geom.framePx * fitFactor);
-  const effectiveMatPx = geom.matPaddingPx > 0 ? Math.max(3, geom.matPaddingPx * fitFactor) : 0;
-  const effectiveGapPx = geom.gapPx > 0 ? Math.max(6, geom.gapPx * fitFactor) : 0;
+  // Moldura real de 1,5 cm/lado y paspartú proporcional en píxeles exactos por centímetro
+  const pxPerRenderedCm = renderedFrameWidthPx / Math.max(1, previewGeom.totalWidthCm);
+  const effectiveFramePx = previewGeom.isLamina
+    ? 0
+    : Math.max(2, Math.min(10, Math.round(previewGeom.frameThicknessCm * pxPerRenderedCm * 10) / 10));
+  const effectiveMatPx =
+    previewGeom.hasPaspartu && !previewGeom.isLamina
+      ? Math.max(2.5, Math.min(16, Math.round(previewGeom.matCm * pxPerRenderedCm * 10) / 10))
+      : 0;
 
-  const panelIndices = isDetailMode
-    ? [0]
-    : Array.from({ length: geom.panelCount }, (_, idx) => idx);
+  const shareUrl = typeof window !== 'undefined' ? window.location.href : 'https://formatojp.com.ar';
+  const shareText = `Mirá esta obra de Formato JP: "${art.title}" (${art.location}) en madera maciza de algarrobo.`;
 
-  const handleShareLink = () => {
-    const shareUrl = buildArtworkShareUrl(window.location.origin, window.location.pathname, art.id, size);
+  const handleCopyShareLink = () => {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      void navigator.clipboard.writeText(shareUrl).then(() => {
-        onShowToast?.(`Enlace copiado para «${art.title}»`);
-      });
+      navigator.clipboard
+        .writeText(shareUrl)
+        .then(() => onShowToast?.('Enlace de la obra copiado'))
+        .catch(() => onShowToast?.('Enlace listo para compartir'));
     } else {
-      onShowToast?.('Enlace listo en la barra de direcciones');
+      onShowToast?.('Enlace listo para compartir');
     }
+    setShareOpen(false);
   };
-
-  const priceHeading =
-    geom.panelCount === 1
-      ? 'Valor de la pieza'
-      : geom.panelCount === 2
-        ? 'Valor del díptico (×2)'
-        : 'Valor del tríptico (×3)';
-
-  const ctaLabel =
-    geom.panelCount === 1
-      ? 'Agregar a mi selección'
-      : geom.panelCount === 2
-        ? 'Agregar díptico (×2) a mi selección'
-        : 'Agregar tríptico (×3) a mi selección';
 
   return (
     <div
       id="configurator-modal"
       role="dialog"
       aria-modal="true"
-      aria-label={`Simulador a Escala Real — ${art.title}`}
+      aria-label={`Taller & Simulador — ${art.title}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-hidden"
+      className="fixed inset-0 z-50 bg-ink/75 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 lg:p-6 overflow-hidden"
     >
-      <div className="bg-alabaster text-ink w-full max-w-6xl max-h-[94dvh] rounded-2xl border border-hairline shadow-2xl overflow-hidden flex flex-col">
-        {/* Barra superior modal (siempre visible) */}
-        <div className="shrink-0 px-4 sm:px-8 py-3 sm:py-4 border-b border-hairline flex items-center justify-between gap-3 bg-linen/60">
-          <div className="min-w-0 pr-2">
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-algarrobo font-medium block">
-              Simulador a Escala Real
-            </span>
-            <h3 id="cfg-modal-header" className="font-serif text-lg sm:text-2xl text-ink truncate">
-              {art.title}
-            </h3>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
+      <div className="relative bg-alabaster text-ink w-full sm:max-w-[600px] lg:max-w-6xl h-[100dvh] sm:h-[94dvh] rounded-none sm:rounded-2xl border-0 sm:border border-hairline shadow-2xl overflow-hidden flex flex-col">
+        {/* Barra superior de galería: ruta editorial + compartir discreto + cerrar */}
+        <header className="shrink-0 px-4 sm:px-6 lg:px-8 py-3 bg-alabaster/95 backdrop-blur-xs border-b border-hairline flex items-center justify-between gap-3 z-30">
+          <nav
+            aria-label="Ruta de la obra"
+            className="flex items-center gap-1.5 text-sm text-muted min-w-0 truncate"
+          >
             <button
               type="button"
-              onClick={handleShareLink}
-              data-testid="cfg-share-btn"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-hairline bg-alabaster text-[11px] text-muted hover:text-ink hover:border-ink/30 transition-colors whitespace-nowrap"
-              title="Copiar enlace directo a esta obra"
+              onClick={() => (onNavigateTab ? onNavigateTab('inicio') : onClose())}
+              className="hover:text-ink font-medium transition-colors shrink-0"
             >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
+              Inicio
+            </button>
+            <span aria-hidden="true">/</span>
+            <button
+              type="button"
+              onClick={() => (onNavigateTab ? onNavigateTab(art.series) : onClose())}
+              className="hover:text-ink font-medium transition-colors shrink-0"
+            >
+              {art.seriesLabel}
+            </button>
+            <span aria-hidden="true">/</span>
+            <span className="text-ink font-semibold truncate">{art.title}</span>
+          </nav>
+
+          <div className="relative flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="cfg-share-toggle"
+              aria-expanded={shareOpen}
+              aria-label="Compartir obra"
+              onClick={() => setShareOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-hairline bg-linen/60 hover:bg-linen text-sm font-medium text-ink transition-colors"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"
+                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
                 />
               </svg>
-              <span>Compartir</span>
+              <span className="hidden sm:inline">Compartir</span>
             </button>
+
+            {shareOpen && (
+              <div
+                data-testid="cfg-share-menu"
+                className="absolute right-10 top-11 w-56 rounded-xl border border-hairline bg-alabaster shadow-xl p-1.5 z-40 text-sm font-medium"
+              >
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="w-full px-3 py-2 rounded-lg text-left text-ink hover:bg-linen transition-colors flex items-center justify-between"
+                >
+                  <span>Copiar enlace</span>
+                  <span className="text-muted">↗</span>
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareOpen(false)}
+                  className="block w-full px-3 py-2 rounded-lg text-left text-ink hover:bg-linen transition-colors"
+                >
+                  Enviar por WhatsApp
+                </a>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareOpen(false)}
+                  className="block w-full px-3 py-2 rounded-lg text-left text-ink hover:bg-linen transition-colors"
+                >
+                  Compartir en Facebook
+                </a>
+                <a
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareOpen(false)}
+                  className="block w-full px-3 py-2 rounded-lg text-left text-ink hover:bg-linen transition-colors"
+                >
+                  Compartir en X
+                </a>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-full hover:bg-black/5 text-ink shrink-0"
+              className="w-8 h-8 flex items-center justify-center rounded-full border border-hairline bg-linen/60 hover:bg-ink hover:text-alabaster text-ink transition-colors"
               aria-label="Cerrar configurador"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Cuerpo Split: Simulador fijo/siempre visible (Izq / Arriba) + Controles desplazables (Der / Abajo) */}
-        <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-hidden">
-          {/* IZQUIERDA / ARRIBA: Ambiente Arquitectónico a Escala */}
-          <div className="shrink-0 lg:col-span-7 p-3 sm:p-5 lg:p-6 bg-linen/40 border-b lg:border-b-0 lg:border-r border-hairline flex flex-col justify-start gap-2.5 lg:overflow-y-auto">
-            {/* Selector de Ambiente + Composición en pared */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {/* Scroll único, fluido e ininterrumpido de punta a punta */}
+        <div
+          ref={modalBodyRef}
+          id="cfg-modal-body"
+          data-testid="cfg-modal-body"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+        >
+          {/* CUERPO PRINCIPAL DE ATELIER */}
+          <div className="px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-4 pb-10">
+            {/* Encabezado curatorial limpio sobre la fotografía y el simulador */}
+            <div
+              ref={titleBlockRef}
+              className="mb-3 lg:mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"
+            >
+              <h3
+                id="cfg-modal-header"
+                className="font-serif text-3xl sm:text-4xl text-ink font-medium leading-tight tracking-normal text-balance"
+              >
+                {art.title}
+              </h3>
+              {art.location && (
+                <p
+                  data-testid="cfg-modal-location"
+                  className="inline-flex items-center gap-1 text-xs sm:text-[13px] text-muted/90 font-normal leading-snug"
+                >
+                  <svg
+                    className="w-3.5 h-3.5 text-algarrobo/75 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
+                    />
+                  </svg>
+                  <span>{art.location}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="lg:grid lg:grid-cols-12 lg:gap-10 lg:items-start">
+            {/* IZQUIERDA (de borde a borde sin márgenes blancos laterales en móvil/tablet; fija al elegir medidas/marcos) */}
+            <div
+              className={`-mx-4 sm:-mx-6 lg:mx-0 lg:col-span-6 lg:sticky lg:top-6 space-y-2.5 transition-all duration-300 ${
+                openDropdown !== null
+                  ? 'sticky top-0 z-20 pt-0 pb-2.5 bg-alabaster/95 backdrop-blur-xs border-b border-hairline shadow-xs lg:z-auto lg:pt-0 lg:pb-0 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0 lg:shadow-none'
+                  : ''
+              }`}
+            >
+              <div
+                ref={stageRef}
+                id="room-stage"
+                data-testid="room-stage"
+                onTouchStart={handleStageTouchStart}
+                onTouchEnd={handleStageTouchEnd}
+                className={`relative w-full rounded-none lg:rounded-2xl overflow-hidden border-y border-x-0 lg:border border-hairline transition-all duration-300 touch-pan-y shadow-xs ${
+                  openDropdown !== null
+                    ? 'h-[37dvh] min-h-[245px] max-h-[320px] lg:h-auto lg:min-h-0 lg:max-h-none lg:aspect-square'
+                    : 'aspect-square'
+                }`}
+                style={{ backgroundColor: currentRoom.wallBg }}
+              >
+                {/* Cámara del ambiente */}
+                <div
+                  data-testid="room-camera-layer"
+                  className={`relative w-full h-full transition-opacity duration-300 ${
+                    showSoloPhoto ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                  }`}
+                >
+                  <img
+                    key={room}
+                    src={currentScene.image}
+                    alt={currentScene.alt}
+                    referrerPolicy="no-referrer"
+                    className={`absolute inset-0 w-full h-full select-none pointer-events-none transition-all duration-300 ${currentScene.bgImgClass}`}
+                  />
+
+                  <div
+                    className="absolute inset-x-0 z-10 flex items-center justify-center"
+                    style={{
+                      top: `${currentScene.hangTopPct}%`,
+                      bottom: `${currentScene.hangBottomPct}%`,
+                      left: `${(currentScene.hangCenterXPct - 50) * 2}%`,
+                    }}
+                  >
+                    <div
+                      id="cfg-frame-box"
+                      data-testid="cfg-frame-box"
+                      data-preview-size={previewSize}
+                      data-preview-finish={previewFinish}
+                      data-sofa-ratio={Math.round(furnitureRatio * 100)}
+                      data-outer-cm={`${previewGeom.totalWidthCm}x${previewGeom.totalHeightCm}`}
+                      data-frame-mm={previewGeom.frameThicknessMm}
+                      data-mat-cm={previewGeom.matCm}
+                      data-wood={
+                        previewGeom.isLamina ? 'none' : previewGeom.isSmoked ? 'smoked' : 'natural'
+                      }
+                      className={`${frameBoxClass} max-h-full shrink-0`}
+                      style={{
+                        width: `${effectivePanelWidthPercent.toFixed(2)}%`,
+                        aspectRatio: `${previewGeom.totalWidthCm} / ${previewGeom.totalHeightCm}`,
+                        padding: `${effectiveFramePx}px`,
+                        boxShadow: activeWallShadow,
+                      }}
+                    >
+                      <div
+                        id="cfg-mat-box"
+                        className={`relative box-border w-full h-full transition-all duration-300 ease-out flex items-center justify-center overflow-hidden ${
+                          previewGeom.isLamina ? 'bg-transparent' : 'bg-[#FAF9F5]'
+                        }`}
+                        style={{
+                          padding: `${effectiveMatPx}px`,
+                          boxShadow: previewGeom.isLamina
+                            ? 'none'
+                            : 'inset 0 2px 6px rgba(24, 16, 10, 0.36), inset 0 0 0 1px rgba(24, 16, 10, 0.16)',
+                        }}
+                      >
+                        <div
+                          className={`relative w-full h-full overflow-hidden ${
+                            previewGeom.hasPaspartu && !previewGeom.isLamina
+                              ? 'ring-1 ring-black/12 shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)]'
+                              : ''
+                          }`}
+                        >
+                          <img
+                            key={`${art.id}-${activeImgSrc}`}
+                            id="cfg-artwork-img"
+                            src={activeImgSrc}
+                            alt={`${art.title} (${previewGeom.innerWidthCm} × ${previewGeom.innerHeightCm} cm)`}
+                            loading="eager"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onLoad={() => setImgLoaded(true)}
+                            onError={() => {
+                              if (
+                                !useFallbackImg &&
+                                fallbackImgUrl &&
+                                fallbackImgUrl !== primaryImgUrl
+                              ) {
+                                setUseFallbackImg(true);
+                              } else {
+                                setImgLoaded(true);
+                              }
+                            }}
+                            className={`w-full h-full object-cover transition-opacity duration-200 ${
+                              imgLoaded ? 'opacity-100' : 'opacity-90'
+                            }`}
+                          />
+                        </div>
+                        <div
+                          id="cfg-frame-inner-shadow"
+                          className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+                          style={{
+                            opacity: previewGeom.isLamina ? 0 : 1,
+                            boxShadow:
+                              'inset 0 2px 6px rgba(22, 14, 8, 0.36), inset 0 0 2px rgba(22, 14, 8, 0.22)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Vista limpia de fotografía original en solitario */}
+                <div
+                  data-testid="cfg-solo-photo-layer"
+                  className={`absolute inset-0 z-10 bg-[#F3F1EC] flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300 ${
+                    showSoloPhoto ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  <img
+                    src={activeImgSrc}
+                    alt={`${art.title} — Fotografía original`}
+                    referrerPolicy="no-referrer"
+                    className="max-w-full max-h-full object-contain rounded-sm shadow-md select-none"
+                  />
+                </div>
+
+                {/* Botón muy sutil para alternar foto original en solitario */}
+                <button
+                  type="button"
+                  data-testid="cfg-toggle-solo-photo"
+                  onClick={() => setShowSoloPhoto((prev) => !prev)}
+                  aria-pressed={showSoloPhoto}
+                  aria-label={
+                    showSoloPhoto
+                      ? `Ver ${art.title} en ambiente`
+                      : `Ver fotografía original de ${art.title}`
+                  }
+                  className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-ink/30 backdrop-blur-md border border-white/15 text-white/85 text-[11px] font-normal tracking-[0.01em] leading-none opacity-75 hover:opacity-100 hover:bg-ink/55 hover:text-white active:scale-95 transition-all cursor-pointer"
+                >
+                  {showSoloPhoto ? (
+                    <svg
+                      className="w-3 h-3 shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <rect x="4" y="4" width="16" height="16" rx="1.5" />
+                      <rect x="7.5" y="7.5" width="9" height="9" rx="0.5" />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="w-3 h-3 shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z"
+                      />
+                      <circle cx="12" cy="12" r="2.75" />
+                    </svg>
+                  )}
+                  <span>{showSoloPhoto ? 'En pared' : 'Ver foto'}</span>
+                </button>
+              </div>
+
+              {/* Barra segmentada limpia de 4 ambientes */}
+              <div className="px-4 sm:px-6 lg:px-0">
+                <div className="flex items-center gap-1 p-1 rounded-xl bg-linen/80 border border-hairline/80">
                 {ROOM_LIST.map((r) => {
-                  const isSelected = r.key === room;
-                  const shortRoomLabel =
+                  const isSelected = !showSoloPhoto && r.key === room;
+                  const roomLabel =
                     r.key === 'living-claro'
                       ? 'Living Claro'
                       : r.key === 'living-oscuro'
@@ -260,396 +782,604 @@ export function ConfiguratorModal({
                       key={r.key}
                       type="button"
                       onClick={() => {
-                        setViewMode('scale');
+                        setShowSoloPhoto(false);
                         onSelectRoom(r.key);
                       }}
-                      className={
-                        isSelected && !isDetailMode
-                          ? 'room-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-ink text-alabaster whitespace-nowrap'
-                          : 'room-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-alabaster border border-hairline text-ink whitespace-nowrap hover:border-ink/35'
-                      }
-                    >
-                      {shortRoomLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                role="group"
-                aria-label="Composición en pared"
-                className="inline-flex items-center rounded-full border border-hairline bg-alabaster p-0.5 shrink-0"
-              >
-                {ARRANGEMENTS.map((arrKey) => {
-                  const active = arrangement === arrKey && !isDetailMode;
-                  return (
-                    <button
-                      key={arrKey}
-                      type="button"
-                      data-testid={`cfg-arrangement-${arrKey}`}
-                      aria-pressed={active}
-                      onClick={() => {
-                        setViewMode('scale');
-                        setArrangement(arrKey);
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium whitespace-nowrap ${
-                        active
-                          ? 'bg-ink text-alabaster shadow-2xs'
-                          : 'bg-transparent text-muted hover:text-ink'
+                      className={`room-btn flex-auto py-2 px-1.5 sm:px-2 rounded-lg text-xs sm:text-[13px] font-semibold whitespace-nowrap text-center transition-all ${
+                        isSelected
+                          ? 'bg-alabaster text-ink shadow-xs border border-hairline/70'
+                          : 'text-muted hover:text-ink'
                       }`}
                     >
-                      {WALL_ARRANGEMENT_META[arrKey].shortLabel}
+                      {roomLabel}
                     </button>
                   );
                 })}
+                </div>
               </div>
             </div>
 
-            {/* Lienzo del Ambiente (Escala matemática: 100% ancho = 260 cm de muro) */}
-            <div
-              ref={stageRef}
-              id="room-stage"
-              data-testid="room-stage"
-              className="relative w-full h-[215px] sm:h-[290px] lg:h-auto lg:aspect-[4/3] rounded-xl overflow-hidden border border-hairline transition-colors duration-500 flex flex-col items-center justify-between pt-8 sm:pt-10 px-4"
-              style={{ backgroundColor: currentRoom.wallBg }}
-            >
-              {/* Iluminación ambiental superior */}
-              <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/15 pointer-events-none" />
-
-              {/* Etiqueta de escala real y medidas exteriores finales */}
-              <span
-                id="cfg-scale-label"
-                data-testid="cfg-scale-label"
-                className="absolute top-2.5 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none"
-              >
-                <span className="px-2.5 py-0.5 rounded-full bg-ink/75 text-alabaster text-[10px] tracking-wide backdrop-blur-xs truncate">
-                  {isDetailMode ? `Vista en detalle · ${art.title}` : scaleBadgeText}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setViewMode((prev) => (prev === 'scale' ? 'detail' : 'scale'))}
-                  className="pointer-events-auto px-2.5 py-0.5 rounded-full bg-alabaster/90 hover:bg-alabaster text-ink text-[10px] font-medium shadow-xs transition-colors whitespace-nowrap shrink-0"
-                >
-                  {isDetailMode ? 'Ver en pared' : 'Ampliar obra'}
-                </button>
-              </span>
-
-              {/* Cuadro(s) escalado(s) respecto a un muro de 260 cm (o ampliado sin recorte en modo detalle) */}
-              <div
-                className={`relative z-10 flex-1 min-h-0 flex items-center justify-center w-full ${
-                  isDetailMode ? 'pb-4' : 'pb-2'
-                }`}
-                style={{ gap: `${isDetailMode ? 0 : effectiveGapPx}px` }}
-              >
-                {panelIndices.map((panelIdx) => (
-                  <div
-                    key={panelIdx}
-                    id={panelIdx === 0 ? 'cfg-frame-box' : undefined}
-                    data-testid={panelIdx === 0 ? 'cfg-frame-box' : `cfg-frame-box-${panelIdx}`}
-                    data-frame-mm={geom.frameThicknessMm}
-                    data-wood={geom.isLamina ? 'none' : geom.isSmoked ? 'smoked' : 'natural'}
-                    onClick={() => setViewMode((prev) => (prev === 'scale' ? 'detail' : 'scale'))}
-                    title={isDetailMode ? 'Volver a escala real en pared' : 'Ampliar fotografía enmarcada'}
-                    className={`${frameBoxClass} cursor-pointer max-h-full shrink-0`}
-                    style={
-                      isDetailMode
-                        ? {
-                            height: '95%',
-                            maxWidth: '88%',
-                            aspectRatio: `${geom.totalWidthCm} / ${geom.totalHeightCm}`,
-                            padding: `${detailFramePx}px`,
-                          }
-                        : {
-                            width: `${effectivePanelWidthPercent.toFixed(2)}%`,
-                            aspectRatio: `${geom.totalWidthCm} / ${geom.totalHeightCm}`,
-                            padding: `${effectiveFramePx}px`,
-                          }
-                    }
+            {/* DERECHA: Pestañas desplegables de Medida y Marco, luego precios, compra y dossier */}
+            <div className="lg:col-span-6 mt-5 lg:mt-0 space-y-5">
+              {/* 1 & 2. Pestañas desplegables limpias para Medida y Marco */}
+              <div className="space-y-2.5">
+                {/* Pestaña desplegable 1: Elegir Medida */}
+                <div className="rounded-xl border border-hairline bg-white/85 overflow-hidden transition-colors">
+                  <button
+                    type="button"
+                    data-testid="cfg-size-dropdown-trigger"
+                    aria-expanded={openDropdown === 'size'}
+                    onClick={() => setOpenDropdown((prev) => (prev === 'size' ? null : 'size'))}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-linen/45 transition-colors"
                   >
-                    <div
-                      id={panelIdx === 0 ? 'cfg-mat-box' : undefined}
-                      className="relative box-border w-full h-full bg-[#FAF9F5] transition-all duration-300 flex items-center justify-center overflow-hidden"
-                      style={{
-                        padding: `${isDetailMode ? detailMatPx : effectiveMatPx}px`,
-                        boxShadow: geom.isLamina
-                          ? 'none'
-                          : 'inset 0 2px 6px rgba(24, 16, 10, 0.38), inset 0 0 0 1px rgba(24, 16, 10, 0.18)',
-                      }}
-                    >
-                      <img
-                        key={`${art.id}-${activeImgSrc}-${panelIdx}`}
-                        id={panelIdx === 0 ? 'cfg-artwork-img' : undefined}
-                        src={activeImgSrc}
-                        alt={`${art.title} (${sizeObj.label})`}
-                        loading="eager"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        onLoad={() => setImgLoaded(true)}
-                        onError={() => {
-                          if (!useFallbackImg && fallbackImgUrl && fallbackImgUrl !== primaryImgUrl) {
-                            setUseFallbackImg(true);
-                          } else {
-                            setImgLoaded(true);
-                          }
-                        }}
-                        className={`w-full h-full transition-opacity duration-200 ${
-                          isDetailMode ? 'object-contain bg-[#FAF9F5]' : 'object-cover'
-                        } ${imgLoaded ? 'opacity-100' : 'opacity-90'}`}
-                      />
-                      {/* Sombra interior proyectada por el espesor de la moldura sobre el paspartú y la fotografía */}
-                      <div
-                        id={panelIdx === 0 ? 'cfg-frame-inner-shadow' : undefined}
-                        className="absolute inset-0 pointer-events-none transition-opacity duration-300"
-                        style={{
-                          opacity: geom.isLamina ? 0 : 1,
-                          boxShadow:
-                            'inset 0 2px 6px rgba(22, 14, 8, 0.36), inset 0 0 2px rgba(22, 14, 8, 0.22)',
-                        }}
-                      />
+                    <div className="min-w-0">
+                      <span className="block text-[15px] font-semibold text-ink leading-tight">
+                        Elegir Medida:
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-algarrobo font-semibold tabular-nums">
+                        <span>{activeDims.innerLabel}</span>
+                        <span className="text-muted font-normal">
+                          {committedIsLamina ? '· Sin marco' : `· Final ${outerDimText}`}
+                        </span>
+                      </span>
                     </div>
-                  </div>
-                ))}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {openDropdown === 'size' && (
+                        <span className="text-xs sm:text-sm font-semibold text-algarrobo">Listo</span>
+                      )}
+                      <svg
+                        className={`w-4 h-4 text-ink/80 shrink-0 transition-transform duration-200 ${
+                          openDropdown === 'size' ? 'rotate-90 text-algarrobo' : ''
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </button>
+
+                  {openDropdown === 'size' && (
+                    <div
+                      id="cfg-size-options"
+                      data-testid="cfg-size-options"
+                      onMouseLeave={() => setHoveredSize(null)}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setHoveredSize(null);
+                        }
+                      }}
+                      className="border-t border-hairline bg-alabaster/70 p-2.5 space-y-1.5"
+                    >
+                      {SIZE_KEYS.map((key) => {
+                        const isAvailable = isSizeAvailableForArtwork(art, key);
+                        const isSelected = key === size && isAvailable;
+                        const livePrice = calculateItemPrice(key, finish);
+                        const dims = calculateOuterDimensions(
+                          key,
+                          finish,
+                          art.orientation || 'portrait',
+                        );
+
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={!isAvailable}
+                            data-testid={`cfg-size-${key}`}
+                            aria-pressed={isSelected}
+                            onPointerEnter={(e) => {
+                              if (isAvailable && e.pointerType !== 'touch') {
+                                setHoveredSize(key);
+                              }
+                            }}
+                            onFocus={() => {
+                              if (isAvailable) setHoveredSize(key);
+                            }}
+                            onClick={() => {
+                              if (isAvailable) {
+                                setHoveredSize(null);
+                                onSelectSize(key);
+                              }
+                            }}
+                            className={`w-full px-3.5 py-3 rounded-lg border text-left transition-all flex items-center justify-between gap-3 ${
+                              !isAvailable
+                                ? 'bg-linen/40 text-muted/50 border-hairline/60 cursor-not-allowed'
+                                : isSelected
+                                  ? 'bg-ink text-alabaster border-ink shadow-xs'
+                                  : 'bg-white text-ink border-hairline/80 hover:border-algarrobo hover:bg-linen/50'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <span className="block text-sm font-semibold leading-tight tabular-nums">
+                                {dims.innerLabel}
+                              </span>
+                              <span
+                                className={`block text-xs sm:text-sm leading-tight mt-0.5 tabular-nums ${
+                                  isSelected ? 'text-alabaster/85' : 'text-muted'
+                                }`}
+                              >
+                                {dims.isLamina
+                                  ? 'Lámina en tubo (sin marco)'
+                                  : `Final con marco: ${dims.outerLabel}`}
+                              </span>
+                            </div>
+                            <div className="text-right tabular-nums whitespace-nowrap shrink-0">
+                              <span
+                                className={`block text-sm font-semibold leading-tight ${
+                                  isSelected ? 'text-amber-200' : 'text-ink'
+                                }`}
+                              >
+                                {formatARS(livePrice)}
+                              </span>
+                              <span
+                                className={`block text-xs font-medium leading-tight mt-0.5 ${
+                                  isSelected ? 'text-alabaster/85' : 'text-algarrobo'
+                                }`}
+                              >
+                                Tf. {formatARS(calculateTransferPrice(livePrice))}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Pestaña desplegable 2: Elegir Marco y Terminación */}
+                <div className="rounded-xl border border-hairline bg-white/85 overflow-hidden transition-colors">
+                  <button
+                    type="button"
+                    data-testid="cfg-finish-dropdown-trigger"
+                    aria-expanded={openDropdown === 'finish'}
+                    onClick={() =>
+                      setOpenDropdown((prev) => (prev === 'finish' ? null : 'finish'))
+                    }
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-linen/45 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-[15px] font-semibold text-ink leading-tight">
+                        Elegir Marco y Terminación:
+                      </span>
+                      <span
+                        data-testid="cfg-selected-finish-label"
+                        className="mt-1 inline-flex items-center gap-2 text-sm text-algarrobo font-semibold truncate max-w-full"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`w-4 h-4 rounded-[3px] shrink-0 flex items-center justify-center ${
+                            finish === 'lamina-tubo'
+                              ? 'bg-white border border-ink/25'
+                              : finish === 'algarrobo-ahumado' ||
+                                  finish === 'algarrobo-ahumado-sangre'
+                                ? 'bg-[#24140B] border border-[#110803]'
+                                : 'bg-[#9A683D] border border-[#573419]'
+                          }`}
+                        >
+                          {(finish === 'algarrobo-paspartu' ||
+                            finish === 'algarrobo-ahumado') && (
+                            <span className="w-1.5 h-1.5 rounded-[1px] bg-[#FAF9F5]" />
+                          )}
+                        </span>
+                        <span className="truncate">{finishObj.name}</span>
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {openDropdown === 'finish' && (
+                        <span className="text-xs sm:text-sm font-semibold text-algarrobo">Listo</span>
+                      )}
+                      <svg
+                        className={`w-4 h-4 text-ink/80 shrink-0 transition-transform duration-200 ${
+                          openDropdown === 'finish' ? 'rotate-90 text-algarrobo' : ''
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </button>
+
+                  {openDropdown === 'finish' && (
+                    <div
+                      id="cfg-finish-options"
+                      data-testid="cfg-finish-options"
+                      onMouseLeave={() => setHoveredFinish(null)}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setHoveredFinish(null);
+                        }
+                      }}
+                      className="border-t border-hairline bg-alabaster/70 p-2.5 space-y-1.5"
+                    >
+                      {FINISH_OPTIONS.map((opt) => {
+                        const isSelected = opt.id === finish;
+                        const isLaminaOpt = opt.id === 'lamina-tubo';
+                        const isDarkWoodOpt =
+                          opt.id === 'algarrobo-ahumado' ||
+                          opt.id === 'algarrobo-ahumado-sangre';
+                        const hasMatOpt =
+                          opt.id === 'algarrobo-paspartu' || opt.id === 'algarrobo-ahumado';
+
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            data-testid={`cfg-finish-${opt.id}`}
+                            aria-pressed={isSelected}
+                            onPointerEnter={(e) => {
+                              if (e.pointerType !== 'touch') {
+                                setHoveredFinish(opt.id);
+                              }
+                            }}
+                            onFocus={() => setHoveredFinish(opt.id)}
+                            onClick={() => {
+                              setHoveredFinish(null);
+                              onSelectFinish(opt.id);
+                            }}
+                            className={`w-full px-3.5 py-3 rounded-lg border text-left transition-all flex items-center gap-3 ${
+                              isSelected
+                                ? 'bg-linen border-algarrobo ring-1 ring-algarrobo/25'
+                                : 'bg-white border-hairline/80 hover:border-algarrobo/70 hover:bg-linen/45'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <span
+                                aria-hidden="true"
+                                className={`w-5 h-5 rounded-[4px] shrink-0 flex items-center justify-center ${
+                                  isLaminaOpt
+                                    ? 'bg-white border border-ink/25'
+                                    : isDarkWoodOpt
+                                      ? 'bg-[#24140B] border border-[#110803]'
+                                      : 'bg-[#9A683D] border border-[#573419]'
+                                }`}
+                              >
+                                {hasMatOpt && (
+                                  <span className="w-2.5 h-2.5 rounded-[1px] bg-[#FAF9F5]" />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <span className="block text-sm font-semibold text-ink leading-tight">
+                                  {opt.name}
+                                </span>
+                                <span className="block text-xs sm:text-sm text-muted leading-snug mt-0.5">
+                                  {opt.desc}
+                                </span>
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Mobiliario inferior a escala (visible en vista de pared) */}
-              {!isDetailMode && (
-                <div
-                  id="room-furniture"
-                  className="relative z-10 w-[76%] h-9 sm:h-12 lg:h-14 rounded-t-xl border-t border-x border-black/10 shadow-md flex items-center justify-center px-2"
-                  style={{ backgroundColor: currentRoom.furnBg }}
+              {/* 3. Tarjeta única de precio */}
+              <div
+                data-testid="cfg-unified-price-card"
+                className="rounded-2xl border border-hairline bg-white/75 px-5 py-4 sm:px-6 sm:py-5 space-y-2.5"
+              >
+                <p
+                  id="cfg-price"
+                  className="font-serif text-[34px] sm:text-[38px] font-semibold text-[#1C1917] leading-none tracking-normal tabular-nums"
                 >
+                  {formatARS(finalTotalPrice)}
+                </p>
+
+                <p
+                  id="cfg-transfer-price"
+                  className="font-sans text-[15px] sm:text-base font-semibold text-[#7C4A2D] leading-snug tabular-nums"
+                >
+                  {formatARS(transferTotalPrice)} con Transferencia · 10% OFF
+                </p>
+
+                <div className="pt-0.5">
                   <span
-                    id="room-furniture-label"
-                    className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] font-medium truncate"
-                    style={{ color: currentRoom.furnText }}
+                    id="cfg-installments"
+                    className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-linen border border-hairline font-sans text-xs font-semibold tracking-[0.04em] uppercase text-[#1C1917] leading-none tabular-nums"
                   >
-                    {currentRoom.label}
+                    3 CUOTAS SIN INTERÉS DE {formatARS(installmentPrice)}
                   </span>
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* Micro-ficha técnica exterior bajo el escenario */}
-            <div className="hidden sm:flex items-center justify-between gap-2 text-[11px] text-muted px-0.5">
-              <span>
-                {geom.isLamina
-                  ? `Medida de la fotografía: ${sizeObj.label} (sin marco)`
-                  : `Medida exterior terminada: ${outerDimText} · Moldura ${geom.frameThicknessMm} mm${
-                      geom.hasPaspartu ? ` + paspartú ${geom.matCm} cm` : ''
-                    }`}
-              </span>
-              <span className="shrink-0 text-ink/70">{art.productionTime}</span>
+              {/* 4. Botones de acción y pie informativo */}
+              <div className="space-y-3 pt-0.5">
+                <div className="flex items-center gap-2.5">
+                  {/* Botón principal negro */}
+                  <button
+                    type="button"
+                    data-testid="cfg-buy-now"
+                    onClick={() => onBuyNow(1)}
+                    className="flex-1 min-w-0 h-12 px-5 rounded-full bg-[#1C1917] text-alabaster text-sm sm:text-[15px] font-semibold hover:bg-[#7C4A2D] transition-colors shadow-xs whitespace-nowrap"
+                  >
+                    Comprar ahora
+                  </button>
+
+                  {/* Botón secundario compacto */}
+                  <button
+                    type="button"
+                    data-testid="cfg-add-to-cart"
+                    aria-label="Sumar al carrito"
+                    onClick={() => onAddToCart(1)}
+                    className="shrink-0 h-12 px-5 rounded-full border border-hairline bg-alabaster text-[#1C1917] text-sm font-semibold hover:bg-linen hover:border-[#1C1917]/30 transition-colors whitespace-nowrap inline-flex items-center justify-center"
+                  >
+                    Carrito
+                  </button>
+                </div>
+
+                {/* Pie informativo debajo de los botones */}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted pt-0.5">
+                  <span>Fabricación artesanal bajo demanda · 5 a 7 días hábiles</span>
+                  <a
+                    href={consultUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-ink font-medium hover:text-algarrobo underline underline-offset-4 transition-colors whitespace-nowrap"
+                  >
+                    ¿Dudás con la medida? Consultá por WhatsApp
+                  </a>
+                </div>
+              </div>
+
+              {/* 6. Dossier organizado en 3 pestañas limpias (Envíos · Obra y Materiales · Medios de Pago) */}
+              <div className="pt-2 border-t border-hairline">
+                <div
+                  role="tablist"
+                  aria-label="Información de entrega, materiales y pago"
+                  className="flex items-center gap-4 sm:gap-5 border-b border-hairline text-sm overflow-x-auto no-scrollbar"
+                >
+                  {(
+                    [
+                      { key: 'envios', label: 'Envíos' },
+                      { key: 'obra', label: 'Obra y Materiales' },
+                      { key: 'pagos', label: 'Medios de Pago' },
+                    ] as const
+                  ).map((tab) => {
+                    const active = infoTab === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        data-testid={`cfg-info-tab-${tab.key}`}
+                        onClick={() => setInfoTab(tab.key)}
+                        className={`pb-2.5 font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
+                          active
+                            ? 'border-ink text-ink'
+                            : 'border-transparent text-muted hover:text-ink'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* PESTAÑA 1: Cotizador rápido por medida y provincia + Resumen de envíos y garantía */}
+                {infoTab === 'envios' && (
+                  <div data-testid="cfg-panel-envios" className="pt-4 space-y-4 text-sm">
+                    <ShippingQuickQuote
+                      artwork={art}
+                      sizeKey={size}
+                      finishId={finish}
+                      compact
+                    />
+                    <ShippingSummaryBlocks variant="compact" />
+                  </div>
+                )}
+
+                {/* PESTAÑA 2: Autoría, Historia, Especificaciones de Taller y Mapa */}
+                {infoTab === 'obra' && (
+                  <div
+                    data-testid="cfg-panel-obra"
+                    className="pt-4 space-y-3.5 text-sm text-ink leading-relaxed"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="font-semibold text-ink">
+                        Fotografía documental de autor por José Pavoni (@formatojp)
+                      </p>
+                    </div>
+
+                    <p className="text-sm text-muted leading-relaxed">
+                      Todos nuestros cuadros se entregan{' '}
+                      <strong className="font-semibold text-ink">listos para colgar</strong>.{' '}
+                      {art.productionTime}.
+                    </p>
+
+                    <ArtworkLocationMap
+                      artwork={art}
+                      apiKey={mapsApiKey}
+                      onCopySuccess={onShowToast}
+                    />
+                  </div>
+                )}
+
+                {/* PESTAÑA 3: Medios de Pago y Financiación */}
+                {infoTab === 'pagos' && (
+                  <div
+                    data-testid="cfg-panel-pagos"
+                    className="pt-4 space-y-3.5 text-sm text-ink"
+                  >
+                    <div className="p-4 rounded-xl bg-linen/70 border border-hairline flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-ink">
+                          Transferencia o depósito bancario · 10% OFF
+                        </p>
+                        <p className="text-sm text-muted mt-1 tabular-nums">
+                          Total: <strong className="font-semibold text-algarrobo">{formatARS(transferTotalPrice)}</strong>{' '}
+                          · Alias <span className="font-mono font-semibold text-ink">{BANK_ALIAS}</span>
+                        </p>
+                      </div>
+                      {onCopyAlias && (
+                        <button
+                          type="button"
+                          onClick={onCopyAlias}
+                          className="px-3.5 py-2 rounded-full bg-alabaster border border-hairline text-xs sm:text-sm font-semibold text-ink hover:bg-ink hover:text-alabaster transition-colors shrink-0"
+                        >
+                          Copiar alias
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="divide-y divide-hairline/80 border-y border-hairline/80">
+                      <div className="py-3 flex items-baseline justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-ink">3 cuotas sin interés</p>
+                          <p className="text-sm text-muted mt-0.5">
+                            Visa, Mastercard, American Express y débito vía Mercado Pago
+                          </p>
+                        </div>
+                        <span className="font-semibold text-ink tabular-nums shrink-0">
+                          3 × {formatARS(installmentPrice)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
             </div>
           </div>
 
-          {/* DERECHA / ABAJO: Detalle + Opciones desplazables y Pie de Compra siempre visible */}
-          <div className="flex-1 min-h-0 lg:col-span-5 flex flex-col overflow-hidden">
-            <div
-              ref={controlsRef}
-              className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 lg:px-7 pt-4 sm:pt-5 lg:pt-6 pb-4 space-y-4"
-            >
-              <div className="space-y-1.5 pb-3.5 border-b border-hairline/75">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                  <span className="uppercase tracking-[0.2em] text-algarrobo font-medium">
-                    {art.seriesLabel}
-                  </span>
-                  <span className="text-muted/50" aria-hidden="true">·</span>
-                  <span className="text-muted">{art.location}</span>
-                  {art.isLimitedEdition && (
-                    <>
-                      <span className="text-muted/50" aria-hidden="true">·</span>
-                      <span className="text-ink font-medium">Edición Limitada</span>
-                    </>
-                  )}
-                </div>
-                <h4 className="font-serif text-2xl sm:text-3xl text-ink leading-tight">
-                  {art.title}
-                </h4>
-                <p className="text-xs text-ink/80 font-light leading-relaxed">{art.story}</p>
-                {art.isLimitedEdition && art.editionText && (
-                  <p className="text-[11px] text-algarrobo font-medium leading-snug pt-0.5">
-                    {art.editionText}
-                  </p>
-                )}
-
-                {/* Detalle discreto de ubicación en mapa junto a la descripción */}
-                <ArtworkLocationMap
-                  artwork={art}
-                  apiKey={mapsApiKey}
-                  onCopySuccess={onShowToast}
-                />
-              </div>
-
-              {/* Selector de Medida */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs uppercase tracking-[0.18em] text-muted">
-                    1. Elegí la medida
-                  </span>
-                  {art.isLimitedEdition && (
-                    <span className="text-[10px] text-algarrobo font-medium">
-                      Edición de colección desde 40 × 60 cm
-                    </span>
-                  )}
-                </div>
-                <div id="cfg-size-options" className="grid grid-cols-3 gap-2">
-                  {SIZE_KEYS.map((key) => {
-                    const item = SIZE_PRICES[key];
-                    const isAvailable = isSizeAvailableForArtwork(art, key);
-                    const isSelected = key === size && isAvailable;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        disabled={!isAvailable}
-                        data-testid={`cfg-size-${key}`}
-                        onClick={() => {
-                          if (isAvailable) onSelectSize(key);
-                        }}
-                        title={
-                          isAvailable
-                            ? `${item.label} — ${item.decorGuide}`
-                            : 'Disponible a partir de 40 × 60 cm para Edición Limitada'
-                        }
-                        className={`py-2 px-2.5 rounded-xl border text-left transition-all ${
-                          !isAvailable
-                            ? 'bg-linen/50 text-muted/60 border-hairline/70 cursor-not-allowed opacity-65'
-                            : isSelected
-                              ? 'bg-ink text-alabaster border-ink shadow-xs'
-                              : 'bg-alabaster text-ink border-hairline hover:border-ink/40'
-                        }`}
-                      >
-                        <span className="block text-xs font-medium">{item.label}</span>
-                        {isAvailable ? (
-                          <>
-                            <span
-                              className={`block text-[11px] font-semibold tabular-nums mt-0.5 ${
-                                isSelected ? 'text-alabaster' : 'text-ink'
-                              }`}
-                            >
-                              {formatARS(item.price)}
-                            </span>
-                            <span
-                              className={`block text-[9.5px] tabular-nums leading-tight mt-0.5 ${
-                                isSelected ? 'text-amber-200/95' : 'text-algarrobo'
-                              }`}
-                            >
-                              Transf. {formatARS(item.transferPrice)}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="block text-[9.5px] leading-tight mt-1 text-muted">
-                            Solo 40×60+
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p
-                  data-testid="cfg-decor-guide"
-                  className="text-[11px] text-muted mt-2 leading-snug"
-                >
-                  <span className="text-ink font-medium">{sizeObj.label}:</span> {sizeObj.decorGuide}.
-                </p>
-              </div>
-
-              {/* Selector de Terminación */}
-              <div>
-                <span className="block text-xs uppercase tracking-[0.18em] text-muted mb-2">
-                  2. Terminación de taller
-                </span>
-                <div id="cfg-finish-options" className="space-y-2">
-                  {FINISH_OPTIONS.map((opt) => {
-                    const isSelected = opt.id === finish;
-                    const optPrice = calculateItemPrice(size, opt.id);
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => onSelectFinish(opt.id)}
-                        className={`w-full p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-start justify-between gap-3 ${
-                          isSelected
-                            ? 'bg-linen border-algarrobo shadow-2xs'
-                            : 'bg-alabaster border-hairline hover:border-ink/30'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                                isSelected ? 'border-algarrobo' : 'border-muted/50'
-                              }`}
-                            >
-                              {isSelected && (
-                                <span className="w-2 h-2 rounded-full bg-algarrobo" />
-                              )}
-                            </span>
-                            <span className="text-xs font-medium text-ink">{opt.name}</span>
-                          </div>
-                          <p className="text-[11px] text-muted mt-1 pl-5.5 leading-snug">
-                            {opt.desc}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <span className="block text-xs font-semibold text-ink tabular-nums">
-                            {formatARS(optPrice)}
-                          </span>
-                          <span className="block text-[10px] text-algarrobo/90 tabular-nums mt-0.5">
-                            Transf. {formatARS(calculateTransferPrice(optPrice))}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* 7. EXPLORACIÓN EDITORIAL (carrusel rotativo de 6 obras que se renueva en cada actualización) */}
+          <section
+            aria-label="Otras obras que dialogan con esta pieza"
+            data-testid="cfg-similar-works"
+            onMouseEnter={() => setIsCarouselPaused(true)}
+            onMouseLeave={() => setIsCarouselPaused(false)}
+            onTouchStart={() => setIsCarouselPaused(true)}
+            onTouchEnd={() => setIsCarouselPaused(false)}
+            className="border-t border-hairline bg-linen/45 px-4 sm:px-6 lg:px-8 py-8"
+          >
+            <div className="mb-5">
+              <h4 className="font-serif text-2xl sm:text-[26px] text-ink font-medium leading-tight tracking-normal">
+                Otras obras que dialogan con esta pieza
+              </h4>
             </div>
 
-            {/* Bloque de Precio y Agregar al Carrito siempre visible */}
-            <div className="shrink-0 px-4 sm:px-6 lg:px-7 py-3.5 sm:py-4 border-t border-hairline bg-alabaster space-y-2.5">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted block">
-                    {priceHeading}
-                  </span>
-                  <span id="cfg-price" className="font-serif text-2xl sm:text-3xl text-ink font-medium leading-none">
-                    {formatARS(finalTotalPrice)}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <p id="cfg-transfer-price" className="text-xs font-medium text-algarrobo">
-                    {formatARS(transferTotalPrice)} con 10% OFF transf.
-                  </p>
-                  <p id="cfg-installments" className="text-[11px] text-muted">
-                    o 3 cuotas sin interés de {formatARS(installmentPrice)}
-                  </p>
-                </div>
-              </div>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => scrollSimilarRail(-1, true)}
+                aria-label="Obra anterior del carrusel"
+                className="absolute left-1.5 sm:-left-3.5 top-[122px] sm:top-[138px] -translate-y-1/2 z-10 w-9 h-9 rounded-full border border-hairline bg-alabaster/92 hover:bg-ink hover:text-alabaster hover:border-ink text-ink shadow-md backdrop-blur-xs flex items-center justify-center transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
 
               <button
                 type="button"
-                data-testid="cfg-add-to-cart"
-                onClick={() => onAddToCart(geom.panelCount)}
-                className="w-full py-3 px-6 rounded-full bg-ink text-alabaster text-xs sm:text-sm font-medium hover:bg-algarrobo transition-colors shadow-sm"
+                onClick={() => scrollSimilarRail(1, true)}
+                aria-label="Obra siguiente del carrusel"
+                className="absolute right-1.5 sm:-right-3.5 top-[122px] sm:top-[138px] -translate-y-1/2 z-10 w-9 h-9 rounded-full border border-hairline bg-alabaster/92 hover:bg-ink hover:text-alabaster hover:border-ink text-ink shadow-md backdrop-blur-xs flex items-center justify-center transition-colors"
               >
-                {ctaLabel}
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
               </button>
 
-              <p className="text-[10.5px] text-center text-muted leading-snug">
-                Embalaje rígido asegurado · Garantía de taller ante rotura en traslado
-              </p>
+              <div
+                ref={similarRailRef}
+                onScroll={handleSimilarScroll}
+                className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
+              >
+                {loopedCarouselWorks.map((item, idx) => {
+                  const isClone = idx >= similarWorks.length;
+                  const cardMeta = getArtworkCardPricingMeta(item);
+                  return (
+                    <button
+                      key={`${item.id}-${isClone ? 'loop' : 'base'}`}
+                      type="button"
+                      data-carousel-card={idx}
+                      data-testid={!isClone ? `cfg-similar-card-${item.id}` : undefined}
+                      aria-hidden={isClone || undefined}
+                      tabIndex={isClone ? -1 : 0}
+                      onClick={() => onSelectArtwork?.(item.id)}
+                      className="group snap-start shrink-0 w-[195px] sm:w-[220px] text-left space-y-2.5"
+                    >
+                      <div className="w-full aspect-[4/5] rounded-xl overflow-hidden bg-linen border border-hairline/70">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          loading="lazy"
+                          draggable={false}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      </div>
+                      <div className="space-y-0.5 px-0.5">
+                        <p className="font-serif font-medium text-lg text-ink group-hover:text-algarrobo transition-colors leading-tight tracking-normal line-clamp-1">
+                          {item.title}
+                        </p>
+                        <p className="pt-0.5 text-sm font-semibold text-ink tabular-nums">
+                          Desde {cardMeta.formattedMinPrice}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
+            {/* Indicadores discretos de las 6 obras del carrusel */}
+            <div
+              className="mt-4 flex items-center justify-center gap-1.5"
+              role="tablist"
+              aria-label="Posición del carrusel de obras"
+            >
+              {similarWorks.map((item, idx) => {
+                const isActive = idx === activeCarouselIdx;
+                return (
+                  <button
+                    key={`dot-${item.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Ver obra ${idx + 1} de ${similarWorks.length}: ${item.title}`}
+                    onClick={() => jumpSimilarTo(idx)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      isActive ? 'w-6 bg-algarrobo' : 'w-1.5 bg-ink/20 hover:bg-ink/40'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 8. Pie sobrio de taller Formato JP */}
+          <footer className="border-t border-hairline bg-alabaster px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-sm text-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium text-ink">
               <a
-                href={consultUrl}
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola José, te consulto por los cuadros de Formato JP.')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full text-center text-[11px] text-muted hover:text-algarrobo underline underline-offset-4 transition-colors"
+                className="hover:text-algarrobo transition-colors tabular-nums"
               >
-                ¿Dudás con la medida? Consultar esta obra con foto de tu pared &rarr;
+                +54 9 385 579-9313
               </a>
+              <a
+                href="https://instagram.com/formatojp"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-algarrobo transition-colors"
+              >
+                @formatojp
+              </a>
+              <span className="text-muted font-normal">Santiago del Estero</span>
             </div>
-          </div>
+          </footer>
         </div>
       </div>
     </div>

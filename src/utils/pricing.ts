@@ -1,6 +1,7 @@
-import { FINISH_OPTIONS, SIZE_PRICES, WHATSAPP_NUMBER } from '../data/catalog';
+import { AUTOCTONO_SEGMENTS, FINISH_OPTIONS, SIZE_PRICES, WHATSAPP_NUMBER } from '../data/catalog';
 import type {
   Artwork,
+  AutoctonoSegmentSpec,
   CartItem,
   CartTotals,
   FinishId,
@@ -30,11 +31,14 @@ export function calculateTransferPrice(listPrice: number): number {
 }
 
 export function calculateItemPrice(sizeKey: SizeKey, finishId: FinishId): number {
-  const basePrice = SIZE_PRICES[sizeKey] ? SIZE_PRICES[sizeKey].price : 135000;
+  const basePrice = SIZE_PRICES[sizeKey] ? SIZE_PRICES[sizeKey].price : 149000;
   const finish = FINISH_OPTIONS.find((f) => f.id === finishId);
   if (!finish || finish.type === 'base') return basePrice;
   if (finish.type === 'multiplier') return Math.round(basePrice * finish.value);
   if (finish.type === 'addon') return basePrice + finish.value;
+  if (finish.type === 'multiplier-addon') {
+    return Math.round(basePrice * finish.value) + (finish.addon ?? 0);
+  }
   return basePrice;
 }
 
@@ -55,6 +59,43 @@ export function getPreferredSizeForArtwork(artwork: Artwork, requestedSize?: Siz
   return artwork.availableSizes[0] || '40x60';
 }
 
+export function getArtworkCardPricingMeta(artwork: Artwork): {
+  minPrice: number;
+  formattedMinPrice: string;
+  sizeCount: number;
+  summaryText: string;
+  price30x40: number | null;
+  formattedPrice30x40: string | null;
+  wallPreviewPriceText: string | null;
+} {
+  const fallbackSizes = Object.keys(SIZE_PRICES) as SizeKey[];
+  const requestedSizes =
+    Array.isArray(artwork.availableSizes) && artwork.availableSizes.length > 0
+      ? artwork.availableSizes.filter((key) => Boolean(SIZE_PRICES[key]))
+      : fallbackSizes;
+  const sizes = requestedSizes.length > 0 ? requestedSizes : fallbackSizes;
+  const minPrice = Math.min(...sizes.map((key) => SIZE_PRICES[key].price));
+  const formattedMinPrice = formatARS(minPrice);
+  const sizeCount = sizes.length;
+  const sizeLabel = sizeCount === 1 ? 'medida disponible' : 'medidas disponibles';
+
+  const has30x40 = sizes.includes('30x40') && Boolean(SIZE_PRICES['30x40']);
+  const price30x40 = has30x40 ? SIZE_PRICES['30x40'].price : null;
+  const formattedPrice30x40 = price30x40 !== null ? formatARS(price30x40) : null;
+  const wallPreviewPriceText =
+    formattedPrice30x40 !== null ? `30 × 40 cm · ${formattedPrice30x40}` : null;
+
+  return {
+    minPrice,
+    formattedMinPrice,
+    sizeCount,
+    summaryText: `Desde ${formattedMinPrice} · ${sizeCount} ${sizeLabel}`,
+    price30x40,
+    formattedPrice30x40,
+    wallPreviewPriceText,
+  };
+}
+
 export function calculateCartTotals(cart: CartItem[], paymentMode: PaymentMode): CartTotals {
   const subtotal = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   const isTransfer = paymentMode === 'transferencia';
@@ -64,11 +105,80 @@ export function calculateCartTotals(cart: CartItem[], paymentMode: PaymentMode):
   return { subtotal, discount, total, totalCount };
 }
 
+export const FRAME_MOLDING_PER_SIDE_CM = 1.5; // +1,5 cm por lado para calcular guías reales del cuadro
+export const FRAME_TOTAL_EXTRA_CM = FRAME_MOLDING_PER_SIDE_CM * 2; // +3 cm totales en ancho y alto
+
+export function isSmokedFinish(finishId: FinishId): boolean {
+  return finishId === 'algarrobo-ahumado' || finishId === 'algarrobo-ahumado-sangre';
+}
+
+export function hasPaspartuFinish(finishId: FinishId): boolean {
+  return finishId === 'algarrobo-paspartu' || finishId === 'algarrobo-ahumado';
+}
+
 /**
- * Cálculo matemático de escala real sobre muro de referencia (260 cm de ancho).
- * Moldura: 25 mm (2.5 cm) en 20x30, 30x40 y 40x60; 30 mm (3.0 cm) en 50x70 y 60x80.
- * Paspartú: 2.5 cm en anchos <= 30 cm, 4.0 cm en formatos mayores, 0 cm sin paspartú o sin marco.
- * En díptico/tríptico se suma una separación arquitectónica estándar de 8 cm entre cuadros.
+ * Calcula la medida estándar de la propuesta y la medida exterior final del cuadro:
+ * - Cualquier opción enmarcada: medida estándar + 1,5 cm por lado (+3 cm totales en ancho y alto).
+ * - Lámina sola: medida exacta de la fotografía (+0 cm).
+ */
+export function calculateOuterDimensions(
+  sizeKey: SizeKey,
+  finishId: FinishId = 'algarrobo-paspartu',
+  orientation: 'portrait' | 'landscape' = 'portrait',
+): {
+  innerWidthCm: number;
+  innerHeightCm: number;
+  framedWidthCm: number;
+  framedHeightCm: number;
+  outerWidthCm: number;
+  outerHeightCm: number;
+  extraPerSideCm: number;
+  extraTotalCm: number;
+  innerLabel: string;
+  framedLabel: string;
+  outerLabel: string;
+  isLamina: boolean;
+  hasPaspartu: boolean;
+  isSmoked: boolean;
+} {
+  const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['40x60'];
+  const isLamina = finishId === 'lamina-tubo';
+  const hasPaspartu = hasPaspartuFinish(finishId);
+  const isSmoked = isSmokedFinish(finishId);
+  const innerWidthCm = orientation === 'landscape' ? sizeObj.hCm : sizeObj.wCm;
+  const innerHeightCm = orientation === 'landscape' ? sizeObj.wCm : sizeObj.hCm;
+
+  const extraPerSideCm = isLamina ? 0 : FRAME_MOLDING_PER_SIDE_CM;
+  const extraTotalCm = extraPerSideCm * 2;
+
+  const framedWidthCm = innerWidthCm + FRAME_TOTAL_EXTRA_CM;
+  const framedHeightCm = innerHeightCm + FRAME_TOTAL_EXTRA_CM;
+  const outerWidthCm = isLamina ? innerWidthCm : framedWidthCm;
+  const outerHeightCm = isLamina ? innerHeightCm : framedHeightCm;
+
+  return {
+    innerWidthCm,
+    innerHeightCm,
+    framedWidthCm,
+    framedHeightCm,
+    outerWidthCm,
+    outerHeightCm,
+    extraPerSideCm,
+    extraTotalCm,
+    innerLabel: `${innerWidthCm} × ${innerHeightCm} cm`,
+    framedLabel: `${framedWidthCm} × ${framedHeightCm} cm`,
+    outerLabel: `${outerWidthCm} × ${outerHeightCm} cm`,
+    isLamina,
+    hasPaspartu,
+    isSmoked,
+  };
+}
+
+/**
+ * Cálculo matemático de escala real sobre muro de referencia (260 cm por defecto).
+ * - Opciones enmarcadas: medida estándar + 1,5 cm por lado (+3 cm totales en ancho y alto).
+ * - El paspartú se representa proporcionalmente dentro del cuadro sin alterar la medida exterior.
+ * - Lámina sola: medida exacta de la fotografía (+0 cm).
  */
 export function calculateSimulatorGeometry(
   sizeKey: SizeKey,
@@ -76,40 +186,40 @@ export function calculateSimulatorGeometry(
   stageWidthPx: number = 560,
   arrangement: WallArrangement = 'single',
   orientation: 'portrait' | 'landscape' = 'portrait',
+  wallWidthCm: number = 260,
 ): SimulatorGeometry {
-  const wallWidthCm = 260;
+  const safeWallWidthCm = wallWidthCm > 0 ? wallWidthCm : 260;
   const safeStageWidth = stageWidthPx > 0 ? stageWidthPx : 560;
-  const pxPerCm = safeStageWidth / wallWidthCm;
+  const pxPerCm = safeStageWidth / safeWallWidthCm;
   const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['40x60'];
   const arrangementInfo = WALL_ARRANGEMENT_META[arrangement] || WALL_ARRANGEMENT_META.single;
 
-  const isLamina = finishId === 'lamina-tubo';
-  const isSmoked = finishId === 'algarrobo-ahumado';
-  const hasPaspartu = finishId === 'algarrobo-paspartu' || finishId === 'algarrobo-ahumado';
+  const dims = calculateOuterDimensions(sizeKey, finishId, orientation);
+  const isLamina = dims.isLamina;
+  const isSmoked = dims.isSmoked;
+  const hasPaspartu = dims.hasPaspartu;
   const isLargeFormat = sizeKey === '50x70' || sizeKey === '60x80';
 
-  const frameThicknessCm = isLamina ? 0 : isLargeFormat ? 3.0 : 2.5;
+  const frameThicknessCm = isLamina ? 0 : FRAME_MOLDING_PER_SIDE_CM;
   const frameThicknessMm = Math.round(frameThicknessCm * 10);
-  const matCm = !isLamina && hasPaspartu ? (sizeObj.wCm <= 30 ? 2.5 : 4.0) : 0;
+  // Margen visual interno de paspartú dentro de la propuesta estándar (no altera los +1,5 cm/lado exteriores)
+  const matCm = !isLamina && hasPaspartu ? (sizeObj.wCm <= 30 ? 2.2 : 3.2) : 0;
 
-  const photoWidthCm = orientation === 'landscape' ? sizeObj.hCm : sizeObj.wCm;
-  const photoHeightCm = orientation === 'landscape' ? sizeObj.wCm : sizeObj.hCm;
-
-  const totalWidthCm = photoWidthCm + matCm * 2 + frameThicknessCm * 2;
-  const totalHeightCm = photoHeightCm + matCm * 2 + frameThicknessCm * 2;
+  const totalWidthCm = dims.outerWidthCm;
+  const totalHeightCm = dims.outerHeightCm;
   const panelCount = arrangementInfo.count;
   const gapCm = panelCount > 1 ? arrangementInfo.gapCm : 0;
   const combinedWidthCm = totalWidthCm * panelCount + gapCm * (panelCount - 1);
 
-  const widthPercent = (totalWidthCm / wallWidthCm) * 100;
-  const combinedWidthPercent = (combinedWidthCm / wallWidthCm) * 100;
+  const widthPercent = (totalWidthCm / safeWallWidthCm) * 100;
+  const combinedWidthPercent = (combinedWidthCm / safeWallWidthCm) * 100;
 
-  const framePx = isLamina ? 0 : Math.max(3, Math.round(frameThicknessCm * pxPerCm * 10) / 10);
-  const matPaddingPx = matCm > 0 ? Math.max(4, Math.round(matCm * pxPerCm * 10) / 10) : 0;
+  const framePx = isLamina ? 0 : Math.max(2.5, Math.round(frameThicknessCm * pxPerCm * 10) / 10);
+  const matPaddingPx = matCm > 0 ? Math.max(3.5, Math.round(matCm * pxPerCm * 10) / 10) : 0;
   const gapPx = gapCm > 0 ? Math.max(8, Math.round(gapCm * pxPerCm * 10) / 10) : 0;
 
   return {
-    wallWidthCm,
+    wallWidthCm: safeWallWidthCm,
     arrangement,
     panelCount,
     gapCm,
@@ -118,6 +228,10 @@ export function calculateSimulatorGeometry(
     isSmoked,
     hasPaspartu,
     isLargeFormat,
+    innerWidthCm: dims.innerWidthCm,
+    innerHeightCm: dims.innerHeightCm,
+    framedWidthCm: dims.framedWidthCm,
+    framedHeightCm: dims.framedHeightCm,
     frameThicknessCm,
     frameThicknessMm,
     matCm,
@@ -131,6 +245,13 @@ export function calculateSimulatorGeometry(
   };
 }
 
+export const AUTOCTONO_ATMOSPHERE_FILTERS = [
+  'Todas',
+  'Calidez y Tierra',
+  'Contraste y Sombra',
+  'Calma y Horizonte',
+] as const;
+
 export function getFilterOptionsForSeries(seriesKey: SeriesKey): string[] {
   return seriesKey === 'ciudad-secreta'
     ? [
@@ -139,15 +260,19 @@ export function getFilterOptionsForSeries(seriesKey: SeriesKey): string[] {
         'Calidez y Tierra',
         'Contraste y Sombra',
         'Calma y Horizonte',
-        'Edición Limitada',
       ]
-    : ['Todas', 'Calidez y Tierra', 'Contraste y Sombra', 'Calma y Horizonte', 'Edición Limitada'];
+    : ['Todas', ...AUTOCTONO_SEGMENTS.map((segment) => segment.label)];
+}
+
+export function getAutoctonoSegmentByLabel(label: string): AutoctonoSegmentSpec | undefined {
+  return AUTOCTONO_SEGMENTS.find((segment) => segment.label === label);
 }
 
 export function filterArtworks(
   catalog: Artwork[],
   seriesKey: SeriesKey,
   activeFilter: string,
+  atmosphereFilter: string = 'Todas',
 ): Artwork[] {
   let works = catalog.filter((item) => item.series === seriesKey);
   if (activeFilter === 'Plaza Libertad') {
@@ -155,9 +280,54 @@ export function filterArtworks(
   } else if (activeFilter === 'Edición Limitada') {
     works = works.filter((w) => w.isLimitedEdition);
   } else if (activeFilter !== 'Todas') {
-    works = works.filter((w) => w.atmosphere === activeFilter);
+    const matchedSegment = getAutoctonoSegmentByLabel(activeFilter);
+    if (matchedSegment) {
+      works = works.filter((w) => w.segment === matchedSegment.key);
+    } else {
+      works = works.filter((w) => w.atmosphere === activeFilter);
+    }
   }
+
+  if (atmosphereFilter && atmosphereFilter !== 'Todas') {
+    works = works.filter((w) => w.atmosphere === atmosphereFilter);
+  }
+
   return works;
+}
+
+export function groupAutoctonoBySegment(
+  works: Artwork[],
+): Array<{ segment: AutoctonoSegmentSpec; artworks: Artwork[] }> {
+  return AUTOCTONO_SEGMENTS.map((segment) => ({
+    segment,
+    artworks: works.filter((art) => art.segment === segment.key),
+  })).filter((group) => group.artworks.length > 0);
+}
+
+export function createCartItemFromConfig(
+  artwork: Artwork,
+  requestedSize: SizeKey,
+  finishId: FinishId,
+  qty: number = 1,
+): CartItem {
+  const safeQty = Math.max(1, Math.floor(qty));
+  const sizeKey = getPreferredSizeForArtwork(artwork, requestedSize);
+  const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['50x70'];
+  const finishObj = FINISH_OPTIONS.find((f) => f.id === finishId) || FINISH_OPTIONS[0];
+  const unitPrice = calculateItemPrice(sizeKey, finishId);
+
+  return {
+    artworkId: artwork.id,
+    title: artwork.title,
+    seriesLabel: artwork.seriesLabel,
+    image: artwork.image,
+    size: sizeKey,
+    sizeLabel: sizeObj.label,
+    finish: finishId,
+    finishName: finishObj.name,
+    unitPrice,
+    qty: safeQty,
+  };
 }
 
 export function buildOrderSummaryText(
@@ -167,16 +337,24 @@ export function buildOrderSummaryText(
   orderCode: string | null = null,
 ): string {
   const { subtotal, discount, total } = calculateCartTotals(cart, cartPayment);
-  const lines = [
-    orderCode
-      ? `Hola José, te envío mi orden ${orderCode} de FORMATO JP:`
-      : 'Hola José, quiero coordinar este pedido de FORMATO JP:',
-    '',
-  ];
+  const installmentAmount = Math.round(total / 3);
+  const isTransfer = cartPayment === 'transferencia';
+
+  const headerLine = orderCode
+    ? isTransfer
+      ? `Hola José, te envío el comprobante de mi orden ${orderCode} de FORMATO JP:`
+      : `Hola José, te envío mi orden ${orderCode} de FORMATO JP para solicitar el link oficial de pago en 3 cuotas sin interés:`
+    : 'Hola José, quiero coordinar este pedido de FORMATO JP:';
+
+  const lines = [headerLine, ''];
 
   cart.forEach((item, idx) => {
+    const dims = calculateOuterDimensions(item.size, item.finish);
+    const dimDetail = dims.isLamina
+      ? `${item.sizeLabel} (lámina sin marco)`
+      : `Lámina ${item.sizeLabel} / Final c/ marco ${dims.framedLabel}`;
     lines.push(
-      `${idx + 1}. ${item.title} (${item.seriesLabel}) — ${item.sizeLabel} · ${item.finishName} x${item.qty}: ${formatARS(item.unitPrice * item.qty)}`,
+      `${idx + 1}. ${item.title} (${item.seriesLabel}) — ${dimDetail} · ${item.finishName} x${item.qty}: ${formatARS(item.unitPrice * item.qty)}`,
     );
   });
 
@@ -185,13 +363,17 @@ export function buildOrderSummaryText(
     `Destino: ${cartShipping === 'argentina' ? 'Argentina (Embalaje rígido asegurado)' : 'Exterior / Internacional (Sin marco, envío protegido)'}`,
   );
   lines.push(
-    `Forma de pago: ${cartPayment === 'transferencia' ? 'Transferencia Bancaria (10% OFF)' : '3 Cuotas sin interés (Mercado Pago)'}`,
+    `Modalidad de pago: ${
+      isTransfer
+        ? 'Transferencia (10% OFF)'
+        : `3 cuotas sin interés (3 × ${formatARS(installmentAmount)})`
+    }`,
   );
-  lines.push(`Subtotal: ${formatARS(subtotal)}`);
   if (discount > 0) {
+    lines.push(`Subtotal: ${formatARS(subtotal)}`);
     lines.push(`Descuento 10% OFF: -${formatARS(discount)}`);
   }
-  lines.push(`Total estimado: ${formatARS(total)}`);
+  lines.push(`Monto final: ${formatARS(total)}`);
 
   return lines.join('\n');
 }
@@ -212,8 +394,11 @@ export function buildConsultWhatsAppUrl(
   finishId: FinishId,
   arrangement: WallArrangement = 'single',
 ): string {
-  const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['40x60'];
   const finishObj = FINISH_OPTIONS.find((f) => f.id === finishId) || FINISH_OPTIONS[0];
+  const dims = calculateOuterDimensions(sizeKey, finishId, artwork.orientation || 'portrait');
+  const dimText = dims.isLamina
+    ? `${dims.innerLabel} (lámina sin marco)`
+    : `${dims.innerLabel} (final con marco: ${dims.framedLabel})`;
   const arrangementSuffix =
     arrangement === 'diptych'
       ? ' en formato Díptico (×2)'
@@ -222,7 +407,7 @@ export function buildConsultWhatsAppUrl(
         : '';
   const text = [
     `Hola José, te consulto por la obra "${artwork.title}" (${artwork.seriesLabel}).`,
-    `Estuve probándola en ${sizeObj.label}${arrangementSuffix} con terminación "${finishObj.name}".`,
+    `Estuve probándola en ${dimText}${arrangementSuffix} con terminación "${finishObj.name}".`,
     'Te comparto una foto de mi pared para ver cómo quedaría.',
   ].join('\n');
 

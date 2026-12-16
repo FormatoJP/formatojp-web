@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildGoogleMapsExternalUrl,
+  buildGoogleMapsPinUrl,
   buildGoogleMapsQueryExternalUrl,
   buildLocationQuery,
   buildMapsEmbedPlaceUrl,
+  formatCoordinatesCompact,
   formatCoordinatesDMS,
   formatCoordinatesDecimal,
   isValidLatLng,
@@ -63,10 +65,19 @@ test('buildLocationQuery anchors artwork locations to Santiago del Estero, Argen
   );
 });
 
-test('buildGoogleMapsExternalUrl and buildGoogleMapsQueryExternalUrl produce valid URLs', () => {
+test('buildGoogleMapsExternalUrl, buildGoogleMapsPinUrl and buildGoogleMapsQueryExternalUrl produce valid URLs', () => {
   assert.equal(
     buildGoogleMapsExternalUrl(-27.7875, -64.2597),
     'https://www.google.com/maps/search/?api=1&query=-27.7875%2C-64.2597',
+  );
+  assert.equal(
+    buildGoogleMapsPinUrl(-28.8, -63.4167),
+    'https://www.google.com/maps?q=-28.8000,-63.4167',
+  );
+  assert.equal(formatCoordinatesCompact(-28.8, -63.4167), '-28.8000, -63.4167');
+  assert.equal(
+    formatCoordinatesCompact(-28.8, -63.4167, '-28.8000, -63.4167'),
+    '-28.8000, -63.4167',
   );
   assert.equal(
     buildGoogleMapsQueryExternalUrl('Garza, Santiago del Estero, Argentina'),

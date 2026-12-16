@@ -2,12 +2,26 @@ export type TabKey = 'inicio' | 'autoctono' | 'ciudad-secreta' | 'taller' | 'sob
 
 export type SeriesKey = 'autoctono' | 'ciudad-secreta';
 
+export type AutoctonoSegmentKey =
+  | 'monte-tierra-y-flora'
+  | 'oficios'
+  | 'arquitectura-y-caminos'
+  | 'animales';
+
+export interface AutoctonoSegmentSpec {
+  key: AutoctonoSegmentKey;
+  indexLabel: string;
+  label: string;
+  subtitle: string;
+}
+
 export type SizeKey = '20x30' | '30x40' | '40x60' | '50x70' | '60x80';
 
 export type FinishId =
   | 'algarrobo-paspartu'
   | 'algarrobo-sangre'
   | 'algarrobo-ahumado'
+  | 'algarrobo-ahumado-sangre'
   | 'lamina-tubo';
 
 export type RoomEnvKey = 'living-claro' | 'living-oscuro' | 'dormitorio' | 'estudio';
@@ -30,9 +44,11 @@ export interface SizeSpec {
 export interface FinishOption {
   id: FinishId;
   name: string;
+  shortDesc: string;
   desc: string;
-  type: 'base' | 'multiplier' | 'addon';
+  type: 'base' | 'multiplier' | 'addon' | 'multiplier-addon';
   value: number;
+  addon?: number;
 }
 
 export interface RoomStyle {
@@ -48,13 +64,17 @@ export interface ArtworkCoordinates {
   lat: number;
   lng: number;
   placeLabel?: string;
+  display?: string;
 }
 
 export interface RawArtworkData {
   title: string;
   location: string;
   coordinates?: ArtworkCoordinates;
+  catalogNumber?: number;
+  category?: string;
   subcollection?: string | null;
+  segment?: AutoctonoSegmentKey;
   atmosphere: string;
   orientation?: 'portrait' | 'landscape';
   featured: boolean;
@@ -107,6 +127,10 @@ export interface SimulatorGeometry {
   isSmoked: boolean;
   hasPaspartu: boolean;
   isLargeFormat: boolean;
+  innerWidthCm: number;
+  innerHeightCm: number;
+  framedWidthCm: number;
+  framedHeightCm: number;
   frameThicknessCm: number;
   frameThicknessMm: number;
   matCm: number;
@@ -123,6 +147,8 @@ export interface CraftLayer {
   num: number;
   title: string;
   desc: string;
+  imageUrl: string;
+  imageAlt: string;
 }
 
 export interface FaqItem {

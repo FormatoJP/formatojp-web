@@ -48,6 +48,13 @@ export function formatCoordinatesDecimal(lat: number, lng: number): string {
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 
+export function formatCoordinatesCompact(lat: number, lng: number, display?: string): string {
+  if (display && display.trim()) {
+    return display.trim();
+  }
+  return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+}
+
 function toDMS(value: number, positiveHemisphere: string, negativeHemisphere: string): string {
   const hemisphere = value >= 0 ? positiveHemisphere : negativeHemisphere;
   const abs = Math.abs(value);
@@ -126,6 +133,10 @@ export function buildMapsEmbedPlaceUrl({
 
 export function buildGoogleMapsExternalUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+}
+
+export function buildGoogleMapsPinUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps?q=${lat.toFixed(4)},${lng.toFixed(4)}`;
 }
 
 export function buildGoogleMapsQueryExternalUrl(query: string): string {
