@@ -1,0 +1,3323 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORMATO JP — Fotografía de Autor &amp; Cuadros en Algarrobo</title>
+  <meta name="description" content="Fotografía documental real y sin IA de José Pavoni desde Santiago del Estero. Cuadros enmarcados artesanalmente en madera maciza de algarrobo, simulador a escala y asesoramiento de pared." />
+
+  <!-- Google Fonts: Cormorant Garamond (editorial) & Plus Jakarta Sans (UI / precios) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            alabaster: '#F7F6F2',
+            linen: '#EFECE6',
+            ink: '#181816',
+            muted: '#6B6860',
+            algarrobo: '#7A4B2A',
+            algarroboDark: '#3B2313',
+            hairline: '#E2DFD7',
+            galleryDark: '#0D0D0C',
+            galleryCard: '#161614'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos base de galería minimalista */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: #F7F6F2;
+      color: #181816;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Transiciones suaves de vista */
+    .view-section {
+      animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Sombra realista para marcos colgados en pared */
+    .artwork-frame-shadow {
+      box-shadow:
+        0 20px 38px -12px rgba(24, 24, 22, 0.28),
+        0 6px 14px -4px rgba(24, 24, 22, 0.16),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .artwork-frame-shadow-dark {
+      box-shadow:
+        0 26px 50px -12px rgba(0, 0, 0, 0.75),
+        0 8px 20px -4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Textura orgánica realista de madera maciza de algarrobo (veta + poros SVG feTurbulence + bisel 3D) */
+    .wood-natural {
+      background-color: #774725;
+      background-image:
+        linear-gradient(135deg, rgba(255, 224, 186, 0.24) 0%, rgba(255, 224, 186, 0) 45%, rgba(28, 13, 4, 0.34) 100%),
+        repeating-linear-gradient(
+          92deg,
+          rgba(54, 27, 11, 0.32) 0px,
+          rgba(54, 27, 11, 0.06) 2px,
+          rgba(166, 108, 62, 0.24) 4px,
+          rgba(78, 42, 18, 0.28) 7px,
+          transparent 10px
+        ),
+        repeating-linear-gradient(
+          3deg,
+          rgba(62, 31, 12, 0.22) 0px,
+          transparent 3px,
+          rgba(154, 98, 55, 0.18) 6px,
+          rgba(46, 22, 8, 0.26) 9px
+        ),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='algNat'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.032 0.42' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.34 0 0 0 0.22  0.21 0 0 0 0.11  0.10 0 0 0 0.04  0 0 0 0.88 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23algNat)'/%3E%3C/svg%3E");
+      background-size: 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+      box-shadow:
+        inset 1px 1px 0 rgba(255, 228, 194, 0.38),
+        inset -1.5px -1.5px 1px rgba(26, 12, 4, 0.65),
+        0 2px 0 #3E210E,
+        0 8px 16px -3px rgba(24, 20, 16, 0.36),
+        0 22px 40px -10px rgba(24, 20, 16, 0.30);
+    }
+
+    .wood-smoked {
+      background-color: #2B180D;
+      background-image:
+        linear-gradient(135deg, rgba(224, 186, 148, 0.16) 0%, rgba(224, 186, 148, 0) 45%, rgba(8, 4, 1, 0.52) 100%),
+        repeating-linear-gradient(
+          92deg,
+          rgba(12, 6, 2, 0.48) 0px,
+          rgba(12, 6, 2, 0.12) 2px,
+          rgba(92, 56, 33, 0.26) 4px,
+          rgba(26, 14, 7, 0.42) 7px,
+          transparent 10px
+        ),
+        repeating-linear-gradient(
+          3deg,
+          rgba(16, 8, 3, 0.36) 0px,
+          transparent 3px,
+          rgba(84, 50, 29, 0.20) 6px,
+          rgba(14, 7, 3, 0.40) 9px
+        ),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='algSmk'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.032 0.42' numOctaves='4' seed='27' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.22 0 0 0 0.08  0.14 0 0 0 0.04  0.08 0 0 0 0.02  0 0 0 0.90 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23algSmk)'/%3E%3C/svg%3E");
+      background-size: 100% 100%, 100% 100%, 100% 100%, 160px 160px;
+      box-shadow:
+        inset 1px 1px 0 rgba(235, 198, 162, 0.24),
+        inset -1.5px -1.5px 1px rgba(6, 3, 1, 0.82),
+        0 2px 0 #140A04,
+        0 8px 16px -3px rgba(15, 12, 10, 0.44),
+        0 22px 40px -10px rgba(15, 12, 10, 0.36);
+    }
+
+    /* Ondas animadas para el indicador de audio ambiente */
+    @keyframes eqPulse {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar-1 { animation: eqPulse 1.1s ease-in-out infinite; }
+    .eq-bar-2 { animation: eqPulse 0.85s ease-in-out infinite 0.2s; }
+    .eq-bar-3 { animation: eqPulse 1.25s ease-in-out infinite 0.4s; }
+
+    /* Ocultar scrollbar en barras horizontales móviles */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-alabaster text-ink selection:bg-algarrobo selection:text-alabaster">
+
+  <!-- ===================================================================== -->
+  <!-- HEADER MINIMALISTA FIJO                                               -->
+  <!-- ===================================================================== -->
+  <header class="fixed top-0 left-0 right-0 z-40 bg-[#181816]/55 backdrop-blur-md border-b border-white/15 transition-all">
+    <div class="w-full pl-4 sm:pl-6 pr-4 sm:pr-6 h-12 sm:h-16 flex items-center justify-between gap-4">
+      <!-- Marca -->
+      <button type="button" onclick="switchTab('inicio')" class="text-left group focus:outline-none shrink-0">
+        <span class="font-serif text-lg sm:text-[22px] tracking-[0.14em] font-medium text-white block leading-none whitespace-nowrap drop-shadow-xs">
+          FORMATO JP
+        </span>
+        <span class="text-[8px] sm:text-[9px] uppercase tracking-[0.24em] text-amber-200/90 block mt-1 whitespace-nowrap">
+          Santiago del Estero
+        </span>
+      </button>
+
+      <!-- Navegación Desktop -->
+      <nav class="hidden md:flex items-center gap-6 lg:gap-7 text-sm">
+        <button type="button" data-nav="inicio" onclick="switchTab('inicio')" class="nav-link whitespace-nowrap py-1 border-b border-amber-200 text-white font-medium drop-shadow-xs transition-colors">
+          Inicio
+        </button>
+        <button type="button" data-nav="autoctono" onclick="switchTab('autoctono')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white drop-shadow-xs transition-colors">
+          Autóctono
+        </button>
+        <button type="button" data-nav="ciudad-secreta" onclick="switchTab('ciudad-secreta')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white drop-shadow-xs transition-colors">
+          Ciudad Secreta
+        </button>
+        <button type="button" data-nav="taller" onclick="switchTab('taller')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white drop-shadow-xs transition-colors">
+          El Taller
+        </button>
+        <button type="button" data-nav="sobre" onclick="switchTab('sobre')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white drop-shadow-xs transition-colors">
+          Sobre Formato JP
+        </button>
+      </nav>
+
+      <!-- Acciones: Sala Inmersiva + Carrito -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          onclick="openImmersiveRoom(0)"
+          class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-alabaster/95 text-ink text-xs sm:text-[13px] font-medium hover:bg-amber-200 transition-colors shadow-sm"
+          title="Explorar obra en modo sala oscura"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-algarrobo animate-pulse"></span>
+          <span>Sala Inmersiva</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleCartDrawer(true)"
+          class="relative p-2.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors"
+          aria-label="Abrir carrito"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span id="cart-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-algarrobo text-alabaster text-[11px] font-semibold flex items-center justify-center">
+            0
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación Móvil Compacta -->
+    <div class="md:hidden border-t border-white/15 px-4 py-2 flex items-center gap-5 overflow-x-auto no-scrollbar text-xs">
+      <button type="button" data-nav="inicio" onclick="switchTab('inicio')" class="nav-link whitespace-nowrap py-1 border-b border-amber-200 text-white font-medium">Inicio</button>
+      <button type="button" data-nav="autoctono" onclick="switchTab('autoctono')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white">Autóctono (<span data-count-series="autoctono">17</span>)</button>
+      <button type="button" data-nav="ciudad-secreta" onclick="switchTab('ciudad-secreta')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white">Ciudad Secreta (<span data-count-series="ciudad-secreta">20</span>)</button>
+      <button type="button" data-nav="taller" onclick="switchTab('taller')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white">El Taller</button>
+      <button type="button" data-nav="sobre" onclick="switchTab('sobre')" class="nav-link whitespace-nowrap py-1 border-b border-transparent text-white/80 hover:text-white">Sobre Formato JP</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL DE VISTAS (SPA)                                  -->
+  <!-- ===================================================================== -->
+  <main id="app-content" class="min-h-screen">
+
+    <!-- =================================================================== -->
+    <!-- VISTA 1: INICIO (ESTRICTAMENTE MINIMALISTA - SOLO 4 OBRAS)           -->
+    <!-- =================================================================== -->
+    <section id="view-inicio" class="view-section">
+      <!-- Hero Full-Bleed: Fotografía limpia sin textos ni sombras superpuestas -->
+      <div class="group relative w-full pt-[86px] md:pt-0 md:h-screen md:min-h-[620px] md:max-h-[960px] overflow-hidden bg-alabaster md:bg-[#181816]">
+        <!-- Contenedor de imagen a ancho completo -->
+        <div class="relative w-full aspect-[16/10] md:aspect-auto md:absolute md:inset-0 md:w-full md:h-full overflow-hidden bg-[#22201D]">
+          <img
+            src="https://i.postimg.cc/WzSsbWz0/1.png"
+            alt="Interior luminoso transformado con cuadros de fotografía de autor enmarcados en madera de algarrobo"
+            class="w-full h-full object-cover object-center transition-transform duration-[1400ms] ease-out group-hover:scale-[1.02]"
+            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=2000&q=85';"
+          />
+        </div>
+
+        <!-- Acción principal discreta al pie -->
+        <div class="relative md:absolute md:inset-x-0 md:bottom-0 z-10 w-full bg-alabaster md:bg-transparent px-5 sm:px-8 lg:px-12 py-4 md:pb-8 lg:pb-10 pointer-events-none">
+          <div class="max-w-7xl mx-auto flex justify-center md:justify-end">
+            <button
+              type="button"
+              onclick="document.getElementById('seleccion-curada').scrollIntoView({behavior: 'smooth'})"
+              class="pointer-events-auto w-full sm:w-auto px-7 py-3 rounded-full bg-ink md:bg-alabaster/95 text-alabaster md:text-ink text-xs sm:text-sm font-medium hover:bg-algarrobo md:hover:bg-amber-100 hover:text-alabaster md:hover:text-ink transition-colors shadow-lg inline-flex items-center justify-center gap-2"
+            >
+              <span>Explorar colecciones</span>
+              <span aria-hidden="true">&darr;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Manifiesto Territorial (3 pilares de origen y oficio) -->
+      <div class="border-y border-hairline bg-linen/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-4 divide-y md:divide-y-0 md:divide-x divide-hairline">
+            <div class="flex items-center gap-4 pt-1 md:pt-0 md:px-4 md:justify-center">
+              <svg class="w-6 h-6 text-algarrobo shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5" />
+              </svg>
+              <div>
+                <p class="text-sm font-medium text-ink">100% Fotografía real, sin IA</p>
+                <p class="text-xs text-muted">Registro documental del monte y la ciudad, sin artificios</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 pt-5 md:pt-0 md:px-4 md:justify-center">
+              <svg class="w-6 h-6 text-algarrobo shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h12A2.25 2.25 0 0120.25 6v12A2.25 2.25 0 0118 20.25H6A2.25 2.25 0 013.75 18V6zM7.5 7.5h9v9h-9v-9z" />
+              </svg>
+              <div>
+                <p class="text-sm font-medium text-ink">Algarrobo macizo de taller</p>
+                <p class="text-xs text-muted">Madera noble del mismo suelo, lijada y sellada a mano</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 pt-5 md:pt-0 md:px-4 md:justify-center">
+              <svg class="w-6 h-6 text-algarrobo shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+              </svg>
+              <div>
+                <p class="text-sm font-medium text-ink">De Santiago a todo el país</p>
+                <p class="text-xs text-muted">Listos para colgar · Láminas Fine Art al exterior</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SELECCIÓN CURADA (SOLO 4 OBRAS DESTACADAS) -->
+      <div id="seleccion-curada" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <p class="text-xs uppercase tracking-[0.22em] text-muted mb-2">Obras Destacadas</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-normal text-ink">Selección Curada</h2>
+          </div>
+          <p class="text-sm text-muted max-w-md">
+            Cuatro piezas representativas. Cada fotografía se produce a medida en cinco formatos y terminaciones de taller.
+          </p>
+        </div>
+
+        <!-- Grilla estricta de 4 obras (2 columnas en móvil) -->
+        <div id="home-featured-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8">
+          <!-- Renderizado dinámico por JS (exactamente 4 obras) -->
+        </div>
+
+        <!-- Dos Portales Editoriales a las Colecciones Completas -->
+        <div class="mt-16 sm:mt-20 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          <!-- Portal Autóctono (fotografía real de la serie) -->
+          <div
+            onclick="switchTab('autoctono')"
+            class="group cursor-pointer relative rounded-2xl overflow-hidden aspect-[16/10] bg-ink flex flex-col justify-end p-7 sm:p-9 border border-hairline"
+          >
+            <img
+              src="https://i.postimg.cc/h45pMM71/3-1.jpg"
+              alt="Colección Autóctono — Fotografía real del monte santiagueño"
+              class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700"
+              onerror="this.src='https://placehold.co/800x500/26231F/F7F6F2?text=AUTOCTONO'"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
+            <div class="relative z-10 text-alabaster">
+              <span class="text-[11px] uppercase tracking-[0.24em] text-amber-200/90 block mb-1.5">
+                Fotografía Rural · <span data-count-series="autoctono">17</span> Obras
+              </span>
+              <h3 class="font-serif text-3xl sm:text-4xl font-normal mb-2">Autóctono</h3>
+              <p class="text-xs sm:text-sm text-alabaster/85 font-light max-w-md mb-4">
+                Desde el monte adentro, para conectar con todos los sentidos. Luz rasante, raíces y serenidad dura.
+              </p>
+              <span class="inline-flex items-center gap-2 text-xs uppercase tracking-widest border-b border-alabaster/50 pb-1 group-hover:border-alabaster">
+                Ver las <span data-count-series="autoctono">17</span> fotografías <span>&rarr;</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Portal Ciudad Secreta -->
+          <div
+            onclick="switchTab('ciudad-secreta')"
+            class="group cursor-pointer relative rounded-2xl overflow-hidden aspect-[16/10] bg-ink flex flex-col justify-end p-7 sm:p-9 border border-hairline"
+          >
+            <img
+              src="https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1200&q=80"
+              alt="Colección Ciudad Secreta - Fotografía Urbana"
+              class="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition-transform duration-700"
+              onerror="this.src='https://placehold.co/800x500/181816/F7F6F2?text=CIUDAD+SECRETA'"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
+            <div class="relative z-10 text-alabaster">
+              <span class="text-[11px] uppercase tracking-[0.24em] text-amber-200/90 block mb-1.5">
+                Fotografía Urbana · <span data-count-series="ciudad-secreta">20</span> Obras
+              </span>
+              <h3 class="font-serif text-3xl sm:text-4xl font-normal mb-2">Ciudad Secreta</h3>
+              <p class="text-xs sm:text-sm text-alabaster/85 font-light max-w-md mb-4">
+                Entre las calles, la gente y la ciudad que avanza con su ritmo. Incluye serie Plaza Libertad.
+              </p>
+              <span class="inline-flex items-center gap-2 text-xs uppercase tracking-widest border-b border-alabaster/50 pb-1 group-hover:border-alabaster">
+                Ver las <span data-count-series="ciudad-secreta">20</span> fotografías <span>&rarr;</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE EDITORIAL DE AUTOR: RAÍZ POPULAR Y RIGOR DE ARCHIVO -->
+      <div class="border-t border-hairline bg-alabaster">
+        <div class="max-w-4xl mx-auto px-5 sm:px-8 py-16 sm:py-24 text-center space-y-6">
+          <p class="text-[11px] uppercase tracking-[0.26em] text-algarrobo font-medium">
+            Manifiesto · Desde Santiago del Estero
+          </p>
+          <blockquote class="font-serif italic text-2xl sm:text-4xl leading-snug text-ink font-normal">
+            «Caminando el monte y los barrios aprendí que la emoción no tiene clase ni fronteras: vive en una siesta calurosa, en el silencio del quebracho y en la luz que cae sobre una esquina.»
+          </blockquote>
+          <p class="text-xs sm:text-sm text-muted font-light leading-relaxed max-w-2xl mx-auto">
+            Cada fotografía existe porque estuve ahí con la cámara esperando esa luz real. Sin inteligencia artificial ni postales prefabricadas: lo popular mirado con respeto de archivo y enmarcado a mano en la madera noble de nuestra propia tierra.
+          </p>
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 text-xs">
+            <span class="uppercase tracking-[0.2em] text-ink font-medium">— José Pavoni</span>
+            <span class="hidden sm:inline text-hairline">|</span>
+            <button
+              type="button"
+              onclick="switchTab('sobre')"
+              class="text-algarrobo hover:text-ink underline underline-offset-4 transition-colors font-medium"
+            >
+              Conocer la historia de Formato JP &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN INTERACTIVA: ASÍ ESTÁ HECHO FORMATO JP (6 CAPAS) -->
+      <div class="border-t border-hairline bg-linen/50 py-16 sm:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl mb-12">
+            <p class="text-xs uppercase tracking-[0.24em] text-algarrobo font-medium mb-2">
+              Así está hecho Formato JP
+            </p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-normal text-ink mb-3">
+              Cada cuadro, una pieza de naturaleza.
+            </h2>
+            <p class="text-sm text-muted leading-relaxed">
+              Materiales nobles de conservación museográfica ensamblados artesanalmente para perdurar en el tiempo. Seleccioná cada capa para conocer su función.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <!-- Visualización isométrica interactiva en SVG de las 6 capas -->
+            <div class="lg:col-span-6 bg-alabaster rounded-2xl border border-hairline p-6 sm:p-10 flex flex-col items-center justify-center">
+              <svg viewBox="0 0 460 280" class="w-full max-w-md h-auto select-none">
+                <!-- Capa 6: Sellado posterior -->
+                <g onclick="selectLayer(6)" class="cursor-pointer transition-opacity" id="svg-layer-6">
+                  <polygon points="330,45 415,65 415,225 330,205" fill="#C9B79C" stroke="#7A4B2A" stroke-width="1.5"/>
+                  <text x="372" y="34" text-anchor="middle" font-size="11" fill="#181816" font-weight="600">6</text>
+                </g>
+                <!-- Capa 5: Fibrofácil 3mm -->
+                <g onclick="selectLayer(5)" class="cursor-pointer transition-opacity" id="svg-layer-5">
+                  <polygon points="280,50 365,70 365,230 280,210" fill="#B58E67" stroke="#5A3E24" stroke-width="1.5"/>
+                  <text x="322" y="39" text-anchor="middle" font-size="11" fill="#181816" font-weight="600">5</text>
+                </g>
+                <!-- Capa 4: Fotografía Fine Art -->
+                <g onclick="selectLayer(4)" class="cursor-pointer transition-opacity" id="svg-layer-4">
+                  <polygon points="225,55 310,75 310,235 225,215" fill="#4E6E58" stroke="#181816" stroke-width="1.5"/>
+                  <polygon points="235,95 270,130 300,115 300,222 235,208" fill="#8C6239" opacity="0.75"/>
+                  <text x="267" y="44" text-anchor="middle" font-size="11" fill="#181816" font-weight="600">4</text>
+                </g>
+                <!-- Capa 3: Vidrio protector -->
+                <g onclick="selectLayer(3)" class="cursor-pointer transition-opacity" id="svg-layer-3">
+                  <polygon points="170,60 255,80 255,240 170,220" fill="#DCE8E8" fill-opacity="0.65" stroke="#7A9999" stroke-width="1.5"/>
+                  <text x="212" y="49" text-anchor="middle" font-size="11" fill="#181816" font-weight="600">3</text>
+                </g>
+                <!-- Capa 2: Paspartú libre de ácido -->
+                <g onclick="selectLayer(2)" class="cursor-pointer transition-opacity" id="svg-layer-2">
+                  <path d="M115,65 L200,85 L200,245 L115,225 Z M133,92 L133,205 L182,216 L182,103 Z" fill="#FAF8F2" fill-rule="evenodd" stroke="#C5C0B4" stroke-width="1.5"/>
+                  <text x="157" y="54" text-anchor="middle" font-size="11" fill="#181816" font-weight="600">2</text>
+                </g>
+                <!-- Capa 1: Marco de Algarrobo -->
+                <g onclick="selectLayer(1)" class="cursor-pointer transition-opacity" id="svg-layer-1">
+                  <path d="M45,70 L140,92 L140,255 L45,232 Z M62,92 L62,216 L123,230 L123,106 Z" fill="#7A4B2A" fill-rule="evenodd" stroke="#3B2313" stroke-width="2"/>
+                  <text x="92" y="58" text-anchor="middle" font-size="12" fill="#7A4B2A" font-weight="700">1</text>
+                </g>
+              </svg>
+              <p class="text-[11px] uppercase tracking-[0.2em] text-muted mt-4">
+                Naturaleza · Arte · Tu Espacio
+              </p>
+            </div>
+
+            <!-- Lista interactiva de las 6 capas -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5" id="craft-layers-list">
+              <!-- Renderizado por JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ASESORAMIENTO DE PARED SIN CARGO (PUENTE DE CONVERSIÓN DIRECTO) -->
+      <div id="asesoramiento-pared" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+        <div class="rounded-3xl bg-ink text-alabaster overflow-hidden border border-white/10 p-7 sm:p-12 lg:p-14">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <p class="text-[11px] uppercase tracking-[0.24em] text-amber-200 font-medium">
+                Curaduría de Espacios · Trato Directo de Taller
+              </p>
+              <h2 class="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-tight font-normal text-white">
+                ¿Dudas con la medida o con cómo queda en tu pared?
+              </h2>
+              <p class="text-xs sm:text-sm text-alabaster/80 font-light leading-relaxed max-w-xl">
+                Mandame una foto de tu ambiente por WhatsApp (living, dormitorio, estudio profesional o local) con el ancho aproximado del muro. Te devuelvo una simulación real con tus obras elegidas y la escala recomendada antes de encargar.
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+                <div class="p-3.5 rounded-xl bg-white/[0.05] border border-white/10">
+                  <span class="text-amber-200 font-mono text-[11px] block mb-1">01. Foto</span>
+                  <p class="text-alabaster/85 font-light">Sacás una foto de frente a la pared con luz natural.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/[0.05] border border-white/10">
+                  <span class="text-amber-200 font-mono text-[11px] block mb-1">02. Medida</span>
+                  <p class="text-alabaster/85 font-light">Me pasás el ancho aproximado del muro o sillón.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/[0.05] border border-white/10">
+                  <span class="text-amber-200 font-mono text-[11px] block mb-1">03. Montaje</span>
+                  <p class="text-alabaster/85 font-light">Recibís tu propuesta visual real sin compromiso.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col items-start lg:items-end justify-center gap-4 lg:border-l lg:border-white/10 lg:pl-10">
+              <p class="text-xs text-alabaster/70 lg:text-right font-light leading-relaxed">
+                Atención directa desde el taller en Santiago del Estero. También armamos series coordinadas para estudios de arquitectura, hoteles y gastronomía.
+              </p>
+              <a
+                href="https://wa.me/5493855799313?text=Hola%20Jos%C3%A9%2C%20quiero%20aprovechar%20el%20asesoramiento%20de%20pared%20sin%20cargo.%20Te%20env%C3%ADo%20una%20foto%20de%20mi%20ambiente%20para%20ver%20qu%C3%A9%20obra%20y%20medida%20quedan%20mejor."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-alabaster text-ink text-xs sm:text-sm font-medium hover:bg-amber-200 transition-colors inline-flex items-center justify-center gap-2 shadow-lg"
+              >
+                <span>Enviar foto de mi pared por WhatsApp</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <span class="text-[11px] text-amber-200/80 tracking-wide">
+                Sin cargo · Respuesta directa de José Pavoni
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREGUNTAS FRECUENTES MINIMALISTAS -->
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div class="text-center mb-10">
+          <p class="text-xs uppercase tracking-[0.22em] text-muted mb-2">Información Útil</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-normal text-ink">Preguntas Frecuentes</h2>
+        </div>
+
+        <div class="divide-y divide-hairline border-y border-hairline" id="faq-container">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 2: AUTÓCTONO (OBRAS RURALES + FILTROS DE ATMÓSFERA)           -->
+    <!-- =================================================================== -->
+    <section id="view-autoctono" class="view-section hidden">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 sm:pt-24 pb-12 sm:pb-16">
+        <!-- Encabezado de colección -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-hairline">
+          <div>
+            <p class="text-xs uppercase tracking-[0.24em] text-algarrobo font-medium mb-1.5 sm:mb-2">
+              Colección 01 · Fotografía Rural (<span data-count-series="autoctono">17</span> obras · Sin IA)
+            </p>
+            <h1 class="font-serif text-3xl sm:text-5xl font-normal text-ink">Autóctono</h1>
+            <p class="hidden sm:block text-sm sm:text-base text-muted font-light mt-2 max-w-xl">
+              Desde el monte adentro, para conectar con todos los sentidos. Fotografías desde las entrañas del territorio santiagueño.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="openImmersiveBySeries('autoctono')"
+            class="self-start md:self-auto px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-ink text-alabaster text-xs sm:text-sm font-medium hover:bg-algarrobo transition-colors inline-flex items-center gap-2"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+            <span>Abrir Sala de Exposición</span>
+          </button>
+        </div>
+
+        <!-- Filtros por atmósfera y edición -->
+        <div class="py-4 sm:py-6 flex items-center gap-2 overflow-x-auto no-scrollbar" id="filters-autoctono">
+          <!-- Renderizado por JS -->
+        </div>
+
+        <!-- Grilla de obras (2 por fila en móvil) -->
+        <div id="grid-autoctono" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8 mt-2 sm:mt-4">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 3: CIUDAD SECRETA (20 OBRAS URBANAS + PLAZA LIBERTAD)         -->
+    <!-- =================================================================== -->
+    <section id="view-ciudad-secreta" class="view-section hidden">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 sm:pt-24 pb-12 sm:pb-16">
+        <!-- Encabezado de colección -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-hairline">
+          <div>
+            <p class="text-xs uppercase tracking-[0.24em] text-algarrobo font-medium mb-1.5 sm:mb-2">
+              Colección 02 · Fotografía Urbana (<span data-count-series="ciudad-secreta">20</span> obras · Sin IA)
+            </p>
+            <h1 class="font-serif text-3xl sm:text-5xl font-normal text-ink">Ciudad Secreta</h1>
+            <p class="hidden sm:block text-sm sm:text-base text-muted font-light mt-2 max-w-xl">
+              Entre las calles, la gente y la ciudad que avanza con su ritmo. Incluye la serie especial Plaza Libertad.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="openImmersiveBySeries('ciudad-secreta')"
+            class="self-start md:self-auto px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-ink text-alabaster text-xs sm:text-sm font-medium hover:bg-algarrobo transition-colors inline-flex items-center gap-2"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+            <span>Abrir Sala de Exposición</span>
+          </button>
+        </div>
+
+        <!-- Filtros por atmósfera, subcolección Plaza Libertad y edición -->
+        <div class="py-4 sm:py-6 flex items-center gap-2 overflow-x-auto no-scrollbar" id="filters-ciudad-secreta">
+          <!-- Renderizado por JS -->
+        </div>
+
+        <!-- Grilla de 20 obras (2 por fila en móvil) -->
+        <div id="grid-ciudad-secreta" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8 mt-2 sm:mt-4">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 4: EL TALLER (MEDIDAS, TERMINACIONES Y ENVÍOS)                -->
+    <!-- =================================================================== -->
+    <section id="view-taller" class="view-section hidden">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-24 pb-12 sm:pb-16">
+        <div class="max-w-2xl pb-10 border-b border-hairline">
+          <p class="text-xs uppercase tracking-[0.24em] text-algarrobo font-medium mb-2">
+            Especificaciones &amp; Precios
+          </p>
+          <h1 class="font-serif text-4xl sm:text-5xl font-normal text-ink">Medidas y Formatos</h1>
+          <p class="text-sm sm:text-base text-muted font-light mt-3">
+            Colección de fotografía de autor enmarcada artesanalmente en madera maciza de algarrobo. Todas las obras enmarcadas se entregan listas para colgar.
+          </p>
+        </div>
+
+        <!-- Tabla limpia de 5 medidas -->
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-linen/60 border border-hairline flex flex-col justify-between">
+            <div>
+              <span class="text-xs uppercase tracking-widest text-muted">Formato 01</span>
+              <h3 class="font-serif text-3xl text-ink mt-1">20 x 30 cm</h3>
+              <p class="text-xl font-medium text-algarrobo mt-2">$55.900</p>
+              <p class="text-xs text-muted mt-3 leading-relaxed">
+                <strong>Ideal para:</strong> Pequeños detalles, escritorios, mesas de luz o para hacer un regalo significativo con diseño de autor.
+              </p>
+            </div>
+            <button type="button" onclick="openConfigurator('aut-02', '20x30')" class="mt-6 w-full py-2.5 rounded-full border border-ink/25 text-xs font-medium hover:bg-ink hover:text-alabaster transition-colors">
+              Probar 20 × 30 cm en simulador
+            </button>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-linen/60 border border-hairline flex flex-col justify-between">
+            <div>
+              <span class="text-xs uppercase tracking-widest text-muted">Formato 02</span>
+              <h3 class="font-serif text-3xl text-ink mt-1">30 x 40 cm</h3>
+              <p class="text-xl font-medium text-algarrobo mt-2">$82.000</p>
+              <p class="text-xs text-muted mt-3 leading-relaxed">
+                <strong>Ideal para:</strong> Espacios versátiles, pasillos o rincones acogedores donde buscás aportar personalidad sin sobrecargar la pared.
+              </p>
+            </div>
+            <button type="button" onclick="openConfigurator('aut-02', '30x40')" class="mt-6 w-full py-2.5 rounded-full border border-ink/25 text-xs font-medium hover:bg-ink hover:text-alabaster transition-colors">
+              Probar 30 × 40 cm en simulador
+            </button>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-linen/60 border border-hairline flex flex-col justify-between">
+            <div>
+              <span class="text-xs uppercase tracking-widest text-muted">Formato 03</span>
+              <h3 class="font-serif text-3xl text-ink mt-1">40 x 60 cm</h3>
+              <p class="text-xl font-medium text-algarrobo mt-2">$115.000</p>
+              <p class="text-xs text-muted mt-3 leading-relaxed">
+                <strong>Ideal para:</strong> Lograr un equilibrio perfecto en paredes principales, aportando presencia visual y profundidad a la estancia.
+              </p>
+            </div>
+            <button type="button" onclick="openConfigurator('aut-01', '40x60')" class="mt-6 w-full py-2.5 rounded-full border border-ink/25 text-xs font-medium hover:bg-ink hover:text-alabaster transition-colors">
+              Probar 40 × 60 cm en simulador
+            </button>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-linen/60 border border-hairline flex flex-col justify-between">
+            <div>
+              <span class="text-xs uppercase tracking-widest text-muted">Formato 04</span>
+              <h3 class="font-serif text-3xl text-ink mt-1">50 x 70 cm</h3>
+              <p class="text-xl font-medium text-algarrobo mt-2">$139.000</p>
+              <p class="text-xs text-muted mt-3 leading-relaxed">
+                <strong>Ideal para:</strong> El gran protagonista del ambiente. Diseñado para lucirse sobre respaldos de cama o livings que piden una pieza central.
+              </p>
+            </div>
+            <button type="button" onclick="openConfigurator('aut-01', '50x70')" class="mt-6 w-full py-2.5 rounded-full border border-ink/25 text-xs font-medium hover:bg-ink hover:text-alabaster transition-colors">
+              Probar 50 × 70 cm en simulador
+            </button>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-ink text-alabaster border border-ink flex flex-col justify-between md:col-span-2 lg:col-span-2">
+            <div>
+              <span class="text-xs uppercase tracking-widest text-amber-300">Formato 05 · Edición Especial</span>
+              <h3 class="font-serif text-3xl mt-1">60 x 80 cm</h3>
+              <p class="text-xl font-medium text-amber-200 mt-2">$169.000</p>
+              <p class="text-xs text-alabaster/80 mt-3 leading-relaxed max-w-xl">
+                <strong>Ideal para:</strong> Amantes del arte y coleccionistas. Una pieza imponente y robusta que destaca toda la nobleza de la veta del algarrobo en su máxima expresión visual. Incluye certificado de autenticidad firmado en tiradas limitadas.
+              </p>
+            </div>
+            <button type="button" onclick="openConfigurator('aut-01', '60x80')" class="mt-6 sm:w-max px-6 py-2.5 rounded-full bg-alabaster text-ink text-xs font-medium hover:bg-amber-100 transition-colors">
+              Probar 60x80 cm en pared
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminaciones y Logística -->
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="p-7 rounded-2xl border border-hairline bg-alabaster">
+            <h3 class="font-serif text-2xl text-ink mb-3">Variantes de Terminación</h3>
+            <ul class="space-y-3 text-xs sm:text-sm text-muted">
+              <li class="flex items-start gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-algarrobo mt-1.5 shrink-0"></span>
+                <span><strong class="text-ink">Algarrobo Natural + Paspartú Blanco:</strong> El clásico de estudio con aire museográfico libre de ácido.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-algarrobo mt-1.5 shrink-0"></span>
+                <span><strong class="text-ink">Algarrobo Natural Sin Paspartú (A sangre):</strong> La fotografía ocupa todo el marco para un impacto contemporáneo (-5%).</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-algarroboDark mt-1.5 shrink-0"></span>
+                <span><strong class="text-ink">Algarrobo Ahumado Oscuro + Paspartú:</strong> Tratamiento profundo que realza contrastes y blancos (+$6.000).</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="p-7 rounded-2xl border border-hairline bg-alabaster">
+            <h3 class="font-serif text-2xl text-ink mb-3">Envíos Nacionales e Internacionales</h3>
+            <ul class="space-y-3 text-xs sm:text-sm text-muted">
+              <li class="flex items-start gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-ink mt-1.5 shrink-0"></span>
+                <span><strong class="text-ink">Toda Argentina:</strong> Cuadros terminados con embalaje rígido anti-impacto y protección de esquinas. Plazo de taller: 5 a 7 días hábiles.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-ink mt-1.5 shrink-0"></span>
+                <span><strong class="text-ink">Envíos al Exterior:</strong> Lámina Fine Art certificada en tubo rígido de alta densidad (-35% sobre cuadro armado) para enmarcar en destino sin riesgo de rotura de vidrio.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Condiciones de Pago -->
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 p-6 rounded-2xl border border-hairline bg-linen/50">
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-algarrobo font-medium">Financiación</p>
+            <p class="text-sm font-medium text-ink mt-1">3 Cuotas sin interés</p>
+            <p class="text-xs text-muted mt-0.5">Con tarjetas bancarias vía Mercado Pago.</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-algarrobo font-medium">Contado / Banco</p>
+            <p class="text-sm font-medium text-ink mt-1">15% OFF Transferencia o Efectivo</p>
+            <p class="text-xs text-muted mt-0.5">Se aplica automáticamente al confirmar tu carrito.</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-[0.18em] text-algarrobo font-medium">Comprobantes</p>
+            <p class="text-sm font-medium text-ink mt-1">Facturación A y B</p>
+            <p class="text-xs text-muted mt-0.5">Ideal para estudios, empresas e instituciones.</p>
+          </div>
+        </div>
+
+        <!-- Bloque para Arquitectos, Interioristas y Espacios Profesionales -->
+        <div class="mt-8 p-7 sm:p-9 rounded-2xl bg-ink text-alabaster border border-ink flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <span class="text-[11px] uppercase tracking-[0.22em] text-amber-200 font-medium">
+              Arquitectura · Interiorismo · Hotelería y Gastronomía
+            </span>
+            <h3 class="font-serif text-2xl sm:text-3xl font-normal text-white">
+              Proyectos de curaduría para espacios profesionales
+            </h3>
+            <p class="text-xs sm:text-sm text-alabaster/80 font-light leading-relaxed">
+              Armamos series coordinadas, dípticos y trípticos en algarrobo macizo pensados para estudios, consultorios, oficinas, hoteles y locales gastronómicos que buscan identidad territorial real con calidad museográfica.
+            </p>
+          </div>
+          <a
+            href="https://wa.me/5493855799313?text=Hola%20Jos%C3%A9%2C%20te%20escribo%20para%20consultar%20por%20un%20proyecto%20de%20cuadros%20para%20un%20espacio%20profesional%20o%20estudio."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shrink-0 px-6 py-3 rounded-full bg-alabaster text-ink text-xs font-medium hover:bg-amber-200 transition-colors text-center"
+          >
+            Solicitar presupuesto a medida
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 5: SOBRE FORMATO JP (JOSÉ PAVONI)                             -->
+    <!-- =================================================================== -->
+    <section id="view-sobre" class="view-section hidden">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 sm:pb-20">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
+          <div class="md:col-span-5">
+            <div class="rounded-2xl overflow-hidden border border-hairline bg-linen aspect-[3/4]">
+              <img
+                src="https://images.unsplash.com/photo-1554048612-b6a482bc67e5?auto=format&fit=crop&w=900&q=85"
+                alt="José Pavoni - Fotógrafo de Formato JP en territorio"
+                class="w-full h-full object-cover"
+                onerror="this.src='https://placehold.co/600x800/EFECE6/181816?text=Jose+Pavoni'"
+              />
+            </div>
+          </div>
+
+          <div class="md:col-span-7 space-y-5">
+            <p class="text-xs uppercase tracking-[0.24em] text-algarrobo font-medium">
+              Sobre Formato JP
+            </p>
+            <h1 class="font-serif text-4xl sm:text-5xl font-normal text-ink leading-tight">
+              José Pavoni
+            </h1>
+            <div class="space-y-4 text-sm sm:text-[15px] text-muted leading-relaxed font-light">
+              <p>
+                Soy <strong class="text-ink font-medium">José Pavoni</strong>, el fotógrafo detrás de <strong class="text-ink font-medium">Formato JP</strong>.
+              </p>
+              <p>
+                Formato JP nace de este suelo, del ritmo único de <em class="text-ink">Santiago del Estero</em>, pero sobre todo de una forma de andar y mirar. Habiendo caminado y compartido en distintos espacios sociales de nuestra gente, aprendí que la emoción no tiene clase ni fronteras: se encuentra en la mirada de quien cruza una siesta calurosa, en el silencio del monte, en el brillo de una esquina de la ciudad cuando cae el sol y en la simpleza cotidiana con la que habitamos esta tierra.
+              </p>
+              <p>
+                Mi fotografía es un diálogo constante entre dos universos que nos definen: el Santiago profundo y <strong class="text-ink font-medium">AUTÓCTONO</strong> —con su luz rasante, sus raíces, su algarrobo y su serenidad dura— y esa <strong class="text-ink font-medium">CIUDAD SECRETA</strong> que late en los barrios, sus sombras y el andar de su gente.
+              </p>
+              <p>
+                No busco la pose ni el artificio. Mi búsqueda es la armonía: esa composición precisa donde el paisaje, la luz y el sentimiento humano se encuentran sin forzarse, revelando la belleza real de lo que muchas veces pasamos de largo.
+              </p>
+              <p>
+                Te invito a recorrer la galería de fotos y a mirar de nuevo lo que siempre estuvo ahí...
+              </p>
+            </div>
+
+            <div class="pt-4 flex flex-wrap gap-3">
+              <button type="button" onclick="switchTab('autoctono')" class="px-5 py-2.5 rounded-full bg-ink text-alabaster text-xs font-medium hover:bg-algarrobo transition-colors">
+                Explorar Autóctono
+              </button>
+              <button type="button" onclick="switchTab('ciudad-secreta')" class="px-5 py-2.5 rounded-full border border-ink/25 text-ink text-xs font-medium hover:bg-linen transition-colors">
+                Explorar Ciudad Secreta
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER MINIMALISTA                                                    -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-hairline bg-linen/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="text-center sm:text-left">
+        <p class="font-serif text-xl tracking-[0.14em] text-ink">FORMATO JP</p>
+        <p class="text-xs text-muted mt-1">Santiago del Estero, Argentina · formatojp.com.ar</p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-ink">
+        <a
+          href="https://instagram.com/formatojp"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 hover:text-algarrobo transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <rect x="2" y="2" width="20" height="20" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>@formatojp</span>
+        </a>
+
+        <a
+          href="https://wa.me/5493855799313?text=Hola%20Jos%C3%A9%2C%20me%20interesa%20consultar%20por%20los%20cuadros%20de%20Formato%20JP."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 hover:text-algarrobo transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          </svg>
+          <span>+54 9 385 579-9313</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: SALA DE EXPOSICIÓN INMERSIVA (MODO OSCURO #0D0D0C)           -->
+  <!-- ===================================================================== -->
+  <div id="immersive-modal" class="fixed inset-0 z-50 hidden bg-galleryDark text-alabaster flex flex-col justify-between overflow-hidden">
+    <!-- Barra superior de sala -->
+    <div class="px-4 sm:px-8 py-4 flex items-center justify-between border-b border-white/10 bg-galleryDark/90 backdrop-blur-md z-20">
+      <div class="flex items-center gap-4">
+        <span class="font-serif text-lg tracking-[0.16em] text-alabaster">SALA DE EXPOSICIÓN</span>
+        <span id="imm-counter" class="text-xs text-white/50 font-mono">01 / 37</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Selector de 2 vistas de la obra dentro de Sala Inmersiva -->
+        <div id="imm-slide-switcher" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-full border border-white/20 bg-white/5 text-[11px]">
+          <button type="button" onclick="setImmersiveSlide(0)" data-imm-slide="0" class="imm-slide-btn px-2.5 py-0.5 rounded-full bg-white text-ink font-medium transition-colors">Ambiente</button>
+          <button type="button" onclick="setImmersiveSlide(1)" data-imm-slide="1" class="imm-slide-btn px-2.5 py-0.5 rounded-full text-white/75 hover:text-white transition-colors">Obra pura</button>
+        </div>
+
+        <!-- Toggle Bitácora de territorio -->
+        <button
+          type="button"
+          id="imm-note-toggle"
+          onclick="toggleImmersiveLog()"
+          class="hidden sm:inline-flex px-3 py-1.5 rounded-full border border-white/20 text-xs text-white/85 hover:bg-white/10 transition-colors"
+        >
+          Bitácora
+        </button>
+
+        <!-- Toggle Audio Ambiente Generativo (Web Audio API) -->
+        <button
+          type="button"
+          id="imm-audio-btn"
+          onclick="toggleAmbientAudio()"
+          class="px-3 py-1.5 rounded-full border border-white/20 text-xs text-white/85 hover:bg-white/10 transition-colors inline-flex items-center gap-2"
+          title="Sonido ambiente sutil del territorio"
+        >
+          <span id="imm-audio-bars" class="hidden items-end gap-[2px] h-3.5">
+            <span class="w-[2px] bg-amber-300 eq-bar-1"></span>
+            <span class="w-[2px] bg-amber-300 eq-bar-2"></span>
+            <span class="w-[2px] bg-amber-300 eq-bar-3"></span>
+          </span>
+          <span id="imm-audio-label">Ambiente: Off</span>
+        </button>
+
+        <!-- Botón Cerrar -->
+        <button
+          type="button"
+          onclick="closeImmersiveRoom()"
+          class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+          aria-label="Salir de Sala Inmersiva"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Escenario Central de Obra -->
+    <div class="relative flex-1 flex items-center justify-center px-4 sm:px-16 py-6 overflow-hidden">
+      <!-- Flecha Anterior -->
+      <button
+        type="button"
+        onclick="stepImmersive(-1)"
+        class="absolute left-2 sm:left-6 z-20 p-3 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-white transition-colors"
+        aria-label="Obra anterior"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <!-- Contenedor de la fotografía -->
+      <div class="max-h-full max-w-4xl flex items-center justify-center">
+        <div id="imm-artwork-wrapper" class="transition-all duration-500 flex items-center justify-center">
+          <img
+            id="imm-image"
+            src=""
+            alt=""
+            class="max-h-[58vh] sm:max-h-[64vh] w-auto object-contain rounded-[2px] artwork-frame-shadow-dark transition-all duration-500"
+          />
+        </div>
+      </div>
+
+      <!-- Micro-tarjeta Bitácora de territorio y taller -->
+      <div
+        id="imm-log-card"
+        class="hidden absolute top-6 right-6 max-w-xs bg-galleryCard/95 border border-white/15 rounded-xl p-4 text-xs text-white/80 backdrop-blur-md shadow-2xl"
+      >
+        <p class="uppercase tracking-[0.2em] text-amber-300 text-[10px] mb-1.5">Bitácora de Territorio &amp; Taller</p>
+        <p id="imm-log-text" class="leading-relaxed font-light"></p>
+      </div>
+
+      <!-- Flecha Siguiente -->
+      <button
+        type="button"
+        onclick="stepImmersive(1)"
+        class="absolute right-2 sm:right-6 z-20 p-3 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-white transition-colors"
+        aria-label="Obra siguiente"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Placa Curatorial Inferior -->
+    <div class="px-4 sm:px-8 py-5 border-t border-white/10 bg-galleryCard/95 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span id="imm-series" class="text-[11px] uppercase tracking-[0.22em] text-amber-300">AUTÓCTONO</span>
+            <span class="text-white/25">•</span>
+            <span id="imm-location" class="text-xs text-white/60">Santiago del Estero</span>
+            <span id="imm-edition-badge" class="hidden text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30">
+              Edición Limitada
+            </span>
+          </div>
+          <h2 id="imm-title" class="font-serif text-2xl sm:text-3xl text-white font-normal">Título de la obra</h2>
+          <p id="imm-story" class="text-xs sm:text-sm text-white/70 font-light leading-relaxed"></p>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onclick="configureFromImmersive()"
+            class="px-6 py-3 rounded-full bg-alabaster text-ink text-xs sm:text-sm font-medium hover:bg-amber-100 transition-colors"
+          >
+            Configurar este cuadro
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CONFIGURADOR Y PROBADOR EN AMBIENTES A ESCALA                -->
+  <!-- ===================================================================== -->
+  <div id="configurator-modal" class="fixed inset-0 z-50 hidden bg-ink/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
+    <div class="bg-alabaster text-ink w-full max-w-6xl rounded-2xl border border-hairline shadow-2xl overflow-hidden my-auto">
+      <!-- Barra superior modal -->
+      <div class="px-5 sm:px-8 py-4 border-b border-hairline flex items-center justify-between bg-linen/60">
+        <div>
+          <span class="text-[11px] uppercase tracking-[0.22em] text-algarrobo font-medium">Simulador a Escala Real</span>
+          <h3 id="cfg-modal-header" class="font-serif text-xl sm:text-2xl text-ink">Configurar Obra</h3>
+        </div>
+        <button type="button" onclick="closeConfigurator()" class="p-2 rounded-full hover:bg-black/5 text-ink" aria-label="Cerrar configurador">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo Split: Simulador de Pared (Izq) + Controles (Der) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <!-- IZQUIERDA: Ambiente Arquitectónico a Escala -->
+        <div class="lg:col-span-7 p-4 sm:p-6 bg-linen/40 border-b lg:border-b-0 lg:border-r border-hairline flex flex-col justify-between">
+          <!-- Selector de Ambiente -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3">
+            <button type="button" onclick="setRoomEnv('living-claro')" data-room="living-claro" class="room-btn px-3 py-1.5 rounded-full text-xs font-medium bg-ink text-alabaster whitespace-nowrap">
+              Living Pared Clara
+            </button>
+            <button type="button" onclick="setRoomEnv('living-oscuro')" data-room="living-oscuro" class="room-btn px-3 py-1.5 rounded-full text-xs font-medium bg-alabaster border border-hairline text-ink whitespace-nowrap">
+              Living Pared Oscura
+            </button>
+            <button type="button" onclick="setRoomEnv('dormitorio')" data-room="dormitorio" class="room-btn px-3 py-1.5 rounded-full text-xs font-medium bg-alabaster border border-hairline text-ink whitespace-nowrap">
+              Dormitorio
+            </button>
+            <button type="button" onclick="setRoomEnv('estudio')" data-room="estudio" class="room-btn px-3 py-1.5 rounded-full text-xs font-medium bg-alabaster border border-hairline text-ink whitespace-nowrap">
+              Estudio / Escritorio
+            </button>
+          </div>
+
+          <!-- Lienzo del Ambiente (Escala matemática: 100% ancho = 260 cm de muro) -->
+          <div
+            id="room-stage"
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-hairline transition-colors duration-500 flex flex-col items-center justify-between pt-6 sm:pt-8 px-4"
+            style="background-color: #EAE5DC;"
+          >
+            <!-- Iluminación ambiental superior -->
+            <div class="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/15 pointer-events-none"></div>
+
+            <!-- Cuadro dinámico escalado respecto a un muro de 260 cm -->
+            <div class="relative z-10 flex-1 flex items-center justify-center w-full">
+              <div
+                id="cfg-frame-box"
+                class="box-border transition-all duration-300 wood-natural rounded-[2px] flex items-center justify-center"
+                style="width: 17.31%; aspect-ratio: 45/65; padding: 5.5px;"
+              >
+                <div
+                  id="cfg-mat-box"
+                  class="relative box-border w-full h-full bg-[#FAF9F5] transition-all duration-300 flex items-center justify-center overflow-hidden"
+                  style="padding: 8.8px; box-shadow: inset 0 2px 5px rgba(24, 16, 10, 0.34), inset 0 0 0 1px rgba(24, 16, 10, 0.16);"
+                >
+                  <img
+                    id="cfg-artwork-img"
+                    src=""
+                    alt="Vista previa de obra enmarcada"
+                    class="w-full h-full object-cover"
+                  />
+                  <!-- Sombra interior proyectada por el espesor de la moldura sobre el paspartú y la fotografía -->
+                  <div
+                    id="cfg-frame-inner-shadow"
+                    class="absolute inset-0 pointer-events-none transition-opacity duration-300"
+                    style="box-shadow: inset 0 2px 6px rgba(22, 14, 8, 0.36), inset 0 0 2px rgba(22, 14, 8, 0.22);"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mobiliario inferior a escala -->
+            <div
+              id="room-furniture"
+              class="relative z-10 w-[76%] h-14 sm:h-16 rounded-t-xl bg-[#D2CBC0] border-t border-x border-black/10 shadow-md"
+            ></div>
+          </div>
+        </div>
+
+        <!-- DERECHA: Controles de Medida, Acabado y Precio -->
+        <div class="lg:col-span-5 p-5 sm:p-7 flex flex-col justify-between space-y-6">
+          <div class="space-y-5">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="cfg-series-tag" class="text-[11px] uppercase tracking-[0.2em] text-algarrobo font-medium">
+                  Autóctono
+                </span>
+                <span class="text-hairline">•</span>
+                <span id="cfg-location" class="text-[11px] text-muted">Santiago del Estero</span>
+                <span id="cfg-limited-pill" class="hidden px-2 py-0.5 rounded-full bg-ink text-alabaster text-[10px] uppercase tracking-wider">
+                  Edición Limitada
+                </span>
+              </div>
+              <h4 id="cfg-title" class="font-serif text-2xl sm:text-3xl text-ink leading-tight">Título de la obra</h4>
+              <p id="cfg-story" class="text-xs text-ink/80 font-light leading-relaxed"></p>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <span class="px-2 py-0.5 rounded-md bg-linen text-[10px] text-ink/80 border border-hairline">100% Real · Sin IA</span>
+                <span class="px-2 py-0.5 rounded-md bg-linen text-[10px] text-ink/80 border border-hairline">Papel Fine Art Mate</span>
+                <span class="px-2 py-0.5 rounded-md bg-linen text-[10px] text-ink/80 border border-hairline">Algarrobo Macizo</span>
+              </div>
+              <p id="cfg-edition-note" class="hidden text-xs text-algarrobo font-medium pt-0.5"></p>
+              <p id="cfg-production-time" class="text-[11px] text-muted"></p>
+            </div>
+
+            <!-- Selector de Medida -->
+            <div>
+              <label class="block text-xs uppercase tracking-[0.18em] text-muted mb-2.5">
+                1. Elegí la medida
+              </label>
+              <div id="cfg-size-options" class="grid grid-cols-3 gap-2">
+                <!-- Renderizado dinámico por JS -->
+              </div>
+            </div>
+
+            <!-- Selector de Terminación -->
+            <div>
+              <label class="block text-xs uppercase tracking-[0.18em] text-muted mb-2.5">
+                2. Terminación de taller
+              </label>
+              <div id="cfg-finish-options" class="space-y-2">
+                <!-- Renderizado dinámico por JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque de Precio y Agregar al Carrito -->
+          <div class="pt-4 border-t border-hairline space-y-4">
+            <div class="flex items-end justify-between gap-4">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-muted block">Valor de la pieza</span>
+                <span id="cfg-price" class="font-serif text-3xl text-ink font-medium">$115.000</span>
+              </div>
+              <div class="text-right">
+                <p id="cfg-transfer-price" class="text-xs font-medium text-algarrobo">$97.750 con 15% OFF transf.</p>
+                <p id="cfg-installments" class="text-[11px] text-muted">o 3 cuotas sin interés de $38.333</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="addCurrentConfigToCart()"
+              class="w-full py-3.5 px-6 rounded-full bg-ink text-alabaster text-xs sm:text-sm font-medium hover:bg-algarrobo transition-colors shadow-sm"
+            >
+              Agregar a mi selección
+            </button>
+
+            <button
+              type="button"
+              onclick="consultArtworkWhatsApp()"
+              class="w-full text-center text-[11px] text-muted hover:text-algarrobo underline underline-offset-4 transition-colors"
+            >
+              ¿Dudás con la medida? Consultar esta obra con foto de tu pared &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- DRAWER 3: CARRITO DE COMPRAS DUAL (WHATSAPP + PAGO ONLINE)            -->
+  <!-- ===================================================================== -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-ink/60 backdrop-blur-xs flex justify-end">
+    <div class="bg-alabaster text-ink w-full max-w-md h-full flex flex-col justify-between border-l border-hairline shadow-2xl">
+      <!-- Encabezado Carrito -->
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between bg-linen/60">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-algarrobo font-medium block">Tu Pedido</span>
+          <h3 class="font-serif text-2xl text-ink">Selección de Obras</h3>
+        </div>
+        <button type="button" onclick="toggleCartDrawer(false)" class="p-2 rounded-full hover:bg-black/5 text-ink" aria-label="Cerrar carrito">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Lista de Items -->
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-6 space-y-3.5">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+
+      <!-- Pie de Carrito con Envío, Pago y Cierre Dual -->
+      <div id="cart-footer" class="hidden border-t border-hairline bg-linen/45 p-5 space-y-4">
+        <!-- Destino de Envío -->
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.18em] text-muted block mb-1.5">Destino de envío</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="ship-btn-argentina" onclick="setCartShipping('argentina')" class="py-2 px-3 rounded-lg text-xs font-medium bg-ink text-alabaster border border-ink">
+              Argentina
+            </button>
+            <button type="button" id="ship-btn-exterior" onclick="setCartShipping('exterior')" class="py-2 px-3 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline">
+              Exterior / Mundo
+            </button>
+          </div>
+          <p id="ship-hint" class="text-[11px] text-muted mt-1.5">
+            Envío nacional asegurado con embalaje rígido para cuadro armado.
+          </p>
+        </div>
+
+        <!-- Medio de Pago -->
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.18em] text-muted block mb-1.5">Medio de pago</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="pay-btn-transferencia" onclick="setCartPayment('transferencia')" class="py-2 px-2.5 rounded-lg text-xs font-medium bg-algarrobo text-alabaster border border-algarrobo">
+              Transferencia (15% OFF)
+            </button>
+            <button type="button" id="pay-btn-mercadopago" onclick="setCartPayment('mercadopago')" class="py-2 px-2.5 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline">
+              3 Cuotas sin interés
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen de Totales -->
+        <div class="pt-2 border-t border-hairline space-y-1 text-xs">
+          <div class="flex justify-between text-muted">
+            <span>Subtotal</span>
+            <span id="cart-subtotal">$0</span>
+          </div>
+          <div id="cart-discount-row" class="flex justify-between text-algarrobo font-medium">
+            <span>Descuento Transferencia (15%)</span>
+            <span id="cart-discount">-$0</span>
+          </div>
+          <div class="flex justify-between items-baseline pt-1 text-base font-semibold text-ink">
+            <span>Total estimado</span>
+            <span id="cart-total" class="font-serif text-2xl">$0</span>
+          </div>
+          <p id="cart-installment-note" class="hidden text-[11px] text-muted text-right"></p>
+        </div>
+
+        <!-- Botones de Cierre Dual -->
+        <div class="grid grid-cols-1 gap-2 pt-1">
+          <button
+            type="button"
+            onclick="checkoutWhatsApp()"
+            class="w-full py-3 px-4 rounded-full bg-ink text-alabaster text-xs font-medium hover:bg-algarrobo transition-colors"
+          >
+            Coordinar pedido por WhatsApp
+          </button>
+          <button
+            type="button"
+            onclick="openOnlinePaymentModal()"
+            class="w-full py-2.5 px-4 rounded-full border border-ink/25 text-ink text-xs font-medium hover:bg-linen transition-colors"
+          >
+            Ver datos de pago / Generar orden
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: ORDEN DE PAGO ONLINE / TRANSFERENCIA                         -->
+  <!-- ===================================================================== -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden bg-ink/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-alabaster text-ink w-full max-w-md rounded-2xl border border-hairline p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-algarrobo font-medium">Orden Generada</span>
+          <h3 id="pay-order-code" class="font-serif text-2xl text-ink mt-0.5">FJP-2026</h3>
+        </div>
+        <button type="button" onclick="closePaymentModal()" class="p-1.5 rounded-full hover:bg-black/5 text-ink" aria-label="Cerrar modal de pago">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-linen/70 border border-hairline space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-muted">Modalidad:</span>
+          <span id="pay-method-label" class="font-medium text-ink">Transferencia Bancaria</span>
+        </div>
+        <div class="flex justify-between items-baseline">
+          <span class="text-muted">Monto final:</span>
+          <span id="pay-final-amount" class="font-serif text-2xl font-semibold text-algarrobo">$0</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <p class="text-muted leading-relaxed">
+          Para abonar por transferencia o solicitar el link de 3 cuotas sin interés, copiá el alias oficial y enviá el comprobante indicando tu código <strong id="pay-code-inline" class="text-ink">FJP-2026</strong>:
+        </p>
+        <div class="flex items-center justify-between p-3 rounded-xl border border-hairline bg-white">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-muted block">Alias Bancario / Mercado Pago</span>
+            <span class="font-mono text-sm font-semibold text-ink">FORMATOJP.ARTE</span>
+          </div>
+          <button
+            type="button"
+            onclick="copyText('FORMATOJP.ARTE', 'Alias FORMATOJP.ARTE copiado')"
+            class="px-3 py-1.5 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-xs font-medium transition-colors"
+          >
+            Copiar
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="confirmAndSendReceiptWhatsApp()"
+        class="w-full py-3 px-4 rounded-full bg-ink text-alabaster text-xs font-medium hover:bg-algarrobo transition-colors"
+      >
+        Enviar orden y comprobante por WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <!-- Notificación Toast Flotante -->
+  <div
+    id="toast-msg"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-ink text-alabaster text-xs font-medium shadow-xl border border-white/10"
+  ></div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE APLICACIÓN, CATÁLOGO Y SIMULADOR                            -->
+  <!-- ===================================================================== -->
+  <script>
+    // Estado global de la aplicación (pestañas, carruseles, filtros, sala, simulador y carrito)
+    const state = {
+      activeTab: 'inicio',
+      cardSlides: {},
+      filters: {
+        'autoctono': 'Todas',
+        'ciudad-secreta': 'Todas'
+      },
+      immersive: {
+        isOpen: false,
+        index: 0,
+        slideIndex: 0,
+        showLog: false,
+        audioOn: false
+      },
+      configurator: {
+        artworkId: 'aut-01',
+        size: '40x60',
+        finish: 'algarrobo-paspartu',
+        room: 'living-claro'
+      },
+      cart: [],
+      cartShipping: 'argentina',
+      cartPayment: 'transferencia',
+      lastOrderCode: null
+    };
+
+    // Precios y dimensiones reales por formato
+    const SIZE_PRICES = {
+      '20x30': { label: '20 × 30 cm', wCm: 20, hCm: 30, price: 55900 },
+      '30x40': { label: '30 × 40 cm', wCm: 30, hCm: 40, price: 82000 },
+      '40x60': { label: '40 × 60 cm', wCm: 40, hCm: 60, price: 115000 },
+      '50x70': { label: '50 × 70 cm', wCm: 50, hCm: 70, price: 139000 },
+      '60x80': { label: '60 × 80 cm', wCm: 60, hCm: 80, price: 169000 }
+    };
+
+    // Opciones de terminación en taller y envío internacional
+    const FINISH_OPTIONS = [
+      {
+        id: 'algarrobo-paspartu',
+        name: 'Algarrobo Natural + Paspartú Blanco',
+        desc: 'Listón macizo pulido a mano con aire museográfico libre de ácido.',
+        type: 'base',
+        value: 0
+      },
+      {
+        id: 'algarrobo-sangre',
+        name: 'Algarrobo Natural Sin Paspartú (A sangre)',
+        desc: 'La fotografía ocupa todo el marco para un impacto contemporáneo (-5%).',
+        type: 'multiplier',
+        value: 0.95
+      },
+      {
+        id: 'algarrobo-ahumado',
+        name: 'Algarrobo Ahumado Oscuro + Paspartú',
+        desc: 'Tratamiento profundo que realza contrastes y luces (+$6.000).',
+        type: 'addon',
+        value: 6000
+      },
+      {
+        id: 'lamina-tubo',
+        name: 'Lámina Fine Art en Tubo Rígido (Sin marco)',
+        desc: 'Ideal para envíos internacionales sin riesgo de rotura (-35%).',
+        type: 'multiplier',
+        value: 0.65
+      }
+    ];
+
+    // Utilidades de moneda, cálculo de precio, navegación y notificaciones
+    function formatARS(amount) {
+      return '$' + Math.round(amount).toLocaleString('es-AR');
+    }
+
+    function calculateItemPrice(sizeKey, finishId) {
+      const basePrice = SIZE_PRICES[sizeKey] ? SIZE_PRICES[sizeKey].price : 115000;
+      const finish = FINISH_OPTIONS.find(f => f.id === finishId);
+      if (!finish || finish.type === 'base') return basePrice;
+      if (finish.type === 'multiplier') return Math.round(basePrice * finish.value);
+      if (finish.type === 'addon') return basePrice + finish.value;
+      return basePrice;
+    }
+
+    function switchTab(tabKey) {
+      state.activeTab = tabKey;
+
+      document.querySelectorAll('.view-section').forEach(section => {
+        section.classList.add('hidden');
+      });
+      const targetView = document.getElementById(`view-${tabKey}`);
+      if (targetView) {
+        targetView.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-link').forEach(link => {
+        const isCurrent = link.dataset.nav === tabKey;
+        if (isCurrent) {
+          link.classList.remove('border-transparent', 'text-white/80');
+          link.classList.add('border-amber-200', 'text-white', 'font-medium');
+        } else {
+          link.classList.remove('border-amber-200', 'text-white', 'font-medium');
+          link.classList.add('border-transparent', 'text-white/80');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast-msg');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Banco curado de obras de Autóctono (carrusel de 2 imágenes)
+    const AUTOCTONO_DATA = [
+      {
+        title: 'Rey de los cielos',
+        location: 'Santiago del Estero',
+        atmosphere: 'Contraste y Sombra',
+        featured: true,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 10 ejemplares numerados y firmados con certificado',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Presencia imponente sobre el cielo del norte, capturada en su entorno natural.',
+        logNote: 'Enmarcada con listón de algarrobo y paspartú libre de ácido.',
+        images: [
+          'https://i.postimg.cc/2jK2TTB3/1-3.jpg',
+          'https://i.postimg.cc/RCDXGGnn/1-1.jpg'
+        ]
+      },
+      {
+        title: 'Quebracho del canal',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'La nobleza y resistencia del quebracho junto al curso de agua.',
+        logNote: 'Tonos orgánicos calibrados para destacar en ambientes cálidos.',
+        images: [
+          'https://i.postimg.cc/8k0twwrf/2-3.jpg',
+          'https://i.postimg.cc/v8N3XX61/2-1.jpg'
+        ]
+      },
+      {
+        title: 'Sauce Solo',
+        location: 'Sauce Solo, Santiago del Estero',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Quietud y memoria en el paisaje de Sauce Solo.',
+        logNote: 'Ideal para espacios serenos y paredes con luz natural.',
+        images: [
+          'https://i.postimg.cc/05BcZZJc/3-3.jpg',
+          'https://i.postimg.cc/h45pMM71/3-1.jpg'
+        ]
+      },
+      {
+        title: 'Curiosas del monte',
+        location: 'Monte santiagueño',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Miradas atentas y espontáneas descubiertas en el corazón del monte.',
+        logNote: 'Fotografía documental sin manipulación.',
+        images: [
+          'https://i.postimg.cc/PfR2KK83/4-3.jpg',
+          'https://i.postimg.cc/66mYzzG1/4-1.jpg'
+        ]
+      },
+      {
+        title: 'Charata de casa',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'La familiaridad de un ave emblemática del monte santiagueño.',
+        logNote: 'Impresión de alta fidelidad con marco de algarrobo.',
+        images: [
+          'https://i.postimg.cc/7YJXR7gR/5-3.jpg',
+          'https://i.postimg.cc/qM6QFn8W/5-1.jpg'
+        ]
+      },
+      {
+        title: 'Techo natural',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Ramas, hojas y luz filtrada que cobijan como un techo vivo.',
+        logNote: 'Composición natural de gran equilibrio visual.',
+        images: [
+          'https://i.postimg.cc/13pBmQ7f/6-3.jpg',
+          'https://i.postimg.cc/PrvK7ZWd/6-1.jpg'
+        ]
+      },
+      {
+        title: 'Cocina del monte',
+        location: 'Interior de Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El fuego, el encuentro y la cotidianidad de las cocinas del interior.',
+        logNote: 'Tonos cálidos que armonizan con madera y espacios de reunión.',
+        images: [
+          'https://i.postimg.cc/dV86sYNG/7-3.jpg',
+          'https://i.postimg.cc/52wg4VKm/7-1.jpg'
+        ]
+      },
+      {
+        title: 'Galería',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Transición entre el interior y el aire libre donde transcurre la vida cotidiana.',
+        logNote: 'Líneas y luz suave pensadas para galerías, livings o estudios.',
+        images: [
+          'https://i.postimg.cc/0NPfrBht/8-3.jpg',
+          'https://i.postimg.cc/3xg18TfV/8-1.jpg'
+        ]
+      },
+      {
+        title: 'Locomotora 9090',
+        location: 'Garza, Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: true,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 10 ejemplares numerados y firmados con certificado',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Stock listo para entrega inmediata (24/48 hs)',
+        story: 'La Bestia reposando para volver a repetir su eterno viaje de día a día.',
+        logNote: 'Toma realizada en invierno en la ciudad de Garza.',
+        images: [
+          'https://i.postimg.cc/Xv48XzTM/9-3.jpg',
+          'https://i.postimg.cc/VNmR5V38/9-1.jpg'
+        ]
+      },
+      {
+        title: 'Casero',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Oficio silencioso y arraigo en el cuidado cotidiano del lugar.',
+        logNote: 'Retrato documental con estética sobria y atemporal.',
+        images: [
+          'https://i.postimg.cc/LsDVPVps/10-3.jpg',
+          'https://i.postimg.cc/JhMqt29R/10-1.jpg'
+        ]
+      },
+      {
+        title: 'Brea',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Textura, color y carácter del monte en una escena auténtica.',
+        logNote: 'Acabado con vidrio protector y respaldo de fibrofácil.',
+        images: [
+          'https://i.postimg.cc/wB2kNkpp/11-3.jpg',
+          'https://i.postimg.cc/Dz6cGcTn/11-1.jpg'
+        ]
+      },
+      {
+        title: 'El guardián del recreo',
+        location: 'Santiago del Estero',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 12 ejemplares numerados y firmados',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Presencia firme que vigila el paisaje con carácter y serenidad.',
+        logNote: 'Destaca especialmente en formatos medianos y grandes.',
+        images: [
+          'https://i.postimg.cc/7L9NzNkz/12-3.jpg',
+          'https://i.postimg.cc/8C4bvbSJ/12-1.jpg'
+        ]
+      },
+      {
+        title: 'Puente ancestral',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Cruce de caminos y memoria histórica tendida sobre el territorio.',
+        logNote: 'Composición equilibrada con paspartú blanco.',
+        images: [
+          'https://i.postimg.cc/7L9NzNkN/13-3.jpg',
+          'https://i.postimg.cc/SKdG9Gh6/13-1.jpg'
+        ]
+      },
+      {
+        title: 'Quebrachos gigantes',
+        location: 'Santiago del Estero',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 10 ejemplares numerados y firmados',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Portes monumentales que cuentan siglos de historia en el monte.',
+        logNote: 'Ideal para lucirse en gran formato en paredes amplias.',
+        images: [
+          'https://i.postimg.cc/V6NWWbfn/14-3.jpg',
+          'https://i.postimg.cc/bvgRnRhg/14-1.jpg'
+        ]
+      },
+      {
+        title: 'Otra vida',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Lo que vuelve a brotar o se transforma cuando parece haber quedado atrás.',
+        logNote: 'Lectura poética y documental del entorno.',
+        images: [
+          'https://i.postimg.cc/tTmtSCJ8/15-3.jpg',
+          'https://i.postimg.cc/wvbcfTMZ/15-1.jpg'
+        ]
+      },
+      {
+        title: 'Viejo corral',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Madera curtida y cercos que guardan la historia del trabajo rural.',
+        logNote: 'El marco de algarrobo potencia la textura natural de la escena.',
+        images: [
+          'https://i.postimg.cc/rmYCnFzm/16-3.jpg',
+          'https://i.postimg.cc/gJBqSkrG/16-1.jpg'
+        ]
+      },
+      {
+        title: 'Sombra de vinal',
+        location: 'Santiago del Estero',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Un respiro fresco y natural bajo la copa del vinal en pleno día.',
+        logNote: 'Pieza de cierre de esta selección de Autóctono.',
+        images: [
+          'https://i.postimg.cc/RFbQsVqh/17-3.jpg',
+          'https://i.postimg.cc/tTmtSC7Y/17-1.jpg'
+        ]
+      }
+    ];
+
+    // Banco curado de Ciudad Secreta
+    const CIUDAD_SECRETA_DATA = [
+      {
+        title: 'Torres al Anochecer',
+        location: 'Plaza Libertad · Santiago del Estero',
+        subcollection: 'Plaza Libertad',
+        atmosphere: 'Contraste y Sombra',
+        featured: true,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 10 ejemplares numerados y firmados con certificado',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Stock listo para entrega inmediata (24/48 hs)',
+        story: 'La Catedral Basílica se recorta contra el azul profundo cuando la plaza empieza a vaciarse.',
+        logNote: 'Serie Plaza Libertad. Capturada en la hora azul con óptica fija de 50mm.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Luz de Esquina',
+        location: 'Barrio Centro · Santiago del Estero',
+        subcollection: null,
+        atmosphere: 'Calidez y Tierra',
+        featured: true,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El sol bajo de la tarde dibuja geometrías doradas sobre las fachadas antiguas.',
+        logNote: 'El marco de algarrobo natural dialoga con la calidez de los muros históricos.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Pasos en la Recova',
+        location: 'Plaza Libertad · Santiago del Estero',
+        subcollection: 'Plaza Libertad',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 15 ejemplares numerados y firmados',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Arcos, columnas y el andar pausado de quienes atraviesan el corazón histórico.',
+        logNote: 'Serie Plaza Libertad. Estudio de luz y sombra arquitectónica.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Sombras de Lapacho',
+        location: 'Plaza Libertad · Santiago del Estero',
+        subcollection: 'Plaza Libertad',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El follaje urbano filtra el mediodía y convierte la vereda en un lienzo vivo.',
+        logNote: 'Serie Plaza Libertad.',
+        images: [
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Ventana al Sur',
+        location: 'Barrio Sarmiento',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Persianas entreabiertas que guardan historias familiares detrás de cada zaguán.',
+        logNote: 'Texturas urbanas con alma de barrio.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1444723121867-7a241cacace9?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Avenida en Silencio',
+        location: 'Av. Belgrano',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Domingo por la mañana, cuando la arteria principal respira calma.',
+        logNote: 'Perspectiva lineal de gran serenidad.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1465447142348-e9952c393450?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Reflejo tras la Lluvia',
+        location: 'Centro Histórico',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El asfalto húmedo duplica las luces cálidas de los faroles.',
+        logNote: 'Capturada instantes después de una tormenta de verano.',
+        images: [
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Banco de la Plaza',
+        location: 'Plaza Libertad · Santiago del Estero',
+        subcollection: 'Plaza Libertad',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Testigo silencioso de encuentros, charlas y lecturas bajo los árboles.',
+        logNote: 'Serie Plaza Libertad.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1496568816309-51d7c20e3b21?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Geometría de Ladrillo',
+        location: 'Barrio Alberdi',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Muros de ladrillo visto donde la luz rasante revela cada relieve.',
+        logNote: 'Tonos terracota naturales.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Cruce Peatonal',
+        location: 'Peatonal Tucumán',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El movimiento fugaz de la ciudad congelado en un instante de claridad.',
+        logNote: 'Fotografía callejera documental.',
+        images: [
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1449157291145-7efd050a4d0e?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Cúpula y Nubes',
+        location: 'Plaza Libertad · Santiago del Estero',
+        subcollection: 'Plaza Libertad',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 10 ejemplares numerados y firmados',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Mirar hacia arriba para descubrir la arquitectura que corona el centro.',
+        logNote: 'Serie Plaza Libertad.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Farol Antiguo',
+        location: 'Casco Histórico',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Hierro forjado y luz cálida encendiéndose al caer la tarde.',
+        logNote: 'Ideal para espacios acogedores y estudios.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1470723710355-95304d8aece4?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Estación de Trenes',
+        location: 'Vieja Estación',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Memoria ferroviaria en hierro, madera y andenes silenciosos.',
+        logNote: 'Patrimonio arquitectónico santiagueño.',
+        images: [
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Diagonal de Sol',
+        location: 'Barrio Congreso',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Un corte limpio de luz entre medianeras altas.',
+        logNote: 'Composición minimalista de alto contraste.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Puente Carretero',
+        location: 'Santiago - La Banda',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 15 ejemplares numerados y firmados',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'La estructura de hierro que une dos ciudades hermanas sobre el río.',
+        logNote: 'Ícono urbano en perspectiva atmosférica.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Portón de Madera',
+        location: 'Barrio San Martín',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Tablones curtidos por décadas de sol y lluvia.',
+        logNote: 'Armonía natural con nuestro marco de algarrobo.',
+        images: [
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Horizonte Urbano',
+        location: 'Parque Aguirre',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Donde el pulmón verde de la ciudad se encuentra con la línea de edificios.',
+        logNote: 'Respiro visual para espacios de trabajo.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Nocturna en la Esquina',
+        location: 'Barrio Belgrano',
+        atmosphere: 'Contraste y Sombra',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El bar de siempre iluminando la vereda en la noche templada.',
+        logNote: 'Atmósfera íntima y cinematográfica.',
+        images: [
+          'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Fuente de la Plaza',
+        location: 'Plaza Libertad · Santiago del Estero',
+        subcollection: 'Plaza Libertad',
+        atmosphere: 'Calma y Horizonte',
+        featured: false,
+        isLimitedEdition: false,
+        availableSizes: ['20x30', '30x40', '40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'El sonido del agua en el centro exacto de la vida ciudadana.',
+        logNote: 'Serie Plaza Libertad.',
+        images: [
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1496568816309-51d7c20e3b21?auto=format&fit=crop&w=1000&q=85'
+        ]
+      },
+      {
+        title: 'Último Rayo en la Ciudad',
+        location: 'Centro · Santiago del Estero',
+        atmosphere: 'Calidez y Tierra',
+        featured: false,
+        isLimitedEdition: true,
+        editionText: 'Edición Limitada · 10 ejemplares numerados y firmados',
+        availableSizes: ['40x60', '50x70', '60x80'],
+        productionTime: 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles',
+        story: 'Cuando la ciudad secreta se enciende por dentro y el cielo se vuelve ámbar.',
+        logNote: 'Pieza de cierre de la serie Ciudad Secreta.',
+        images: [
+          'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85',
+          'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=1000&q=85'
+        ]
+      }
+    ];
+
+    // Consolidación del catálogo completo con carrusel de 2 vistas cada obra
+    function normalizeTwoImages(item) {
+      if (Array.isArray(item.images) && item.images.length > 0) {
+        const list = item.images.slice(0, 2);
+        while (list.length < 2) list.push(list[list.length - 1]);
+        return list;
+      }
+      const fallback = item.image || '';
+      return [fallback, fallback];
+    }
+
+    const CATALOG = [
+      ...AUTOCTONO_DATA.map((item, idx) => {
+        const slides = normalizeTwoImages(item);
+        return {
+          id: `aut-${String(idx + 1).padStart(2, '0')}`,
+          seriesIndex: idx,
+          series: 'autoctono',
+          seriesLabel: 'Autóctono',
+          ...item,
+          images: slides,
+          image: slides[0],
+          pureImage: slides[1] || slides[0]
+        };
+      }),
+      ...CIUDAD_SECRETA_DATA.map((item, idx) => {
+        const slides = normalizeTwoImages(item);
+        return {
+          id: `ciu-${String(idx + 1).padStart(2, '0')}`,
+          seriesIndex: idx,
+          series: 'ciudad-secreta',
+          seriesLabel: 'Ciudad Secreta',
+          ...item,
+          images: slides,
+          image: slides[0],
+          pureImage: slides[1] || slides[0]
+        };
+      })
+    ];
+
+    // Datos de las 6 capas constructivas
+    const CRAFT_LAYERS = [
+      {
+        num: 1,
+        title: 'Marco de Algarrobo Macizo',
+        desc: 'Seleccionado por su resistencia, veta única y calidez natural. Cada listón es pulido y tratado a mano en nuestro taller.'
+      },
+      {
+        num: 2,
+        title: 'Paspartú Libre de Ácido',
+        desc: 'Enmarca la fotografía con aire museográfico, evita el contacto directo con el vidrio y protege la obra del paso del tiempo.'
+      },
+      {
+        num: 3,
+        title: 'Vidrio Protector de Alta Claridad',
+        desc: 'Resguarda la superficie impresa contra el polvo, la humedad ambiental y el roce cotidiano.'
+      },
+      {
+        num: 4,
+        title: 'Fotografía en Papel Premium Mate',
+        desc: 'Impresión fine art con tintas pigmentarias de archivo, colores fieles y textura sedosa sin reflejos molestos.'
+      },
+      {
+        num: 5,
+        title: 'Contratapa Fibrofácil 3 mm',
+        desc: 'Respaldo rígido de alta densidad que brinda estabilidad estructural y mantiene la obra perfectamente plana.'
+      },
+      {
+        num: 6,
+        title: 'Sellado Posterior & Listo para Colgar',
+        desc: 'Sellado perimetral con cinta de papel para evitar el ingreso de humedad y herraje metálico instalado.'
+      }
+    ];
+
+    // Preguntas Frecuentes
+    const FAQS = [
+      {
+        q: '¿Las fotografías son reales o llevan retoques con Inteligencia Artificial?',
+        a: 'Son 100% fotografías reales tomadas en terreno por José Pavoni en el monte y la ciudad de Santiago del Estero. No usamos inteligencia artificial ni elementos generados: solo encuadre en cámara y revelado fiel de luz y color.'
+      },
+      {
+        q: '¿Los cuadros vienen listos para colgar?',
+        a: 'Sí. Todas las obras enmarcadas incluyen vidrio, paspartú libre de ácido (según variante elegida), contratapa sellada y herraje trasero listo para instalar en pared.'
+      },
+      {
+        q: '¿Cómo funcionan los envíos a todo el mundo?',
+        a: 'Dentro de Argentina enviamos el cuadro completamente armado con embalaje rígido de alta protección. Para envíos internacionales, ofrecemos la Lámina Fine Art certificada en tubo rígido (-35%), evitando riesgos de rotura de vidrio y costos elevados de flete aéreo.'
+      },
+      {
+        q: '¿Cuál es el tiempo de entrega del taller?',
+        a: 'Las piezas marcadas con stock inmediato se despachan en 24/48 hs. Las obras producidas bajo demanda tienen un plazo artesanal de 5 a 7 días hábiles.'
+      },
+      {
+        q: '¿Qué incluyen las Ediciones Limitadas?',
+        a: 'Son tiradas acotadas (10 a 15 ejemplares) disponibles en formatos de colección (40×60, 50×70 y 60×80 cm), numeradas a mano y acompañadas por un certificado de autenticidad firmado por José Pavoni.'
+      }
+    ];
+
+    // =========================================================================
+    // RENDERIZADO DE TARJETAS CON CARRUSEL DE 2 IMÁGENES
+    // =========================================================================
+    function createArtworkCardHTML(art) {
+      const minSize = art.availableSizes[0];
+      const minPrice = SIZE_PRICES[minSize].price;
+      const globalIdx = CATALOG.findIndex(item => item.id === art.id);
+      const currentSlide = state.cardSlides[art.id] || 0;
+      const slides = art.images;
+      const totalSlides = slides.length;
+      const isTopTenMockup = (art.seriesIndex ?? 99) < 10;
+
+      return `
+        <article class="group flex flex-col justify-between bg-alabaster rounded-xl border border-hairline/90 overflow-hidden hover:border-algarrobo/45 transition-all duration-300">
+          <div>
+            <!-- Carrusel de 2 imágenes: Ambiente + Obra pura -->
+            <div
+              class="relative aspect-[4/5] bg-[#F3F1EC] overflow-hidden select-none"
+              style="touch-action: pan-y;"
+              data-carousel-id="${art.id}"
+              ontouchstart="handleCardTouchStart(event, '${art.id}')"
+              onmousedown="handleCardMouseDown(event, '${art.id}')"
+            >
+              <!-- Pista deslizante de 2 diapositivas -->
+              <div
+                data-carousel-track="${art.id}"
+                class="flex w-full h-full transition-transform duration-300 ease-out will-change-transform"
+                style="transform: translateX(-${currentSlide * 100}%);"
+              >
+                ${slides.map((imgUrl, sIdx) => {
+                  const isMockupFocal = sIdx === 0 && isTopTenMockup;
+                  return `
+                    <img
+                      src="${imgUrl}"
+                      alt="${art.title} — ${sIdx === 0 ? 'Vista en ambiente' : 'Fotografía pura'}"
+                      loading="lazy"
+                      draggable="false"
+                      onclick="handleCardImageClick(event, ${globalIdx}, ${sIdx}, '${art.id}')"
+                      class="w-full min-w-full h-full shrink-0 object-cover cursor-pointer select-none transition-transform duration-500 ease-out ${
+                        isMockupFocal ? 'scale-[1.06] group-hover:scale-[1.09]' : 'group-hover:scale-[1.02]'
+                      }"
+                      onerror="this.src='https://placehold.co/600x750/EFECE6/181816?text=${encodeURIComponent(art.title + ' (' + (sIdx + 1) + '/' + totalSlides + ')')}'"
+                    />
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Flechas discretas visibles al pasar el cursor en escritorio -->
+              <button
+                type="button"
+                onclick="stepCardCarousel('${art.id}', -1, event)"
+                aria-label="Vista anterior"
+                class="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white items-center justify-center backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onclick="stepCardCarousel('${art.id}', 1, event)"
+                aria-label="Siguiente vista"
+                class="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white items-center justify-center backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Barra de vista fuera de la fotografía: Ambiente / Foto pura + Edición Limitada -->
+            <div class="px-2.5 sm:px-4 pt-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                ${slides.map((_, dotIdx) => `
+                  <button
+                    type="button"
+                    onclick="setCardCarouselSlide('${art.id}', ${dotIdx}, event)"
+                    aria-label="Ver ${dotIdx === 0 ? 'en ambiente' : 'foto pura'}"
+                    data-dot-for="${art.id}"
+                    data-dot-idx="${dotIdx}"
+                    class="h-1 rounded-full transition-all ${
+                      dotIdx === currentSlide ? 'w-5 bg-algarrobo' : 'w-2 bg-ink/20 hover:bg-ink/45'
+                    }"
+                  ></button>
+                `).join('')}
+                <button
+                  type="button"
+                  onclick="stepCardCarousel('${art.id}', 1, event)"
+                  data-view-toggle-label="${art.id}"
+                  class="ml-1 text-[9px] sm:text-[10px] text-muted hover:text-algarrobo transition-colors"
+                >
+                  ${currentSlide === 0 ? 'Ver foto pura' : 'Ver en pared'}
+                </button>
+              </div>
+              ${art.isLimitedEdition ? `
+                <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-algarrobo font-medium truncate">
+                  Edición Limitada
+                </span>
+              ` : ''}
+            </div>
+
+            <!-- Información esencial con anclaje territorial -->
+            <div class="p-2.5 sm:p-4 pt-1.5 pb-1.5 sm:pb-2">
+              <p class="text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-muted truncate">
+                ${art.location}
+              </p>
+              <h3 class="font-serif text-base sm:text-xl text-ink mt-0.5 leading-snug line-clamp-1">
+                ${art.title}
+              </h3>
+              <p class="text-[11px] sm:text-xs text-muted mt-0.5 sm:mt-1">
+                Desde <span class="text-ink font-medium">${formatARS(minPrice)}</span> <span class="hidden sm:inline text-[11px]">(${SIZE_PRICES[minSize].label})</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Dos acciones limpias adaptadas a 2 columnas en móvil -->
+          <div class="p-2.5 sm:p-4 pt-2 sm:pt-3 flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onclick="openConfigurator('${art.id}')"
+              class="flex-1 py-1.5 sm:py-2 px-2 sm:px-3 rounded-full bg-ink text-alabaster text-[11px] sm:text-xs font-medium hover:bg-algarrobo transition-colors text-center"
+            >
+              Configurar
+            </button>
+            <button
+              type="button"
+              onclick="openImmersiveRoom(${globalIdx}, state.cardSlides['${art.id}'] || 0)"
+              class="py-1.5 sm:py-2 px-2 sm:px-3 rounded-full border border-hairline hover:border-ink text-[11px] sm:text-xs text-ink transition-colors shrink-0"
+              title="Ver en Sala de Exposición Oscura"
+            >
+              <span class="sm:hidden">Sala</span>
+              <span class="hidden sm:inline">Ver en Sala</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    // Controladores del carrusel de 2 imágenes por tarjeta
+    function setCardCarouselSlide(artId, slideIdx, event) {
+      if (event) event.stopPropagation();
+      const art = CATALOG.find(item => item.id === artId);
+      const totalSlides = art ? art.images.length : 2;
+      const normalized = ((slideIdx % totalSlides) + totalSlides) % totalSlides;
+      state.cardSlides[artId] = normalized;
+      document.querySelectorAll(`[data-carousel-track="${artId}"]`).forEach(track => {
+        track.style.transition = '';
+        track.style.transform = `translateX(-${normalized * 100}%)`;
+      });
+
+      document.querySelectorAll(`[data-view-toggle-label="${artId}"]`).forEach(lbl => {
+        lbl.textContent = normalized === 0 ? 'Ver foto pura' : 'Ver en pared';
+      });
+
+      document.querySelectorAll(`[data-dot-for="${artId}"]`).forEach(dot => {
+        const idx = Number(dot.dataset.dotIdx);
+        dot.className = idx === normalized
+          ? 'h-1 rounded-full transition-all w-5 bg-algarrobo'
+          : 'h-1 rounded-full transition-all w-2 bg-ink/20 hover:bg-ink/45';
+      });
+    }
+
+    function stepCardCarousel(artId, delta, event) {
+      if (event) event.stopPropagation();
+      const current = state.cardSlides[artId] || 0;
+      setCardCarouselSlide(artId, current + delta);
+    }
+
+    // Soporte fluido de deslizamiento táctil (swipe) y arrastre con cursor
+    const cardGesture = {
+      active: false,
+      artId: null,
+      container: null,
+      track: null,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      isHorizontal: null,
+      hasMoved: false
+    };
+    const suppressCardClickUntil = {};
+
+    function handleCardImageClick(event, globalIdx, slideIdx, artId) {
+      if (suppressCardClickUntil[artId] && Date.now() < suppressCardClickUntil[artId]) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      openImmersiveRoom(globalIdx, slideIdx);
+    }
+
+    function startCardGesture(clientX, clientY, container, artId) {
+      if (!container) return;
+      const track = container.querySelector(`[data-carousel-track="${artId}"]`);
+      if (!track) return;
+
+      cardGesture.active = true;
+      cardGesture.artId = artId;
+      cardGesture.container = container;
+      cardGesture.track = track;
+      cardGesture.startX = clientX;
+      cardGesture.startY = clientY;
+      cardGesture.lastX = clientX;
+      cardGesture.isHorizontal = null;
+      cardGesture.hasMoved = false;
+    }
+
+    function moveCardGesture(clientX, clientY, rawEvent) {
+      if (!cardGesture.active || !cardGesture.track || !cardGesture.container) return;
+      const dx = clientX - cardGesture.startX;
+      const dy = clientY - cardGesture.startY;
+      cardGesture.lastX = clientX;
+
+      if (cardGesture.isHorizontal === null) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        cardGesture.isHorizontal = Math.abs(dx) > Math.abs(dy);
+      }
+
+      if (!cardGesture.isHorizontal) {
+        cardGesture.active = false;
+        return;
+      }
+
+      if (rawEvent && rawEvent.cancelable) {
+        rawEvent.preventDefault();
+      }
+
+      cardGesture.hasMoved = true;
+      const currentSlide = state.cardSlides[cardGesture.artId] || 0;
+      const width = cardGesture.container.offsetWidth || 1;
+      const basePercent = -currentSlide * 100;
+      const dragPercent = (dx / width) * 100;
+
+      cardGesture.track.style.transition = 'none';
+      cardGesture.track.style.transform = `translateX(${basePercent + dragPercent}%)`;
+    }
+
+    function endCardGesture() {
+      if (!cardGesture.active) return;
+      const { artId, container, track, startX, lastX, isHorizontal, hasMoved } = cardGesture;
+      cardGesture.active = false;
+
+      if (track) {
+        track.style.transition = '';
+      }
+
+      if (hasMoved) {
+        suppressCardClickUntil[artId] = Date.now() + 320;
+      }
+
+      const currentSlide = state.cardSlides[artId] || 0;
+      if (isHorizontal && hasMoved && container) {
+        const diffX = startX - lastX;
+        const threshold = Math.min(34, (container.offsetWidth || 200) * 0.15);
+        if (Math.abs(diffX) >= threshold) {
+          stepCardCarousel(artId, diffX > 0 ? 1 : -1);
+          return;
+        }
+      }
+
+      setCardCarouselSlide(artId, currentSlide);
+    }
+
+    function handleCardTouchStart(event, artId) {
+      if (event.target.closest('button')) return;
+      if (event.touches && event.touches.length === 1) {
+        startCardGesture(event.touches[0].clientX, event.touches[0].clientY, event.currentTarget, artId);
+      }
+    }
+
+    function handleCardMouseDown(event, artId) {
+      if (event.button !== 0 || event.target.closest('button')) return;
+      startCardGesture(event.clientX, event.clientY, event.currentTarget, artId);
+    }
+
+    document.addEventListener('touchmove', (e) => {
+      if (cardGesture.active && e.touches && e.touches.length === 1) {
+        moveCardGesture(e.touches[0].clientX, e.touches[0].clientY, e);
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchend', () => {
+      if (cardGesture.active) endCardGesture();
+    });
+
+    document.addEventListener('touchcancel', () => {
+      if (cardGesture.active) endCardGesture();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (cardGesture.active) {
+        moveCardGesture(e.clientX, e.clientY, e);
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (cardGesture.active) endCardGesture();
+    });
+
+    // Renderizar exactamente 4 obras en Inicio
+    function renderHomeFeatured() {
+      const container = document.getElementById('home-featured-grid');
+      if (!container) return;
+      const featuredWorks = CATALOG.filter(item => item.featured).slice(0, 4);
+      container.innerHTML = featuredWorks.map(createArtworkCardHTML).join('');
+    }
+
+    // Renderizar filtros y grilla de cada colección
+    function renderCollectionView(seriesKey) {
+      const filtersContainer = document.getElementById(`filters-${seriesKey}`);
+      const gridContainer = document.getElementById(`grid-${seriesKey}`);
+      if (!filtersContainer || !gridContainer) return;
+      const activeFilter = state.filters[seriesKey];
+
+      const totalSeriesCount = CATALOG.filter(item => item.series === seriesKey).length;
+      const filterOptions = seriesKey === 'ciudad-secreta'
+        ? ['Todas', 'Plaza Libertad', 'Calidez y Tierra', 'Contraste y Sombra', 'Calma y Horizonte', 'Edición Limitada']
+        : ['Todas', 'Calidez y Tierra', 'Contraste y Sombra', 'Calma y Horizonte', 'Edición Limitada'];
+
+      filtersContainer.innerHTML = filterOptions.map(opt => {
+        const isActive = activeFilter === opt;
+        const label = opt === 'Todas' ? `Todas (${totalSeriesCount})` : opt;
+        return `
+          <button
+            type="button"
+            onclick="setCollectionFilter('${seriesKey}', '${opt}')"
+            class="px-4 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors ${
+              isActive
+                ? 'bg-ink text-alabaster font-medium'
+                : 'bg-linen/80 text-muted hover:text-ink border border-hairline'
+            }"
+          >
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      let works = CATALOG.filter(item => item.series === seriesKey);
+      if (activeFilter === 'Plaza Libertad') {
+        works = works.filter(w => w.subcollection === 'Plaza Libertad');
+      } else if (activeFilter === 'Edición Limitada') {
+        works = works.filter(w => w.isLimitedEdition);
+      } else if (activeFilter !== 'Todas') {
+        works = works.filter(w => w.atmosphere === activeFilter);
+      }
+
+      gridContainer.innerHTML = works.map(createArtworkCardHTML).join('');
+    }
+
+    function setCollectionFilter(seriesKey, filterValue) {
+      state.filters[seriesKey] = filterValue;
+      renderCollectionView(seriesKey);
+    }
+
+    // =========================================================================
+    // SECCIÓN INTERACTIVA DE 6 CAPAS & FAQs
+    // =========================================================================
+    function renderCraftLayers(selectedNum = 1) {
+      const list = document.getElementById('craft-layers-list');
+      if (!list) return;
+      list.innerHTML = CRAFT_LAYERS.map(layer => {
+        const active = layer.num === selectedNum;
+        return `
+          <div
+            onclick="selectLayer(${layer.num})"
+            class="cursor-pointer p-4 rounded-xl border transition-all ${
+              active
+                ? 'bg-alabaster border-algarrobo shadow-xs'
+                : 'bg-alabaster/50 border-hairline hover:border-ink/30'
+            }"
+          >
+            <div class="flex items-center gap-2.5 mb-1">
+              <span class="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center ${
+                active ? 'bg-algarrobo text-alabaster' : 'bg-linen text-ink'
+              }">
+                ${layer.num}
+              </span>
+              <h3 class="text-xs sm:text-sm font-semibold text-ink">${layer.title}</h3>
+            </div>
+            <p class="text-xs text-muted leading-relaxed pl-7">${layer.desc}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Resaltar capa en SVG
+      for (let i = 1; i <= 6; i++) {
+        const el = document.getElementById(`svg-layer-${i}`);
+        if (el) {
+          el.style.opacity = i === selectedNum ? '1' : '0.42';
+        }
+      }
+    }
+
+    function selectLayer(num) {
+      renderCraftLayers(num);
+    }
+
+    function renderFAQs() {
+      const container = document.getElementById('faq-container');
+      if (!container) return;
+      container.innerHTML = FAQS.map((item, idx) => `
+        <details class="group py-4" ${idx === 0 ? 'open' : ''}>
+          <summary class="flex items-center justify-between cursor-pointer list-none text-sm sm:text-base font-medium text-ink">
+            <span>${item.q}</span>
+            <span class="text-algarrobo transition-transform group-open:rotate-45 text-xl leading-none">+</span>
+          </summary>
+          <p class="text-xs sm:text-sm text-muted font-light leading-relaxed mt-2.5 pr-6">
+            ${item.a}
+          </p>
+        </details>
+      `).join('');
+    }
+
+    // =========================================================================
+    // SALA DE EXPOSICIÓN INMERSIVA + AUDIO AMBIENTE GENERATIVO (WEB AUDIO API)
+    // =========================================================================
+    let audioCtx = null;
+    let ambientGain = null;
+    let ambientFilter = null;
+
+    function initOrUpdateAmbientSound(series) {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+
+          const bufferSize = 2 * audioCtx.sampleRate;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + (0.02 * white)) / 1.02;
+            lastOut = output[i];
+            output[i] *= 2.5;
+          }
+
+          const whiteNoise = audioCtx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+          whiteNoise.loop = true;
+
+          ambientFilter = audioCtx.createBiquadFilter();
+          ambientFilter.type = 'lowpass';
+          ambientFilter.frequency.value = series === 'autoctono' ? 320 : 190;
+
+          ambientGain = audioCtx.createGain();
+          ambientGain.gain.value = 0.06;
+
+          whiteNoise.connect(ambientFilter);
+          ambientFilter.connect(ambientGain);
+          ambientGain.connect(audioCtx.destination);
+          whiteNoise.start(0);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (ambientFilter) {
+          ambientFilter.frequency.setTargetAtTime(
+            series === 'autoctono' ? 340 : 175,
+            audioCtx.currentTime,
+            0.5
+          );
+        }
+        if (ambientGain) {
+          ambientGain.gain.setTargetAtTime(0.065, audioCtx.currentTime, 0.3);
+        }
+      } catch (e) {
+        console.warn('Audio ambiente no disponible en este navegador:', e);
+      }
+    }
+
+    function stopAmbientSound() {
+      if (ambientGain && audioCtx) {
+        ambientGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+      }
+    }
+
+    function toggleAmbientAudio() {
+      state.immersive.audioOn = !state.immersive.audioOn;
+      const label = document.getElementById('imm-audio-label');
+      const bars = document.getElementById('imm-audio-bars');
+      const art = CATALOG[state.immersive.index];
+
+      if (state.immersive.audioOn) {
+        initOrUpdateAmbientSound(art.series);
+        label.textContent = art.series === 'autoctono' ? 'Monte: On' : 'Ciudad: On';
+        bars.classList.remove('hidden');
+        bars.classList.add('inline-flex');
+      } else {
+        stopAmbientSound();
+        label.textContent = 'Ambiente: Off';
+        bars.classList.add('hidden');
+        bars.classList.remove('inline-flex');
+      }
+    }
+
+    function openImmersiveRoom(index = 0, slideIndex = 0) {
+      state.immersive.isOpen = true;
+      state.immersive.index = index;
+      state.immersive.slideIndex = slideIndex;
+      document.getElementById('immersive-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderImmersiveArtwork();
+    }
+
+    function openImmersiveBySeries(seriesKey) {
+      const idx = CATALOG.findIndex(item => item.series === seriesKey);
+      openImmersiveRoom(idx >= 0 ? idx : 0, 0);
+    }
+
+    function closeImmersiveRoom() {
+      state.immersive.isOpen = false;
+      document.getElementById('immersive-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+      if (state.immersive.audioOn) {
+        state.immersive.audioOn = false;
+        stopAmbientSound();
+        document.getElementById('imm-audio-label').textContent = 'Ambiente: Off';
+        document.getElementById('imm-audio-bars').classList.add('hidden');
+      }
+    }
+
+    function stepImmersive(delta) {
+      const total = CATALOG.length;
+      state.immersive.index = (state.immersive.index + delta + total) % total;
+      state.immersive.slideIndex = 0;
+      renderImmersiveArtwork();
+    }
+
+    function setImmersiveSlide(slideIdx) {
+      const art = CATALOG[state.immersive.index];
+      const totalSlides = art ? art.images.length : 2;
+      state.immersive.slideIndex = ((slideIdx % totalSlides) + totalSlides) % totalSlides;
+      renderImmersiveArtwork();
+    }
+
+    function toggleImmersiveLog() {
+      state.immersive.showLog = !state.immersive.showLog;
+      const card = document.getElementById('imm-log-card');
+      card.classList.toggle('hidden', !state.immersive.showLog);
+    }
+
+    function renderImmersiveArtwork() {
+      const art = CATALOG[state.immersive.index];
+      const totalSlides = art.images.length || 2;
+      const slideIdx = Math.min(state.immersive.slideIndex || 0, totalSlides - 1);
+      document.getElementById('imm-counter').textContent =
+        `${String(state.immersive.index + 1).padStart(2, '0')} / ${CATALOG.length}`;
+      document.getElementById('imm-series').textContent = art.seriesLabel.toUpperCase();
+      document.getElementById('imm-location').textContent = art.location;
+      document.getElementById('imm-title').textContent = art.title;
+      document.getElementById('imm-story').textContent = art.story;
+      document.getElementById('imm-log-text').textContent = art.logNote;
+
+      document.querySelectorAll('.imm-slide-btn').forEach(btn => {
+        const idx = Number(btn.dataset.immSlide);
+        btn.className = idx === slideIdx
+          ? 'imm-slide-btn px-2.5 py-0.5 rounded-full bg-white text-ink font-medium transition-colors'
+          : 'imm-slide-btn px-2.5 py-0.5 rounded-full text-white/75 hover:text-white transition-colors';
+      });
+
+      const badge = document.getElementById('imm-edition-badge');
+      badge.classList.toggle('hidden', !art.isLimitedEdition);
+
+      const img = document.getElementById('imm-image');
+      img.src = art.images[slideIdx] || art.image;
+      img.alt = `${art.title} — ${slideIdx === 0 ? 'Vista en ambiente' : 'Obra pura'}`;
+      const wrapper = document.getElementById('imm-artwork-wrapper');
+      wrapper.className = 'transition-all duration-500 flex items-center justify-center';
+      img.className = 'max-h-[58vh] sm:max-h-[64vh] w-auto object-contain rounded-[2px] artwork-frame-shadow-dark';
+
+      if (state.immersive.audioOn) {
+        initOrUpdateAmbientSound(art.series);
+        document.getElementById('imm-audio-label').textContent =
+          art.series === 'autoctono' ? 'Monte: On' : 'Ciudad: On';
+      }
+    }
+
+    function configureFromImmersive() {
+      const art = CATALOG[state.immersive.index];
+      closeImmersiveRoom();
+      openConfigurator(art.id);
+    }
+
+    // Navegación por teclado en Sala Inmersiva
+    document.addEventListener('keydown', (e) => {
+      if (!state.immersive.isOpen) return;
+      if (e.key === 'ArrowRight') stepImmersive(1);
+      if (e.key === 'ArrowLeft') stepImmersive(-1);
+      if (e.key === 'Escape') closeImmersiveRoom();
+    });
+
+    // =========================================================================
+    // CONFIGURADOR Y SIMULADOR EN AMBIENTES A ESCALA REAL
+    // =========================================================================
+    function openConfigurator(artworkId, forcedSize = null) {
+      const art = CATALOG.find(item => item.id === artworkId) || CATALOG[0];
+      state.configurator.artworkId = art.id;
+
+      // Permitir probar cualquiera de las 5 medidas en el simulador a escala
+      if (forcedSize && SIZE_PRICES[forcedSize]) {
+        state.configurator.size = forcedSize;
+      } else if (!SIZE_PRICES[state.configurator.size]) {
+        state.configurator.size = '40x60';
+      }
+
+      document.getElementById('configurator-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderConfigurator();
+      requestAnimationFrame(() => renderConfigurator());
+    }
+
+    function closeConfigurator() {
+      document.getElementById('configurator-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function setRoomEnv(roomKey) {
+      state.configurator.room = roomKey;
+      renderConfigurator();
+    }
+
+    function setConfigSize(sizeKey) {
+      if (!SIZE_PRICES[sizeKey]) return;
+      state.configurator.size = sizeKey;
+      renderConfigurator();
+    }
+
+    function setConfigFinish(finishId) {
+      state.configurator.finish = finishId;
+      renderConfigurator();
+    }
+
+    function renderConfigurator() {
+      const art = CATALOG.find(item => item.id === state.configurator.artworkId) || CATALOG[0];
+      const sizeKey = state.configurator.size;
+      const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['40x60'];
+      const finishId = state.configurator.finish;
+      const roomKey = state.configurator.room;
+
+      // Datos curatoriales de la obra
+      document.getElementById('cfg-modal-header').textContent = art.title;
+      document.getElementById('cfg-series-tag').textContent = art.seriesLabel;
+      document.getElementById('cfg-location').textContent = art.location;
+      document.getElementById('cfg-title').textContent = art.title;
+      document.getElementById('cfg-story').textContent = art.story;
+      document.getElementById('cfg-production-time').textContent = art.productionTime || 'Fabricación artesanal bajo demanda: 5 a 7 días hábiles';
+
+      const limitedPill = document.getElementById('cfg-limited-pill');
+      const editionNote = document.getElementById('cfg-edition-note');
+      if (art.isLimitedEdition) {
+        limitedPill.classList.remove('hidden');
+        editionNote.classList.remove('hidden');
+        editionNote.textContent = art.editionText || 'Edición Limitada numerada y firmada con certificado';
+      } else {
+        limitedPill.classList.add('hidden');
+        editionNote.classList.add('hidden');
+      }
+
+      // Cargar fotografía limpia (sin marco ni habitación previa)
+      const artworkImg = document.getElementById('cfg-artwork-img');
+      artworkImg.src = art.pureImage || art.images[1] || art.image;
+      artworkImg.alt = `${art.title} (${sizeObj.label})`;
+
+      // Ambiente arquitectónico y referencia de mobiliario
+      const roomStage = document.getElementById('room-stage');
+      const furniture = document.getElementById('room-furniture');
+      const furnitureLabel = document.getElementById('room-furniture-label');
+
+      const ROOM_STYLES = {
+        'living-claro': {
+          wallBg: '#EAE5DC',
+          furnBg: '#D2CBC0',
+          furnText: 'rgba(24, 24, 22, 0.48)',
+          label: 'Referencia sofá lino 200 cm'
+        },
+        'living-oscuro': {
+          wallBg: '#2C2A27',
+          furnBg: '#46413A',
+          furnText: 'rgba(247, 246, 242, 0.55)',
+          label: 'Referencia sofá cuero 200 cm'
+        },
+        'dormitorio': {
+          wallBg: '#E3DDD3',
+          furnBg: '#B8A894',
+          furnText: 'rgba(24, 24, 22, 0.5)',
+          label: 'Referencia respaldo cama 200 cm'
+        },
+        'estudio': {
+          wallBg: '#DDE0DC',
+          furnBg: '#7A5438',
+          furnText: 'rgba(247, 246, 242, 0.65)',
+          label: 'Referencia escritorio madera 180 cm'
+        }
+      };
+
+      const currentRoom = ROOM_STYLES[roomKey] || ROOM_STYLES['living-claro'];
+      roomStage.style.backgroundColor = currentRoom.wallBg;
+      furniture.style.backgroundColor = currentRoom.furnBg;
+      if (furnitureLabel) {
+        furnitureLabel.style.color = currentRoom.furnText;
+        furnitureLabel.textContent = currentRoom.label;
+      }
+
+      document.querySelectorAll('.room-btn').forEach(btn => {
+        const isSelected = btn.dataset.room === roomKey;
+        btn.className = isSelected
+          ? 'room-btn px-3 py-1.5 rounded-full text-xs font-medium bg-ink text-alabaster whitespace-nowrap'
+          : 'room-btn px-3 py-1.5 rounded-full text-xs font-medium bg-alabaster border border-hairline text-ink whitespace-nowrap';
+      });
+
+      // Cálculo matemático de escala real sobre muro de referencia (260 cm de ancho)
+      const wallWidthCm = 260;
+      const stageWidthPx = roomStage.clientWidth || 560;
+      const pxPerCm = stageWidthPx / wallWidthCm;
+
+      const isLamina = finishId === 'lamina-tubo';
+      const isSmoked = finishId === 'algarrobo-ahumado';
+      const hasPaspartu = finishId === 'algarrobo-paspartu' || finishId === 'algarrobo-ahumado';
+      const isLargeFormat = sizeKey === '50x70' || sizeKey === '60x80';
+
+      // Moldura: 25 mm (2.5 cm) en 20x30, 30x40 y 40x60; 30 mm (3.0 cm) en 50x70 y 60x80
+      const frameThicknessCm = isLamina ? 0 : (isLargeFormat ? 3.0 : 2.5);
+      // Paspartú: 2.5 cm en anchos <= 30 cm, 4.0 cm en formatos mayores, 0 cm en A sangre o Lámina
+      const matCm = (!isLamina && hasPaspartu) ? (sizeObj.wCm <= 30 ? 2.5 : 4.0) : 0;
+
+      const totalWidthCm = sizeObj.wCm + (matCm * 2) + (frameThicknessCm * 2);
+      const totalHeightCm = sizeObj.hCm + (matCm * 2) + (frameThicknessCm * 2);
+      const widthPercent = (totalWidthCm / wallWidthCm) * 100;
+
+      const framePx = isLamina ? 0 : Math.max(3, Math.round(frameThicknessCm * pxPerCm * 10) / 10);
+      const matPaddingPx = matCm > 0 ? Math.max(4, Math.round(matCm * pxPerCm * 10) / 10) : 0;
+
+      const frameBox = document.getElementById('cfg-frame-box');
+      const matBox = document.getElementById('cfg-mat-box');
+      const innerShadow = document.getElementById('cfg-frame-inner-shadow');
+      const scaleLabel = document.getElementById('cfg-scale-label');
+
+      frameBox.style.width = `${widthPercent.toFixed(2)}%`;
+      frameBox.style.aspectRatio = `${totalWidthCm} / ${totalHeightCm}`;
+      frameBox.style.padding = `${framePx}px`;
+
+      if (isLamina) {
+        frameBox.className = 'box-border transition-all duration-300 bg-white rounded-[1px] shadow-xl flex items-center justify-center';
+        matBox.style.padding = '0px';
+        matBox.style.boxShadow = 'none';
+        innerShadow.style.opacity = '0';
+        if (scaleLabel) scaleLabel.textContent = `Proporción real: ${sizeObj.label} · Lámina sin marco`;
+      } else {
+        const woodClass = isSmoked ? 'wood-smoked' : 'wood-natural';
+        frameBox.className = `box-border transition-all duration-300 ${woodClass} rounded-[2px] flex items-center justify-center`;
+        matBox.style.padding = `${matPaddingPx}px`;
+        matBox.style.boxShadow = 'inset 0 2px 6px rgba(24, 16, 10, 0.38), inset 0 0 0 1px rgba(24, 16, 10, 0.18)';
+        innerShadow.style.opacity = '1';
+        const mmLabel = isLargeFormat ? '30 mm' : '25 mm';
+        if (scaleLabel) scaleLabel.textContent = `Proporción real: ${sizeObj.label} · Marco ${mmLabel}`;
+      }
+
+      // Renderizar las 5 medidas disponibles para probar en el simulador
+      const sizeContainer = document.getElementById('cfg-size-options');
+      sizeContainer.innerHTML = Object.keys(SIZE_PRICES).map(key => {
+        const item = SIZE_PRICES[key];
+        const isSelected = key === sizeKey;
+        return `
+          <button
+            type="button"
+            onclick="setConfigSize('${key}')"
+            class="py-2 px-2.5 rounded-xl border text-left transition-all ${
+              isSelected
+                ? 'bg-ink text-alabaster border-ink shadow-xs'
+                : 'bg-alabaster text-ink border-hairline hover:border-ink/40'
+            }"
+          >
+            <span class="block text-xs font-medium">${item.label}</span>
+            <span class="block text-[10px] ${isSelected ? 'text-amber-200' : 'text-muted'} mt-0.5">
+              ${formatARS(item.price)}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Renderizar terminaciones de taller
+      const finishContainer = document.getElementById('cfg-finish-options');
+      finishContainer.innerHTML = FINISH_OPTIONS.map(opt => {
+        const isSelected = opt.id === finishId;
+        const optPrice = calculateItemPrice(sizeKey, opt.id);
+        return `
+          <button
+            type="button"
+            onclick="setConfigFinish('${opt.id}')"
+            class="w-full p-3 rounded-xl border text-left transition-all flex items-start justify-between gap-3 ${
+              isSelected
+                ? 'bg-linen border-algarrobo shadow-2xs'
+                : 'bg-alabaster border-hairline hover:border-ink/30'
+            }"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                  isSelected ? 'border-algarrobo' : 'border-muted/50'
+                }">
+                  ${isSelected ? '<span class="w-2 h-2 rounded-full bg-algarrobo"></span>' : ''}
+                </span>
+                <span class="text-xs font-medium text-ink">${opt.name}</span>
+              </div>
+              <p class="text-[11px] text-muted mt-1 pl-5.5 leading-snug">${opt.desc}</p>
+            </div>
+            <span class="text-xs font-semibold text-ink shrink-0">${formatARS(optPrice)}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Actualizar bloque de precio, descuento transferencia y cuotas
+      const finalUnitPrice = calculateItemPrice(sizeKey, finishId);
+      const transferUnitPrice = Math.round(finalUnitPrice * 0.85);
+      const installmentPrice = Math.round(finalUnitPrice / 3);
+
+      document.getElementById('cfg-price').textContent = formatARS(finalUnitPrice);
+      document.getElementById('cfg-transfer-price').textContent = `${formatARS(transferUnitPrice)} con 15% OFF transf.`;
+      document.getElementById('cfg-installments').textContent = `o 3 cuotas sin interés de ${formatARS(installmentPrice)}`;
+    }
+
+    function addCurrentConfigToCart() {
+      const art = CATALOG.find(item => item.id === state.configurator.artworkId) || CATALOG[0];
+      const sizeKey = state.configurator.size;
+      const sizeObj = SIZE_PRICES[sizeKey] || SIZE_PRICES['40x60'];
+      const finishId = state.configurator.finish;
+      const finishObj = FINISH_OPTIONS.find(f => f.id === finishId) || FINISH_OPTIONS[0];
+      const unitPrice = calculateItemPrice(sizeKey, finishId);
+
+      const existingIdx = state.cart.findIndex(
+        item => item.artworkId === art.id && item.size === sizeKey && item.finish === finishId
+      );
+
+      if (existingIdx >= 0) {
+        state.cart[existingIdx].qty += 1;
+      } else {
+        state.cart.push({
+          artworkId: art.id,
+          title: art.title,
+          seriesLabel: art.seriesLabel,
+          image: art.image,
+          size: sizeKey,
+          sizeLabel: sizeObj.label,
+          finish: finishId,
+          finishName: finishObj.name,
+          unitPrice,
+          qty: 1
+        });
+      }
+
+      if (finishId === 'lamina-tubo') {
+        state.cartShipping = 'exterior';
+      }
+
+      renderCart();
+      closeConfigurator();
+      toggleCartDrawer(true);
+      showToast(`"${art.title}" agregada a tu selección`);
+    }
+
+    function consultArtworkWhatsApp() {
+      const art = CATALOG.find(item => item.id === state.configurator.artworkId) || CATALOG[0];
+      const sizeObj = SIZE_PRICES[state.configurator.size] || SIZE_PRICES['40x60'];
+      const finishObj = FINISH_OPTIONS.find(f => f.id === state.configurator.finish) || FINISH_OPTIONS[0];
+      const text = [
+        `Hola José, te consulto por la obra "${art.title}" (${art.seriesLabel}).`,
+        `Estuve probándola en ${sizeObj.label} con terminación "${finishObj.name}".`,
+        `Te comparto una foto de mi pared para ver cómo quedaría.`
+      ].join('\n');
+
+      window.open(`https://wa.me/5493855799313?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    // =========================================================================
+    // CARRITO DE COMPRAS, ENVÍOS Y CIERRE DUAL (WHATSAPP + ORDEN ONLINE)
+    // =========================================================================
+    function toggleCartDrawer(isOpen) {
+      const drawer = document.getElementById('cart-drawer');
+      if (!drawer) return;
+      if (isOpen) {
+        drawer.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        renderCart();
+      } else {
+        drawer.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function updateCartItemQty(index, delta) {
+      if (!state.cart[index]) return;
+      state.cart[index].qty += delta;
+      if (state.cart[index].qty <= 0) {
+        state.cart.splice(index, 1);
+      }
+      renderCart();
+    }
+
+    function removeCartItem(index) {
+      state.cart.splice(index, 1);
+      renderCart();
+    }
+
+    function setCartShipping(shippingMode) {
+      state.cartShipping = shippingMode;
+      renderCart();
+    }
+
+    function setCartPayment(paymentMode) {
+      state.cartPayment = paymentMode;
+      renderCart();
+    }
+
+    function getCartTotals() {
+      const subtotal = state.cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+      const isTransfer = state.cartPayment === 'transferencia';
+      const discount = isTransfer ? Math.round(subtotal * 0.15) : 0;
+      const total = subtotal - discount;
+      const totalCount = state.cart.reduce((acc, item) => acc + item.qty, 0);
+      return { subtotal, discount, total, totalCount };
+    }
+
+    function renderCart() {
+      const itemsContainer = document.getElementById('cart-items-container');
+      const footer = document.getElementById('cart-footer');
+      const badge = document.getElementById('cart-badge');
+      const { subtotal, discount, total, totalCount } = getCartTotals();
+
+      if (badge) {
+        badge.textContent = String(totalCount);
+        badge.classList.toggle('hidden', totalCount === 0);
+      }
+
+      if (!itemsContainer || !footer) return;
+
+      if (state.cart.length === 0) {
+        footer.classList.add('hidden');
+        itemsContainer.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4 space-y-4">
+            <div class="w-12 h-12 rounded-full bg-linen border border-hairline flex items-center justify-center text-muted">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+            <div>
+              <p class="font-serif text-2xl text-ink">Tu selección está vacía</p>
+              <p class="text-xs text-muted mt-1 leading-relaxed">
+                Explorá las colecciones Autóctono o Ciudad Secreta y configurá cada cuadro a medida.
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="toggleCartDrawer(false); switchTab('autoctono');"
+              class="px-5 py-2.5 rounded-full bg-ink text-alabaster text-xs font-medium hover:bg-algarrobo transition-colors"
+            >
+              Explorar obras
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      footer.classList.remove('hidden');
+
+      itemsContainer.innerHTML = state.cart.map((item, idx) => `
+        <div class="p-3.5 rounded-xl bg-white border border-hairline flex gap-3.5">
+          <img
+            src="${item.image}"
+            alt="${item.title}"
+            class="w-16 h-20 rounded-lg object-cover bg-linen shrink-0"
+          />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-serif text-lg text-ink leading-tight truncate">${item.title}</h4>
+              <button
+                type="button"
+                onclick="removeCartItem(${idx})"
+                class="text-muted hover:text-ink text-xs px-1"
+                aria-label="Eliminar obra"
+              >
+                &times;
+              </button>
+            </div>
+            <p class="text-[11px] text-algarrobo font-medium mt-0.5">${item.sizeLabel}</p>
+            <p class="text-[11px] text-muted line-clamp-1">${item.finishName}</p>
+
+            <div class="flex items-center justify-between mt-2.5">
+              <div class="inline-flex items-center border border-hairline rounded-full overflow-hidden">
+                <button type="button" onclick="updateCartItemQty(${idx}, -1)" class="px-2.5 py-0.5 text-xs hover:bg-linen">-</button>
+                <span class="px-2 text-xs font-medium">${item.qty}</span>
+                <button type="button" onclick="updateCartItemQty(${idx}, 1)" class="px-2.5 py-0.5 text-xs hover:bg-linen">+</button>
+              </div>
+              <span class="text-xs font-semibold text-ink">${formatARS(item.unitPrice * item.qty)}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      // Botones de envío
+      const shipArg = document.getElementById('ship-btn-argentina');
+      const shipExt = document.getElementById('ship-btn-exterior');
+      const shipHint = document.getElementById('ship-hint');
+
+      if (state.cartShipping === 'argentina') {
+        shipArg.className = 'py-2 px-3 rounded-lg text-xs font-medium bg-ink text-alabaster border border-ink';
+        shipExt.className = 'py-2 px-3 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline';
+        shipHint.textContent = 'Envío nacional asegurado con embalaje rígido para cuadro armado.';
+      } else {
+        shipExt.className = 'py-2 px-3 rounded-lg text-xs font-medium bg-ink text-alabaster border border-ink';
+        shipArg.className = 'py-2 px-3 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline';
+        shipHint.textContent = 'Envío internacional courier en tubo rígido de alta densidad (recomendado en formato Lámina Fine Art).';
+      }
+
+      // Botones de pago
+      const payTransf = document.getElementById('pay-btn-transferencia');
+      const payMp = document.getElementById('pay-btn-mercadopago');
+      const discountRow = document.getElementById('cart-discount-row');
+      const installmentNote = document.getElementById('cart-installment-note');
+
+      if (state.cartPayment === 'transferencia') {
+        payTransf.className = 'py-2 px-2.5 rounded-lg text-xs font-medium bg-algarrobo text-alabaster border border-algarrobo';
+        payMp.className = 'py-2 px-2.5 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline';
+        discountRow.classList.remove('hidden');
+        installmentNote.classList.add('hidden');
+      } else {
+        payMp.className = 'py-2 px-2.5 rounded-lg text-xs font-medium bg-algarrobo text-alabaster border border-algarrobo';
+        payTransf.className = 'py-2 px-2.5 rounded-lg text-xs font-medium bg-alabaster text-ink border border-hairline';
+        discountRow.classList.add('hidden');
+        installmentNote.classList.remove('hidden');
+        installmentNote.textContent = `3 cuotas sin interés de ${formatARS(Math.round(total / 3))} vía Mercado Pago`;
+      }
+
+      document.getElementById('cart-subtotal').textContent = formatARS(subtotal);
+      document.getElementById('cart-discount').textContent = `-${formatARS(discount)}`;
+      document.getElementById('cart-total').textContent = formatARS(total);
+    }
+
+    function buildOrderSummaryText(orderCode = null) {
+      const { subtotal, discount, total } = getCartTotals();
+      const lines = [
+        orderCode ? `Hola José, te envío mi orden ${orderCode} de FORMATO JP:` : 'Hola José, quiero coordinar este pedido de FORMATO JP:',
+        ''
+      ];
+
+      state.cart.forEach((item, idx) => {
+        lines.push(`${idx + 1}. ${item.title} (${item.seriesLabel}) — ${item.sizeLabel} · ${item.finishName} x${item.qty}: ${formatARS(item.unitPrice * item.qty)}`);
+      });
+
+      lines.push('');
+      lines.push(`Destino: ${state.cartShipping === 'argentina' ? 'Argentina (Embalaje rígido)' : 'Exterior / Internacional (Tubo rígido)'}`);
+      lines.push(`Forma de pago: ${state.cartPayment === 'transferencia' ? 'Transferencia Bancaria (15% OFF)' : '3 Cuotas sin interés (Mercado Pago)'}`);
+      lines.push(`Subtotal: ${formatARS(subtotal)}`);
+      if (discount > 0) {
+        lines.push(`Descuento 15% OFF: -${formatARS(discount)}`);
+      }
+      lines.push(`Total estimado: ${formatARS(total)}`);
+
+      return lines.join('\n');
+    }
+
+    function checkoutWhatsApp() {
+      if (state.cart.length === 0) return;
+      const summary = buildOrderSummaryText();
+      window.open(`https://wa.me/5493855799313?text=${encodeURIComponent(summary)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function openOnlinePaymentModal() {
+      if (state.cart.length === 0) return;
+      const { total } = getCartTotals();
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      const orderCode = `FJP-${randomNum}`;
+      state.lastOrderCode = orderCode;
+
+      document.getElementById('pay-order-code').textContent = orderCode;
+      document.getElementById('pay-code-inline').textContent = orderCode;
+      document.getElementById('pay-method-label').textContent =
+        state.cartPayment === 'transferencia'
+          ? 'Transferencia Bancaria (15% OFF)'
+          : `Mercado Pago — 3 cuotas de ${formatARS(Math.round(total / 3))}`;
+      document.getElementById('pay-final-amount').textContent = formatARS(total);
+
+      document.getElementById('payment-modal').classList.remove('hidden');
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payment-modal').classList.add('hidden');
+    }
+
+    function confirmAndSendReceiptWhatsApp() {
+      const summary = buildOrderSummaryText(state.lastOrderCode);
+      closePaymentModal();
+      window.open(`https://wa.me/5493855799313?text=${encodeURIComponent(summary)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function copyText(text, successMsg) {
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copiado al portapapeles');
+      } catch (err) {
+        showToast('Alias: ' + text);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // Cerrar modales al hacer clic fuera del cuadro principal
+    document.getElementById('configurator-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'configurator-modal') closeConfigurator();
+    });
+
+    document.getElementById('cart-drawer')?.addEventListener('click', (e) => {
+      if (e.target.id === 'cart-drawer') toggleCartDrawer(false);
+    });
+
+    document.getElementById('payment-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'payment-modal') closePaymentModal();
+    });
+
+    // Recalcular grosor proporcional en píxeles si cambia el tamaño de pantalla con el simulador abierto
+    window.addEventListener('resize', () => {
+      const cfgModal = document.getElementById('configurator-modal');
+      if (cfgModal && !cfgModal.classList.contains('hidden')) {
+        renderConfigurator();
+      }
+    });
+
+    // Inicialización de vistas y contadores
+    function initApp() {
+      const autoctonoCount = CATALOG.filter(item => item.series === 'autoctono').length;
+      const ciudadCount = CATALOG.filter(item => item.series === 'ciudad-secreta').length;
+
+      document.querySelectorAll('[data-count-series="autoctono"]').forEach(el => {
+        el.textContent = String(autoctonoCount);
+      });
+      document.querySelectorAll('[data-count-series="ciudad-secreta"]').forEach(el => {
+        el.textContent = String(ciudadCount);
+      });
+
+      renderHomeFeatured();
+      renderCollectionView('autoctono');
+      renderCollectionView('ciudad-secreta');
+      renderCraftLayers(1);
+      renderFAQs();
+      renderCart();
+    }
+
+    // Exponer controladores en window
+    Object.assign(window, {
+      switchTab,
+      openImmersiveRoom,
+      openImmersiveBySeries,
+      closeImmersiveRoom,
+      stepImmersive,
+      setImmersiveSlide,
+      toggleImmersiveLog,
+      toggleAmbientAudio,
+      configureFromImmersive,
+      openConfigurator,
+      closeConfigurator,
+      setRoomEnv,
+      setConfigSize,
+      setConfigFinish,
+      addCurrentConfigToCart,
+      consultArtworkWhatsApp,
+      toggleCartDrawer,
+      updateCartItemQty,
+      removeCartItem,
+      setCartShipping,
+      setCartPayment,
+      checkoutWhatsApp,
+      openOnlinePaymentModal,
+      closePaymentModal,
+      confirmAndSendReceiptWhatsApp,
+      copyText,
+      setCardCarouselSlide,
+      stepCardCarousel,
+      handleCardImageClick,
+      handleCardTouchStart,
+      handleCardMouseDown,
+      setCollectionFilter,
+      selectLayer
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
