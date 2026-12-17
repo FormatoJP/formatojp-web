@@ -13,7 +13,7 @@ import type {
 } from '../types';
 
 export const WHATSAPP_NUMBER = '5493855799313';
-export const BANK_ALIAS = 'FORMATOJP.ARTE';
+export const BANK_ALIAS = 'JOSEPAVONI';
 
 export const HERO_IMAGE_URL = '/assets/catalog/hero-1.png';
 export const HERO_FALLBACK_URL =
