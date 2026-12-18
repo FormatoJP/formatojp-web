@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { isLargeFormatSize } from '../data/shipping';
 import {
+  SET_DISCOUNT_PCT,
   buildOrderWhatsAppUrl,
   calculateCartTotals,
   calculateOuterDimensions,
@@ -13,12 +14,17 @@ interface CartDrawerProps {
   cart: CartItem[];
   shipping: ShippingMode;
   payment: PaymentMode;
+  isGift: boolean;
+  giftNote: string;
   onClose: () => void;
   onExploreWorks: () => void;
   onUpdateQty: (index: number, delta: number) => void;
   onRemoveItem: (index: number) => void;
+  onConvertAllToLamina: () => void;
   onSetShipping: (mode: ShippingMode) => void;
   onSetPayment: (mode: PaymentMode) => void;
+  onToggleGift: (value: boolean) => void;
+  onChangeGiftNote: (note: string) => void;
   onOpenPaymentModal: () => void;
 }
 
@@ -27,12 +33,17 @@ export function CartDrawer({
   cart,
   shipping,
   payment,
+  isGift,
+  giftNote,
   onClose,
   onExploreWorks,
   onUpdateQty,
   onRemoveItem,
+  onConvertAllToLamina,
   onSetShipping,
   onSetPayment,
+  onToggleGift,
+  onChangeGiftNote,
   onOpenPaymentModal,
 }: CartDrawerProps) {
   useEffect(() => {
@@ -46,8 +57,26 @@ export function CartDrawer({
 
   if (!isOpen) return null;
 
-  const { subtotal, discount, total } = calculateCartTotals(cart, payment);
-  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment);
+  const {
+    subtotal,
+    discount,
+    total,
+    totalCount,
+    qualifiesForSet,
+    appliedDiscountSource,
+  } = calculateCartTotals(cart, payment);
+  const isExterior = shipping === 'exterior';
+  const hasFramedItems = cart.some((item) => item.finish !== 'lamina-tubo');
+  const setPctLabel = Math.round(SET_DISCOUNT_PCT * 100);
+  const exteriorTotal =
+    isExterior && qualifiesForSet
+      ? Math.round((subtotal * (1 - SET_DISCOUNT_PCT)) / 100) * 100
+      : subtotal;
+  const exteriorSetDiscount = isExterior && qualifiesForSet ? subtotal - exteriorTotal : 0;
+  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment, null, {
+    isGift,
+    note: giftNote,
+  });
 
   return (
     <div
@@ -177,11 +206,11 @@ export function CartDrawer({
           )}
         </div>
 
-        {/* Pie de Carrito con Envío, Pago y Cierre Dual */}
+        {/* Pie de Carrito con Envío, Pago, Regalo y Cierre Dual */}
         {cart.length > 0 && (
           <div
             id="cart-footer"
-            className="border-t border-hairline bg-linen/45 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
+            className="border-t border-hairline bg-linen/45 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 max-h-[68dvh] overflow-y-auto"
           >
             {/* Destino de Envío */}
             <div>
@@ -212,16 +241,26 @@ export function CartDrawer({
                   Exterior / Mundo
                 </button>
               </div>
-              {shipping === 'exterior' && cart.some((item) => item.finish !== 'lamina-tubo') ? (
-                <p
+              {isExterior && hasFramedItems ? (
+                <div
                   data-testid="cart-exterior-framed-advisory"
-                  className="text-xs sm:text-sm text-algarrobo font-medium bg-white/85 border border-algarrobo/30 rounded-lg px-3 py-2 mt-2 leading-snug"
+                  className="bg-white/85 border border-algarrobo/30 rounded-lg px-3 py-2.5 mt-2 space-y-2"
                 >
-                  Para envíos al exterior se recomienda elegir <strong>“Lámina sola”</strong> en tubo protector de alta resistencia. Si preferís llevar cuadros con marco al exterior, lo coordinamos por WhatsApp.
-                </p>
+                  <p className="text-xs sm:text-sm text-algarrobo font-medium leading-snug">
+                    Para envíos al exterior se recomienda elegir <strong>“Lámina sola”</strong> en tubo protector de alta resistencia. Si preferís llevar cuadros con marco al exterior, lo coordinamos por WhatsApp.
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="cart-convert-all-lamina"
+                    onClick={onConvertAllToLamina}
+                    className="w-full py-2 px-3 rounded-lg bg-algarrobo/10 hover:bg-algarrobo hover:text-alabaster text-algarrobo border border-algarrobo/35 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                  >
+                    Cambiar todo a Lámina sola
+                  </button>
+                </div>
               ) : (
                 <p className="text-xs sm:text-sm text-muted mt-1.5 leading-snug">
-                  {shipping === 'exterior'
+                  {isExterior
                     ? 'Envío internacional en tubo protector de alta resistencia (formato Lámina sola para enmarcar en destino).'
                     : cart.some((item) => isLargeFormatSize(item.size) && item.finish !== 'lamina-tubo')
                       ? 'Incluye gran formato (50×70 o 60×80 cm): entrega completa con vidrio en Santiago del Estero; al resto del país se despacha armado en algarrobo sin vidrio (para evitar roturas) o por transporte especial a coordinar.'
@@ -235,54 +274,147 @@ export function CartDrawer({
               <span className="text-xs uppercase tracking-[0.14em] text-muted font-semibold block mb-1.5">
                 Medio de pago
               </span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => onSetPayment('transferencia')}
-                  className={
-                    payment === 'transferencia'
-                      ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo'
-                      : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline'
-                  }
+              {isExterior ? (
+                <p
+                  data-testid="cart-exterior-payment-note"
+                  className="text-xs sm:text-sm text-muted bg-alabaster border border-hairline rounded-lg px-3 py-2.5 leading-snug"
                 >
-                  Transferencia (10% OFF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSetPayment('mercadopago')}
-                  className={
-                    payment === 'mercadopago'
-                      ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo'
-                      : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline'
-                  }
-                >
-                  3 Cuotas sin interés
-                </button>
-              </div>
+                  Los pagos y envíos internacionales se coordinan de forma personalizada por WhatsApp según país de destino y moneda.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSetPayment('transferencia')}
+                    className={
+                      payment === 'transferencia'
+                        ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo'
+                        : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline'
+                    }
+                  >
+                    Transferencia (10% OFF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetPayment('mercadopago')}
+                    className={
+                      payment === 'mercadopago'
+                        ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo'
+                        : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline'
+                    }
+                  >
+                    3 Cuotas sin interés
+                  </button>
+                </div>
+              )}
             </div>
+
+            {/* Opción de regalo con dedicatoria escrita a mano */}
+            <div className="pt-1 border-t border-hairline/70 space-y-2">
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-testid="cart-gift-checkbox"
+                  checked={isGift}
+                  onChange={(e) => onToggleGift(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-hairline text-algarrobo accent-[#7A4B2A] shrink-0 cursor-pointer"
+                />
+                <span className="text-xs sm:text-sm text-ink leading-snug">
+                  Es para regalo <span className="text-muted">(incluir tarjeta con dedicatoria escrita a mano)</span>
+                </span>
+              </label>
+
+              {isGift && (
+                <div className="pl-6">
+                  <label className="sr-only" htmlFor="cart-gift-note">
+                    Dedicatoria opcional para la tarjeta
+                  </label>
+                  <input
+                    id="cart-gift-note"
+                    type="text"
+                    data-testid="cart-gift-note-input"
+                    value={giftNote}
+                    onChange={(e) => onChangeGiftNote(e.target.value)}
+                    maxLength={140}
+                    placeholder="Escribí la dedicatoria (opcional, máx. 140 caracteres)..."
+                    className="w-full h-10 px-3 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:border-algarrobo transition-colors"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Beneficio por conjunto y sugerencia de montaje (2 o más obras) */}
+            {totalCount >= 2 && (
+              <div
+                data-testid="cart-set-benefit-box"
+                className="rounded-lg border border-algarrobo/25 bg-white/80 px-3 py-2.5 space-y-1 text-xs sm:text-[13px] leading-snug"
+              >
+                {qualifiesForSet && (
+                  <p className="font-semibold text-algarrobo">
+                    {isExterior
+                      ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF en conjunto.`
+                      : appliedDiscountSource === 'conjunto'
+                        ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF aplicado.`
+                        : `Pedido en conjunto (${totalCount} obras): ${setPctLabel}% OFF aplicado (no acumulable con el descuento por transferencia).`}
+                  </p>
+                )}
+                <p className="text-muted">
+                  Sugerencia de montaje: 6 a 8 cm de separación entre cuadros.
+                </p>
+              </div>
+            )}
 
             {/* Resumen de Totales */}
             <div className="pt-2 border-t border-hairline space-y-1.5 text-sm tabular-nums">
-              <div className="flex justify-between text-muted">
-                <span>Subtotal</span>
-                <span id="cart-subtotal" className="font-medium text-ink">{formatARS(subtotal)}</span>
-              </div>
-              {payment === 'transferencia' && (
-                <div className="flex justify-between text-algarrobo font-semibold">
-                  <span>Descuento Transferencia (10%)</span>
-                  <span id="cart-discount">-{formatARS(discount)}</span>
-                </div>
-              )}
-              <div className="flex justify-between items-baseline pt-1 text-base font-semibold text-ink">
-                <span>Total estimado</span>
-                <span id="cart-total" className="font-serif font-semibold text-2xl tabular-nums">
-                  {formatARS(total)}
-                </span>
-              </div>
-              {payment === 'mercadopago' && (
-                <p className="text-xs sm:text-sm text-muted text-right">
-                  3 cuotas sin interés de {formatARS(Math.round(total / 3))} vía Mercado Pago
-                </p>
+              {isExterior ? (
+                <>
+                  {exteriorSetDiscount > 0 && (
+                    <>
+                      <div className="flex justify-between text-muted">
+                        <span>Subtotal (ARS)</span>
+                        <span className="font-medium text-ink">{formatARS(subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-algarrobo font-semibold">
+                        <span>Beneficio conjunto ({setPctLabel}% OFF)</span>
+                        <span>-{formatARS(exteriorSetDiscount)}</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex justify-between items-baseline pt-0.5 text-base font-semibold text-ink">
+                    <span>Referencia (ARS)</span>
+                    <span id="cart-total" className="font-serif font-semibold text-2xl tabular-nums">
+                      {formatARS(exteriorTotal)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between text-muted">
+                    <span>Subtotal</span>
+                    <span id="cart-subtotal" className="font-medium text-ink">{formatARS(subtotal)}</span>
+                  </div>
+                  {discount > 0 && (
+                    <div className="flex justify-between text-algarrobo font-semibold">
+                      <span>
+                        {appliedDiscountSource === 'conjunto'
+                          ? `Beneficio conjunto (${setPctLabel}% OFF)`
+                          : 'Descuento Transferencia (10%)'}
+                      </span>
+                      <span id="cart-discount">-{formatARS(discount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-baseline pt-1 text-base font-semibold text-ink">
+                    <span>Total estimado</span>
+                    <span id="cart-total" className="font-serif font-semibold text-2xl tabular-nums">
+                      {formatARS(total)}
+                    </span>
+                  </div>
+                  {payment === 'mercadopago' && (
+                    <p className="text-xs sm:text-sm text-muted text-right">
+                      3 cuotas sin interés de {formatARS(Math.round(total / 3))} vía Mercado Pago
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -301,7 +433,7 @@ export function CartDrawer({
                 onClick={onOpenPaymentModal}
                 className="w-full py-2.5 px-4 rounded-full border border-ink/30 text-ink text-sm font-semibold hover:bg-linen transition-colors"
               >
-                Ver datos de pago / Generar orden
+                {isExterior ? 'Generar resumen de orden' : 'Ver datos de pago / Generar orden'}
               </button>
             </div>
           </div>

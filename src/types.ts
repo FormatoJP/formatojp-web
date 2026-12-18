@@ -1,4 +1,10 @@
-export type TabKey = 'inicio' | 'autoctono' | 'ciudad-secreta' | 'taller' | 'sobre';
+export type TabKey =
+  | 'inicio'
+  | 'autoctono'
+  | 'ciudad-secreta'
+  | 'arma-tu-pared'
+  | 'taller'
+  | 'sobre';
 
 export type SeriesKey = 'autoctono' | 'ciudad-secreta';
 
@@ -82,7 +88,7 @@ export interface RawArtworkData {
   editionText?: string;
   availableSizes: SizeKey[];
   productionTime: string;
-  story: string;
+  story?: string;
   logNote: string;
   images: string[];
 }
@@ -112,9 +118,18 @@ export interface CartItem {
 
 export interface CartTotals {
   subtotal: number;
+  setDiscount: number;
+  transferDiscount: number;
   discount: number;
   total: number;
   totalCount: number;
+  qualifiesForSet: boolean;
+  appliedDiscountSource: 'none' | 'transferencia' | 'conjunto';
+}
+
+export interface GiftOptions {
+  isGift: boolean;
+  note?: string;
 }
 
 export interface SimulatorGeometry {

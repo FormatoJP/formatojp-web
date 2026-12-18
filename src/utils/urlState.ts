@@ -5,6 +5,7 @@ const VALID_TABS: ReadonlySet<string> = new Set<TabKey>([
   'inicio',
   'autoctono',
   'ciudad-secreta',
+  'arma-tu-pared',
   'taller',
   'sobre',
 ]);

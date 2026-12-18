@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 import { BANK_ALIAS } from '../data/catalog';
-import { buildOrderWhatsAppUrl, calculateCartTotals, formatARS } from '../utils/pricing';
-import type { CartItem, PaymentMode, ShippingMode } from '../types';
+import {
+  SET_DISCOUNT_PCT,
+  buildOrderWhatsAppUrl,
+  calculateCartTotals,
+  formatARS,
+} from '../utils/pricing';
+import type { CartItem, GiftOptions, PaymentMode, ShippingMode } from '../types';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -9,6 +14,7 @@ interface PaymentModalProps {
   cart: CartItem[];
   shipping: ShippingMode;
   payment: PaymentMode;
+  gift?: GiftOptions;
   onSelectPayment: (mode: PaymentMode) => void;
   onClose: () => void;
   onCopyAlias: () => void;
@@ -20,6 +26,7 @@ export function PaymentModal({
   cart,
   shipping,
   payment,
+  gift,
   onSelectPayment,
   onClose,
   onCopyAlias,
@@ -35,10 +42,22 @@ export function PaymentModal({
 
   if (!isOpen || !orderCode) return null;
 
-  const { subtotal, discount, total } = calculateCartTotals(cart, payment);
+  const {
+    subtotal,
+    discount,
+    total,
+    qualifiesForSet,
+    appliedDiscountSource,
+  } = calculateCartTotals(cart, payment);
   const isTransfer = payment === 'transferencia';
+  const isExterior = shipping === 'exterior';
+  const setPctLabel = Math.round(SET_DISCOUNT_PCT * 100);
+  const exteriorTotal =
+    isExterior && qualifiesForSet
+      ? Math.round((subtotal * (1 - SET_DISCOUNT_PCT)) / 100) * 100
+      : subtotal;
   const installmentAmount = Math.round(total / 3);
-  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment, orderCode);
+  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment, orderCode, gift);
 
   return (
     <div
@@ -56,7 +75,7 @@ export function PaymentModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="text-xs uppercase tracking-[0.16em] text-algarrobo font-semibold">
-              Orden Generada
+              {isExterior ? 'Orden Internacional' : 'Orden Generada'}
             </span>
             <h3 id="pay-order-code" className="font-serif font-medium text-2xl text-ink mt-0.5 tabular-nums">
               {orderCode}
@@ -98,131 +117,185 @@ export function PaymentModal({
                 </span>
               </div>
             ))}
+            {gift?.isGift && (
+              <div className="pt-2 border-t border-hairline/70 text-xs sm:text-sm text-algarrobo">
+                <span className="font-semibold">Para regalo:</span> tarjeta con dedicatoria escrita a mano
+                {gift.note?.trim() ? ` — “${gift.note.trim()}”` : ''}
+              </div>
+            )}
           </div>
         )}
 
-        {/* Selector de modalidad de pago */}
-        <div className="space-y-1.5">
-          <span className="block text-xs uppercase tracking-[0.14em] text-muted font-semibold">
-            Modalidad de pago
-          </span>
-          <div
-            role="tablist"
-            aria-label="Modalidad de pago"
-            className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-linen border border-hairline"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isTransfer}
-              data-testid="pay-mode-transfer"
-              onClick={() => onSelectPayment('transferencia')}
-              className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center leading-tight ${
-                isTransfer
-                  ? 'bg-ink text-alabaster shadow-xs'
-                  : 'text-ink/80 hover:text-ink hover:bg-alabaster/70'
-              }`}
-            >
-              Transferencia (10% OFF)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isTransfer}
-              data-testid="pay-mode-installments"
-              onClick={() => onSelectPayment('mercadopago')}
-              className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center leading-tight ${
-                !isTransfer
-                  ? 'bg-ink text-alabaster shadow-xs'
-                  : 'text-ink/80 hover:text-ink hover:bg-alabaster/70'
-              }`}
-            >
-              3 cuotas sin interés
-            </button>
-          </div>
-        </div>
-
-        {/* Desglose de monto */}
-        <div className="p-4 rounded-xl bg-linen/70 border border-hairline space-y-2 text-sm">
-          {isTransfer ? (
-            <>
-              <div className="flex items-center justify-between text-sm text-muted">
-                <span>Precio de lista:</span>
-                <span className="line-through tabular-nums">{formatARS(subtotal)}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm text-algarrobo font-semibold">
-                <span>Descuento transferencia (10% OFF):</span>
-                <span className="tabular-nums">-{formatARS(discount)}</span>
-              </div>
-              <div className="pt-2 border-t border-hairline/80 flex justify-between items-baseline">
-                <span className="text-ink font-semibold">Monto final:</span>
-                <span
-                  id="pay-final-amount"
-                  className="font-serif text-2xl sm:text-[28px] font-semibold text-algarrobo tabular-nums leading-none"
-                >
-                  {formatARS(total)}
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
+        {isExterior ? (
+          <>
+            <div className="p-4 rounded-xl bg-linen/70 border border-hairline space-y-2 text-sm">
+              {qualifiesForSet && (
+                <div className="flex items-center justify-between text-xs sm:text-sm text-algarrobo font-semibold">
+                  <span>Beneficio conjunto ({setPctLabel}% OFF):</span>
+                  <span className="tabular-nums">-{formatARS(subtotal - exteriorTotal)}</span>
+                </div>
+              )}
               <div className="flex justify-between items-baseline">
-                <span className="text-ink font-semibold">Monto de lista:</span>
+                <span className="text-ink font-semibold">Referencia en ARS:</span>
                 <span
                   id="pay-final-amount"
                   className="font-serif text-2xl sm:text-[28px] font-semibold text-ink tabular-nums leading-none"
                 >
-                  {formatARS(total)}
+                  {formatARS(exteriorTotal)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-hairline/80 flex items-center justify-between gap-2">
-                <span className="text-muted">Financiación:</span>
-                <span
-                  id="pay-installments-detail"
-                  className="font-semibold text-algarrobo tabular-nums text-right"
-                >
-                  3 cuotas sin interés de {formatARS(installmentAmount)}
-                </span>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Instrucciones y Alias (solo en transferencia) */}
-        <div className="space-y-2.5 text-sm">
-          {isTransfer ? (
-            <>
-              <p className="text-muted leading-relaxed">
-                Copiá el alias oficial para realizar la transferencia y enviá el comprobante por
-                WhatsApp indicando tu código <strong className="text-ink font-semibold">{orderCode}</strong>:
-              </p>
-              <div
-                data-testid="pay-alias-box"
-                className="flex items-center justify-between p-3.5 rounded-xl border border-hairline bg-white"
+              <p
+                data-testid="pay-exterior-note"
+                className="pt-2 border-t border-hairline/80 text-sm text-muted leading-relaxed"
               >
-                <div>
-                  <span className="text-xs uppercase tracking-wider text-muted font-medium block">
-                    Alias Bancario
-                  </span>
-                  <span className="font-mono text-base font-semibold text-ink">{BANK_ALIAS}</span>
-                </div>
+                Para envíos fuera de Argentina, los pagos y el despacho internacional se coordinan de forma personalizada por WhatsApp según tu país y moneda.
+              </p>
+            </div>
+
+            <p className="text-sm text-muted leading-relaxed">
+              Enviá tu código <strong className="text-ink font-semibold">{orderCode}</strong> por WhatsApp para cotizar el courier internacional y definir el medio de pago más cómodo.
+            </p>
+          </>
+        ) : (
+          <>
+            {/* Selector de modalidad de pago */}
+            <div className="space-y-1.5">
+              <span className="block text-xs uppercase tracking-[0.14em] text-muted font-semibold">
+                Modalidad de pago
+              </span>
+              <div
+                role="tablist"
+                aria-label="Modalidad de pago"
+                className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-linen border border-hairline"
+              >
                 <button
                   type="button"
-                  onClick={onCopyAlias}
-                  className="px-3.5 py-2 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-sm font-semibold transition-colors"
+                  role="tab"
+                  aria-selected={isTransfer}
+                  data-testid="pay-mode-transfer"
+                  onClick={() => onSelectPayment('transferencia')}
+                  className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center leading-tight ${
+                    isTransfer
+                      ? 'bg-ink text-alabaster shadow-xs'
+                      : 'text-ink/80 hover:text-ink hover:bg-alabaster/70'
+                  }`}
                 >
-                  Copiar
+                  Transferencia (10% OFF)
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isTransfer}
+                  data-testid="pay-mode-installments"
+                  onClick={() => onSelectPayment('mercadopago')}
+                  className={`py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center leading-tight ${
+                    !isTransfer
+                      ? 'bg-ink text-alabaster shadow-xs'
+                      : 'text-ink/80 hover:text-ink hover:bg-alabaster/70'
+                  }`}
+                >
+                  3 cuotas sin interés
                 </button>
               </div>
-            </>
-          ) : (
-            <p className="text-muted leading-relaxed">
-              Enviá tu orden por WhatsApp con el código{' '}
-              <strong className="text-ink font-semibold">{orderCode}</strong> para recibir el link oficial de pago
-              en 3 cuotas sin interés:
-            </p>
-          )}
-        </div>
+            </div>
+
+            {/* Desglose de monto */}
+            <div className="p-4 rounded-xl bg-linen/70 border border-hairline space-y-2 text-sm">
+              {isTransfer ? (
+                <>
+                  <div className="flex items-center justify-between text-sm text-muted">
+                    <span>Precio de lista:</span>
+                    <span className="line-through tabular-nums">{formatARS(subtotal)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm text-algarrobo font-semibold">
+                    <span>Descuento transferencia (10% OFF):</span>
+                    <span className="tabular-nums">-{formatARS(discount)}</span>
+                  </div>
+                  <div className="pt-2 border-t border-hairline/80 flex justify-between items-baseline">
+                    <span className="text-ink font-semibold">Monto final:</span>
+                    <span
+                      id="pay-final-amount"
+                      className="font-serif text-2xl sm:text-[28px] font-semibold text-algarrobo tabular-nums leading-none"
+                    >
+                      {formatARS(total)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {appliedDiscountSource === 'conjunto' && discount > 0 && (
+                    <>
+                      <div className="flex items-center justify-between text-sm text-muted">
+                        <span>Precio de lista:</span>
+                        <span className="line-through tabular-nums">{formatARS(subtotal)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm text-algarrobo font-semibold">
+                        <span>Beneficio conjunto ({setPctLabel}% OFF):</span>
+                        <span className="tabular-nums">-{formatARS(discount)}</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-ink font-semibold">
+                      {appliedDiscountSource === 'conjunto' ? 'Monto final:' : 'Monto de lista:'}
+                    </span>
+                    <span
+                      id="pay-final-amount"
+                      className="font-serif text-2xl sm:text-[28px] font-semibold text-ink tabular-nums leading-none"
+                    >
+                      {formatARS(total)}
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-hairline/80 flex items-center justify-between gap-2">
+                    <span className="text-muted">Financiación:</span>
+                    <span
+                      id="pay-installments-detail"
+                      className="font-semibold text-algarrobo tabular-nums text-right"
+                    >
+                      3 cuotas sin interés de {formatARS(installmentAmount)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Instrucciones y Alias (solo en transferencia) */}
+            <div className="space-y-2.5 text-sm">
+              {isTransfer ? (
+                <>
+                  <p className="text-muted leading-relaxed">
+                    Copiá el alias oficial para realizar la transferencia y enviá el comprobante por
+                    WhatsApp indicando tu código <strong className="text-ink font-semibold">{orderCode}</strong>:
+                  </p>
+                  <div
+                    data-testid="pay-alias-box"
+                    className="flex items-center justify-between p-3.5 rounded-xl border border-hairline bg-white"
+                  >
+                    <div>
+                      <span className="text-xs uppercase tracking-wider text-muted font-medium block">
+                        Alias Bancario
+                      </span>
+                      <span className="font-mono text-base font-semibold text-ink">{BANK_ALIAS}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onCopyAlias}
+                      className="px-3.5 py-2 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-sm font-semibold transition-colors"
+                    >
+                      Copiar
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="text-muted leading-relaxed">
+                  Enviá tu orden por WhatsApp con el código{' '}
+                  <strong className="text-ink font-semibold">{orderCode}</strong> para recibir el link oficial de pago
+                  en 3 cuotas sin interés:
+                </p>
+              )}
+            </div>
+          </>
+        )}
 
         {/* CTA principal WhatsApp */}
         <a
@@ -233,9 +306,11 @@ export function PaymentModal({
           onClick={onClose}
           className="block w-full py-3.5 px-4 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors text-center shadow-sm"
         >
-          {isTransfer
-            ? 'Enviar comprobante por WhatsApp'
-            : 'Solicitar link de pago por WhatsApp'}
+          {isExterior
+            ? 'Coordinar envío y pago por WhatsApp'
+            : isTransfer
+              ? 'Enviar comprobante por WhatsApp'
+              : 'Solicitar link de pago por WhatsApp'}
         </a>
       </div>
     </div>

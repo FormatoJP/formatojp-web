@@ -228,6 +228,40 @@ export function HomeView({
               </div>
             </button>
           </div>
+
+          {/* Acceso destacado al Simulador Multi-Cuadro "Armá tu pared" */}
+          <div className="mt-10 sm:mt-12 rounded-2xl border border-hairline bg-linen/70 p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
+            <div className="max-w-2xl space-y-2.5">
+              <p className="text-xs sm:text-sm uppercase tracking-[0.16em] text-algarrobo font-semibold">
+                Nuevo · Simulador a Escala Real
+              </p>
+              <h3 className="font-serif text-2xl sm:text-3xl font-medium text-ink leading-tight text-balance">
+                Armá tu pared antes de encargar
+              </h3>
+              <p className="text-sm sm:text-base text-muted leading-relaxed">
+                Cargá las medidas reales de tu muro en centímetros, probá duplas, trípticos o composiciones libres con nuestros marcos en algarrobo y llevá todo junto con 10% OFF desde 2 cuadros.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted pt-0.5">
+                <span>Escala real en cm</span>
+                <span aria-hidden="true">·</span>
+                <span>Referencia de sillón, cama o escritorio</span>
+                <span aria-hidden="true">·</span>
+                <span>10% OFF en conjunto</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+              <button
+                type="button"
+                data-testid="home-wall-builder-cta"
+                onClick={() => onSwitchTab('arma-tu-pared')}
+                className="min-h-[48px] px-7 py-3 rounded-full bg-ink text-alabaster hover:bg-algarrobo text-sm sm:text-[15px] font-semibold transition-colors shadow-sm inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <span>Armá tu pared</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

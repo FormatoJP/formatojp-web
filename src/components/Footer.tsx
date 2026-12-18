@@ -8,7 +8,8 @@ const FOOTER_LINKS: { key: TabKey; label: string }[] = [
   { key: 'inicio', label: 'Inicio' },
   { key: 'autoctono', label: 'Autóctono' },
   { key: 'ciudad-secreta', label: 'Ciudad Secreta' },
-  { key: 'taller', label: 'El Taller y Envíos' },
+  { key: 'arma-tu-pared', label: 'Armá tu pared' },
+  { key: 'taller', label: 'El Taller' },
   { key: 'sobre', label: 'Sobre Formato JP' },
 ];
 

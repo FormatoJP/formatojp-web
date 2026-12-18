@@ -1,5 +1,9 @@
 import { SIZE_PRICES } from '../data/catalog';
-import { calculateSimulatorGeometry, formatARS } from '../utils/pricing';
+import {
+  calculateSimulatorGeometry,
+  formatARS,
+  getEditionInfoForSize,
+} from '../utils/pricing';
 import { ShippingSummaryBlocks } from './ShippingSummaryBlocks';
 import type { SizeKey } from '../types';
 
@@ -8,7 +12,6 @@ interface TallerViewProps {
 }
 
 const TALLER_FORMATS: {
-  num: string;
   key: SizeKey;
   title: string;
   sampleArtworkId: string;
@@ -16,35 +19,30 @@ const TALLER_FORMATS: {
   featured?: boolean;
 }[] = [
   {
-    num: 'FORMATO 01',
     key: '20x30',
     title: '20 × 30 cm',
     sampleArtworkId: 'aut-02',
     idealFor: 'Pequeños detalles, escritorios, mesas de luz o para regalo.',
   },
   {
-    num: 'FORMATO 02',
     key: '30x40',
     title: '30 × 40 cm',
     sampleArtworkId: 'aut-02',
     idealFor: 'Pasillos, rincones acogedores o ambientes versátiles.',
   },
   {
-    num: 'FORMATO 03',
     key: '40x60',
     title: '40 × 60 cm',
     sampleArtworkId: 'aut-01',
     idealFor: 'Equilibrio perfecto en paredes principales o en díptico.',
   },
   {
-    num: 'FORMATO 04',
     key: '50x70',
     title: '50 × 70 cm',
     sampleArtworkId: 'aut-01',
     idealFor: 'El gran protagonista sobre respaldos de cama o livings.',
   },
   {
-    num: 'FORMATO 05 · GRAN FORMATO',
     key: '60x80',
     title: '60 × 80 cm',
     sampleArtworkId: 'aut-01',
@@ -102,6 +100,7 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
             const spec = SIZE_PRICES[fmt.key];
             const geom = calculateSimulatorGeometry(fmt.key, 'algarrobo-paspartu', 520);
             const outerText = `${Math.round(geom.totalWidthCm)} × ${Math.round(geom.totalHeightCm)} cm`;
+            const edition = getEditionInfoForSize(fmt.key);
 
             if (fmt.featured) {
               return (
@@ -110,13 +109,10 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
                   className="p-4 sm:p-5 rounded-2xl bg-ink text-alabaster border border-ink flex flex-col justify-between md:col-span-2"
                 >
                   <div>
+                    <span className="inline-block text-[11px] font-semibold tracking-[0.12em] uppercase text-amber-200 mb-1">
+                      Gran formato
+                    </span>
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-[11px] sm:text-xs font-semibold tracking-[0.08em] uppercase text-amber-200">
-                        {fmt.num}
-                      </span>
-                      <span aria-hidden="true" className="text-alabaster/40 text-xs">
-                        ·
-                      </span>
                       <h2 className="font-serif font-semibold text-[21px] sm:text-[23px] leading-tight tracking-normal text-alabaster">
                         {fmt.title}
                       </h2>
@@ -124,6 +120,10 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
                         (lámina)
                       </span>
                     </div>
+
+                    <p className="text-xs sm:text-[13px] text-amber-200/90 font-medium mt-1">
+                      {edition.label}
+                    </p>
 
                     <p className="text-xs sm:text-[13px] text-alabaster/75 font-normal tabular-nums mt-1">
                       Final con marco: {outerText}
@@ -156,12 +156,6 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
               >
                 <div>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-[11px] sm:text-xs font-semibold tracking-[0.08em] uppercase text-algarrobo">
-                      {fmt.num}
-                    </span>
-                    <span aria-hidden="true" className="text-muted/50 text-xs">
-                      ·
-                    </span>
                     <h2 className="font-serif font-semibold text-[21px] sm:text-[23px] leading-tight tracking-normal text-ink">
                       {fmt.title}
                     </h2>
@@ -169,6 +163,16 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
                       (lámina)
                     </span>
                   </div>
+
+                  <p
+                    className={`text-xs sm:text-[13px] mt-1 ${
+                      edition.isLimited
+                        ? 'text-algarrobo font-semibold'
+                        : 'text-muted font-normal'
+                    }`}
+                  >
+                    {edition.label}
+                  </p>
 
                   <p className="text-xs sm:text-[13px] text-muted font-normal tabular-nums mt-1">
                     Final con marco: {outerText}
@@ -226,6 +230,22 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
               </div>
             ))}
           </dl>
+        </div>
+
+        {/* 3b. Certificado de Origen y Cuidado del Algarrobo */}
+        <div
+          data-testid="taller-origin-certificate"
+          className="mt-6 sm:mt-8 p-6 sm:p-7 rounded-2xl border border-hairline bg-linen/65 space-y-2.5"
+        >
+          <p className="text-sm font-semibold text-algarrobo">
+            Autenticidad y Conservación
+          </p>
+          <h2 className="font-serif text-xl sm:text-2xl font-medium text-ink leading-snug tracking-normal">
+            Certificado de origen firmado y cuidado del algarrobo
+          </h2>
+          <p className="text-[15px] sm:text-base text-muted font-normal leading-relaxed max-w-3xl">
+            Cada cuadro se entrega con certificado de origen firmado al dorso por José Pavoni —con título de la obra, paraje, coordenadas GPS exactas de la toma y detalle del algarrobo— junto con una tarjeta impresa de cuidado de la madera maciza.
+          </p>
         </div>
 
         {/* 4. Envíos Nacionales e Internacionales */}

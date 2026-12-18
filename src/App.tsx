@@ -4,9 +4,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BANK_ALIAS, CATALOG } from './data/catalog';
+import { BANK_ALIAS, CATALOG, FINISH_OPTIONS } from './data/catalog';
 import {
   calculateCartTotals,
+  calculateItemPrice,
   createCartItemFromConfig,
   getPreferredSizeForArtwork,
 } from './utils/pricing';
@@ -18,6 +19,7 @@ import { HomeView } from './components/HomeView';
 import { CollectionView } from './components/CollectionView';
 import { TallerView } from './components/TallerView';
 import { SobreView } from './components/SobreView';
+import { WallBuilderView } from './components/WallBuilderView';
 import { ConfiguratorModal } from './components/ConfiguratorModal';
 import { CartDrawer } from './components/CartDrawer';
 import { PaymentModal } from './components/PaymentModal';
@@ -77,6 +79,8 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cartShipping, setCartShipping] = useState<ShippingMode>(initialPersistedCart.shipping);
   const [cartPayment, setCartPayment] = useState<PaymentMode>(initialPersistedCart.payment);
+  const [isGift, setIsGift] = useState<boolean>(initialPersistedCart.isGift);
+  const [giftNote, setGiftNote] = useState<string>(initialPersistedCart.giftNote);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [lastOrderCode, setLastOrderCode] = useState<string | null>(null);
   const [directOrderItems, setDirectOrderItems] = useState<CartItem[] | null>(null);
@@ -102,14 +106,16 @@ export default function App() {
     }, 2800);
   }, []);
 
-  // Persistir carrito, destino y medio de pago en localStorage
+  // Persistir carrito, destino, medio de pago y opción de regalo en localStorage
   useEffect(() => {
     savePersistedCartState({
       cart,
       shipping: cartShipping,
       payment: cartPayment,
+      isGift,
+      giftNote,
     });
-  }, [cart, cartShipping, cartPayment]);
+  }, [cart, cartShipping, cartPayment, isGift, giftNote]);
 
   // Sincronizar URL con estado actual (navegación y obras compartibles)
   useEffect(() => {
@@ -289,6 +295,90 @@ export default function App() {
     [configurator, showToast],
   );
 
+  const handleAddPairToCart = useCallback(
+    (companionArtworkId: string) => {
+      const primaryArt = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
+      const companionArt = CATALOG.find((item) => item.id === companionArtworkId);
+      if (!companionArt) return;
+
+      const pairItems = [
+        createCartItemFromConfig(primaryArt, configurator.size, configurator.finish, 1),
+        createCartItemFromConfig(companionArt, configurator.size, configurator.finish, 1),
+      ];
+
+      setCart((prev) => {
+        const next = [...prev];
+        for (const incoming of pairItems) {
+          const existingIdx = next.findIndex(
+            (item) =>
+              item.artworkId === incoming.artworkId &&
+              item.size === incoming.size &&
+              item.finish === incoming.finish,
+          );
+          if (existingIdx >= 0) {
+            next[existingIdx] = {
+              ...next[existingIdx],
+              qty: next[existingIdx].qty + incoming.qty,
+            };
+          } else {
+            next.push(incoming);
+          }
+        }
+        return next;
+      });
+
+      if (configurator.finish === 'lamina-tubo') {
+        setCartShipping('exterior');
+      }
+
+      setConfigurator((prev) => ({ ...prev, isOpen: false }));
+      setCartOpen(true);
+      showToast(`Dupla sumada: "${primaryArt.title}" + "${companionArt.title}"`);
+    },
+    [configurator, showToast],
+  );
+
+  const handleAddManyToCart = useCallback(
+    (incomingItems: CartItem[]) => {
+      if (incomingItems.length === 0) return;
+
+      setCart((prev) => {
+        const next = [...prev];
+        for (const incoming of incomingItems) {
+          const existingIdx = next.findIndex(
+            (item) =>
+              item.artworkId === incoming.artworkId &&
+              item.size === incoming.size &&
+              item.finish === incoming.finish,
+          );
+          if (existingIdx >= 0) {
+            next[existingIdx] = {
+              ...next[existingIdx],
+              qty: next[existingIdx].qty + incoming.qty,
+            };
+          } else {
+            next.push(incoming);
+          }
+        }
+        return next;
+      });
+
+      const allLamina = incomingItems.every((item) => item.finish === 'lamina-tubo');
+      if (allLamina) {
+        setCartShipping('exterior');
+      }
+
+      const addedQty = incomingItems.reduce((sum, item) => sum + item.qty, 0);
+      setCartOpen(true);
+      showToast(
+        addedQty === 1
+          ? `"${incomingItems[0].title}" agregado a tu selección`
+          : `${addedQty} cuadros de tu pared agregados al carrito`,
+      );
+    },
+    [showToast],
+  );
+
   const handleBuyNowFromConfigurator = useCallback(
     (qtyToBuy: number = 1) => {
       const art = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
@@ -322,6 +412,42 @@ export default function App() {
   const handleRemoveCartItem = useCallback((index: number) => {
     setCart((prev) => prev.filter((_, idx) => idx !== index));
   }, []);
+
+  const handleConvertCartToLamina = useCallback(() => {
+    const laminaFinish = FINISH_OPTIONS.find((f) => f.id === 'lamina-tubo');
+    const laminaName = laminaFinish?.name ?? 'Lámina sola';
+
+    setCart((prev) => {
+      const merged: CartItem[] = [];
+      for (const item of prev) {
+        const converted: CartItem =
+          item.finish === 'lamina-tubo'
+            ? item
+            : {
+                ...item,
+                finish: 'lamina-tubo',
+                finishName: laminaName,
+                unitPrice: calculateItemPrice(item.size, 'lamina-tubo'),
+              };
+        const existingIdx = merged.findIndex(
+          (entry) =>
+            entry.artworkId === converted.artworkId &&
+            entry.size === converted.size &&
+            entry.finish === converted.finish,
+        );
+        if (existingIdx >= 0) {
+          merged[existingIdx] = {
+            ...merged[existingIdx],
+            qty: merged[existingIdx].qty + converted.qty,
+          };
+        } else {
+          merged.push(converted);
+        }
+      }
+      return merged;
+    });
+    showToast('Todas las obras cambiadas a Lámina sola');
+  }, [showToast]);
 
   const handleOpenOnlinePaymentModal = useCallback(() => {
     if (cart.length === 0) return;
@@ -417,6 +543,13 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'arma-tu-pared' && (
+          <WallBuilderView
+            onAddManyToCart={handleAddManyToCart}
+            onShowToast={showToast}
+          />
+        )}
+
         {activeTab === 'taller' && <TallerView onOpenConfigurator={openConfigurator} />}
 
         {activeTab === 'sobre' && <SobreView onSwitchTab={handleSwitchTab} />}
@@ -443,6 +576,7 @@ export default function App() {
         onSelectSize={(size) => setConfigurator((prev) => ({ ...prev, size }))}
         onSelectFinish={(finish) => setConfigurator((prev) => ({ ...prev, finish }))}
         onAddToCart={handleAddCurrentConfigToCart}
+        onAddPairToCart={handleAddPairToCart}
         onBuyNow={handleBuyNowFromConfigurator}
       />
 
@@ -451,6 +585,8 @@ export default function App() {
         cart={cart}
         shipping={cartShipping}
         payment={cartPayment}
+        isGift={isGift}
+        giftNote={giftNote}
         onClose={() => setCartOpen(false)}
         onExploreWorks={() => {
           setCartOpen(false);
@@ -458,8 +594,11 @@ export default function App() {
         }}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
+        onConvertAllToLamina={handleConvertCartToLamina}
         onSetShipping={setCartShipping}
         onSetPayment={setCartPayment}
+        onToggleGift={setIsGift}
+        onChangeGiftNote={setGiftNote}
         onOpenPaymentModal={handleOpenOnlinePaymentModal}
       />
 
@@ -469,6 +608,7 @@ export default function App() {
         cart={directOrderItems ?? cart}
         shipping={directOrderItems ? paymentModalShipping : cartShipping}
         payment={paymentModalMode}
+        gift={!directOrderItems ? { isGift, note: giftNote } : undefined}
         onSelectPayment={(mode) => {
           setPaymentModalMode(mode);
           if (!directOrderItems) {

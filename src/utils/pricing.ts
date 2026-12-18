@@ -5,6 +5,7 @@ import type {
   CartItem,
   CartTotals,
   FinishId,
+  GiftOptions,
   PaymentMode,
   SeriesKey,
   ShippingMode,
@@ -12,6 +13,30 @@ import type {
   SizeKey,
   WallArrangement,
 } from '../types';
+
+export const LIMITED_EDITION_MAX = 15;
+export const SET_DISCOUNT_PCT = 0.1;
+export const PRINT_SPEC_TEXT =
+  'Impresión fotográfica de calidad profesional con tintas de alta permanencia';
+
+export function getEditionInfoForSize(sizeKey: SizeKey): {
+  isLimited: boolean;
+  maxCopies: number | null;
+  label: string;
+} {
+  if (sizeKey === '50x70' || sizeKey === '60x80') {
+    return {
+      isLimited: true,
+      maxCopies: LIMITED_EDITION_MAX,
+      label: `Edición limitada numerada y firmada · Tirada de ${LIMITED_EDITION_MAX} ejemplares`,
+    };
+  }
+  return {
+    isLimited: false,
+    maxCopies: null,
+    label: 'Edición abierta de taller',
+  };
+}
 
 export const WALL_ARRANGEMENT_META: Record<
   WallArrangement,
@@ -98,11 +123,41 @@ export function getArtworkCardPricingMeta(artwork: Artwork): {
 
 export function calculateCartTotals(cart: CartItem[], paymentMode: PaymentMode): CartTotals {
   const subtotal = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
-  const isTransfer = paymentMode === 'transferencia';
-  const total = isTransfer ? calculateTransferPrice(subtotal) : subtotal;
-  const discount = isTransfer ? subtotal - total : 0;
   const totalCount = cart.reduce((acc, item) => acc + item.qty, 0);
-  return { subtotal, discount, total, totalCount };
+  const isTransfer = paymentMode === 'transferencia';
+  const qualifiesForSet = SET_DISCOUNT_PCT > 0 && totalCount >= 2;
+  const transferRate = isTransfer ? 0.1 : 0;
+  const setRate = qualifiesForSet ? SET_DISCOUNT_PCT : 0;
+
+  let discount = 0;
+  let setDiscount = 0;
+  let transferDiscount = 0;
+  let appliedDiscountSource: CartTotals['appliedDiscountSource'] = 'none';
+
+  // No acumulable: aplica un único beneficio (el mayor, o transferencia en caso de igualdad)
+  if (setRate > transferRate) {
+    const totalAfterSet = Math.round((subtotal * (1 - setRate)) / 100) * 100;
+    setDiscount = subtotal - totalAfterSet;
+    discount = setDiscount;
+    appliedDiscountSource = 'conjunto';
+  } else if (transferRate > 0) {
+    const totalAfterTransfer = calculateTransferPrice(subtotal);
+    transferDiscount = subtotal - totalAfterTransfer;
+    discount = transferDiscount;
+    appliedDiscountSource = 'transferencia';
+  }
+
+  const total = subtotal - discount;
+  return {
+    subtotal,
+    setDiscount,
+    transferDiscount,
+    discount,
+    total,
+    totalCount,
+    qualifiesForSet,
+    appliedDiscountSource,
+  };
 }
 
 export const FRAME_MOLDING_PER_SIDE_CM = 1.5; // +1,5 cm por lado para calcular guías reales del cuadro
@@ -335,15 +390,27 @@ export function buildOrderSummaryText(
   cartShipping: ShippingMode,
   cartPayment: PaymentMode,
   orderCode: string | null = null,
+  gift?: GiftOptions,
 ): string {
-  const { subtotal, discount, total } = calculateCartTotals(cart, cartPayment);
+  const {
+    subtotal,
+    discount,
+    total,
+    totalCount,
+    qualifiesForSet,
+    appliedDiscountSource,
+  } = calculateCartTotals(cart, cartPayment);
   const installmentAmount = Math.round(total / 3);
   const isTransfer = cartPayment === 'transferencia';
+  const isExterior = cartShipping === 'exterior';
+  const setPctLabel = Math.round(SET_DISCOUNT_PCT * 100);
 
   const headerLine = orderCode
-    ? isTransfer
-      ? `Hola José, te envío el comprobante de mi orden ${orderCode} de FORMATO JP:`
-      : `Hola José, te envío mi orden ${orderCode} de FORMATO JP para solicitar el link oficial de pago en 3 cuotas sin interés:`
+    ? isExterior
+      ? `Hola José, te envío mi orden internacional ${orderCode} de FORMATO JP para coordinar envío y pago:`
+      : isTransfer
+        ? `Hola José, te envío el comprobante de mi orden ${orderCode} de FORMATO JP:`
+        : `Hola José, te envío mi orden ${orderCode} de FORMATO JP para solicitar el link oficial de pago en 3 cuotas sin interés:`
     : 'Hola José, quiero coordinar este pedido de FORMATO JP:';
 
   const lines = [headerLine, ''];
@@ -371,16 +438,49 @@ export function buildOrderSummaryText(
   );
   lines.push(
     `Modalidad de pago: ${
-      isTransfer
-        ? 'Transferencia (10% OFF)'
-        : `3 cuotas sin interés (3 × ${formatARS(installmentAmount)})`
+      isExterior
+        ? 'A coordinar de forma personalizada por WhatsApp (envío internacional)'
+        : isTransfer
+          ? 'Transferencia (10% OFF)'
+          : `3 cuotas sin interés (3 × ${formatARS(installmentAmount)})`
     }`,
   );
-  if (discount > 0) {
-    lines.push(`Subtotal: ${formatARS(subtotal)}`);
-    lines.push(`Descuento 10% OFF: -${formatARS(discount)}`);
+  if (totalCount >= 2) {
+    if (qualifiesForSet) {
+      lines.push(
+        isExterior
+          ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF en conjunto`
+          : appliedDiscountSource === 'conjunto'
+            ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF aplicado`
+            : `Pedido en conjunto (${totalCount} obras): 10% OFF aplicado (no acumulable con transferencia)`,
+      );
+    }
+    lines.push('Sugerencia de montaje: 6 a 8 cm de separación entre cuadros.');
   }
-  lines.push(`Monto final: ${formatARS(total)}`);
+  if (gift?.isGift) {
+    lines.push('Regalo: Sí (incluir tarjeta con dedicatoria escrita a mano)');
+    const trimmedNote = gift.note?.trim();
+    if (trimmedNote) {
+      lines.push(`Dedicatoria: "${trimmedNote}"`);
+    }
+  }
+  if (!isExterior && discount > 0) {
+    lines.push(`Subtotal: ${formatARS(subtotal)}`);
+    lines.push(
+      appliedDiscountSource === 'conjunto'
+        ? `Descuento conjunto (${setPctLabel}% OFF): -${formatARS(discount)}`
+        : `Descuento 10% OFF: -${formatARS(discount)}`,
+    );
+  }
+  const exteriorTotal =
+    isExterior && qualifiesForSet
+      ? Math.round((subtotal * (1 - SET_DISCOUNT_PCT)) / 100) * 100
+      : subtotal;
+  lines.push(
+    isExterior
+      ? `Referencia en ARS: ${formatARS(exteriorTotal)}`
+      : `Monto final: ${formatARS(total)}`,
+  );
 
   return lines.join('\n');
 }
@@ -390,8 +490,9 @@ export function buildOrderWhatsAppUrl(
   cartShipping: ShippingMode,
   cartPayment: PaymentMode,
   orderCode: string | null = null,
+  gift?: GiftOptions,
 ): string {
-  const summary = buildOrderSummaryText(cart, cartShipping, cartPayment, orderCode);
+  const summary = buildOrderSummaryText(cart, cartShipping, cartPayment, orderCode, gift);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(summary)}`;
 }
 

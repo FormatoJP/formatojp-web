@@ -204,6 +204,52 @@ export function Header({
                   })}
                 </div>
 
+                {/* 2b. Simulador interactivo de pared */}
+                <div
+                  role="group"
+                  aria-labelledby="menu-group-simulator"
+                  className="mt-2 pt-2.5 border-t border-white/10 flex flex-col gap-1"
+                >
+                  <span
+                    id="menu-group-simulator"
+                    className="px-3.5 pb-1 text-[10.5px] uppercase tracking-[0.18em] font-medium text-amber-200/75 select-none"
+                  >
+                    Simulador a escala
+                  </span>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-nav="arma-tu-pared"
+                    tabIndex={menuOpen ? 0 : -1}
+                    onClick={() => handleSelectTab('arma-tu-pared')}
+                    className={`group w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 ${
+                      activeTab === 'arma-tu-pared'
+                        ? 'bg-amber-200/14 text-amber-200 font-semibold'
+                        : 'text-white hover:bg-amber-200/10 font-medium'
+                    }`}
+                  >
+                    <div>
+                      <span className="text-[15px] leading-snug block">Armá tu pared</span>
+                      <span className="text-[11.5px] text-stone-400 font-normal block">
+                        Probá varios cuadros en tu muro
+                      </span>
+                    </div>
+                    {activeTab === 'arma-tu-pared' ? (
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rounded-full bg-amber-200 shrink-0"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="text-amber-200 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-sm leading-none"
+                      >
+                        →
+                      </span>
+                    )}
+                  </button>
+                </div>
+
                 {/* 3. Separador sutil + Grupo secundario: Autoría y oficio */}
                 <div
                   role="group"

@@ -8,12 +8,16 @@ export interface PersistedCartState {
   cart: CartItem[];
   shipping: ShippingMode;
   payment: PaymentMode;
+  isGift: boolean;
+  giftNote: string;
 }
 
 const DEFAULT_CART_STATE: PersistedCartState = {
   cart: [],
   shipping: 'argentina',
   payment: 'transferencia',
+  isGift: false,
+  giftNote: '',
 };
 
 export function sanitizePersistedCartState(raw: unknown): PersistedCartState {
@@ -22,9 +26,11 @@ export function sanitizePersistedCartState(raw: unknown): PersistedCartState {
 
   const shipping: ShippingMode = obj.shipping === 'exterior' ? 'exterior' : 'argentina';
   const payment: PaymentMode = obj.payment === 'mercadopago' ? 'mercadopago' : 'transferencia';
+  const isGift = obj.isGift === true;
+  const giftNote = typeof obj.giftNote === 'string' ? obj.giftNote.slice(0, 140) : '';
 
   if (!Array.isArray(obj.cart)) {
-    return { cart: [], shipping, payment };
+    return { cart: [], shipping, payment, isGift, giftNote };
   }
 
   const validItems: CartItem[] = [];
@@ -56,7 +62,7 @@ export function sanitizePersistedCartState(raw: unknown): PersistedCartState {
     });
   }
 
-  return { cart: validItems, shipping, payment };
+  return { cart: validItems, shipping, payment, isGift, giftNote };
 }
 
 export function loadPersistedCartState(storage?: Pick<Storage, 'getItem'> | null): PersistedCartState {
@@ -72,13 +78,20 @@ export function loadPersistedCartState(storage?: Pick<Storage, 'getItem'> | null
 }
 
 export function savePersistedCartState(
-  state: PersistedCartState,
+  state: Omit<PersistedCartState, 'isGift' | 'giftNote'> & Partial<Pick<PersistedCartState, 'isGift' | 'giftNote'>>,
   storage?: Pick<Storage, 'setItem'> | null,
 ): void {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
     if (!target) return;
-    target.setItem(CART_STORAGE_KEY, JSON.stringify(state));
+    const payload: PersistedCartState = {
+      cart: state.cart,
+      shipping: state.shipping,
+      payment: state.payment,
+      isGift: state.isGift === true,
+      giftNote: typeof state.giftNote === 'string' ? state.giftNote.slice(0, 140) : '',
+    };
+    target.setItem(CART_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage quota / private-browsing errors gracefully
   }

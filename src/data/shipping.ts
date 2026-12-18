@@ -23,7 +23,7 @@ export const WORKSHOP_PREP_TIME = '5 a 7 días hábiles';
 export const SHIPPING_DESTINATIONS: ShippingDestination[] = [
   {
     id: 'sgo-capital',
-    label: 'Santiago del Estero (Capital / La Banda)',
+    label: 'Sgo. del Estero (Capital / La Banda)',
     zone: 'local',
     transitEstimate: 'Coordinación directa en el día',
     dispatchNote: 'Retiro en taller o entrega local coordinada sin costo en Capital y La Banda.',
