@@ -13,7 +13,7 @@ import type {
 } from '../types';
 
 export const WHATSAPP_NUMBER = '5493855799313';
-export const BANK_ALIAS = 'JOSEPAVONI';
+export const BANK_ALIAS = 'FORMATOJP.ARTE';
 
 export const HERO_IMAGE_URL = '/assets/catalog/hero-1.png';
 export const HERO_FALLBACK_URL =
@@ -188,11 +188,11 @@ export const AUTOCTONO_SEGMENTS: AutoctonoSegmentSpec[] = [
 
 export const AUTOCTONO_SEGMENT_BY_TITLE: Record<string, AutoctonoSegmentKey> = {
   // 01. Monte, Tierra y Flora (14)
-  'Un Algarrobo se refresca': 'monte-tierra-y-flora',
+  'Un algarrobo se refresca': 'monte-tierra-y-flora',
   'Cielo de ramas': 'monte-tierra-y-flora',
   'Brea en el horizonte': 'monte-tierra-y-flora',
   'Guardianes del monte': 'monte-tierra-y-flora',
-  'Ciclo del Monte': 'monte-tierra-y-flora',
+  'Ciclo del monte': 'monte-tierra-y-flora',
   'Sombra de vinal': 'monte-tierra-y-flora',
   'Piel agrietada': 'monte-tierra-y-flora',
   'Color sobre la piedra': 'monte-tierra-y-flora',
@@ -223,7 +223,7 @@ export const AUTOCTONO_SEGMENT_BY_TITLE: Record<string, AutoctonoSegmentKey> = {
   'Corredor de eucaliptos': 'arquitectura-y-caminos',
   'Horizonte en calma': 'arquitectura-y-caminos',
   'Portal enramado': 'arquitectura-y-caminos',
-  'Vías hacia el Horizonte': 'arquitectura-y-caminos',
+  'Vías hacia el horizonte': 'arquitectura-y-caminos',
   'Mirar desde el tejido': 'arquitectura-y-caminos',
   'Arco de algarrobos': 'arquitectura-y-caminos',
   'Brújula de tierra adentro': 'arquitectura-y-caminos',

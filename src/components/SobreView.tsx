@@ -9,22 +9,18 @@ export function SobreView({ onSwitchTab }: SobreViewProps) {
   return (
     <section id="view-sobre" className="view-section">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 sm:pb-20">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start">
-          {/* Retrato del autor */}
-          <figure className="md:col-span-5 space-y-2.5">
-            <div className="aspect-[4/5] rounded-2xl overflow-hidden bg-linen border border-hairline">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="md:col-span-5">
+            <figure className="rounded-2xl overflow-hidden border border-hairline bg-linen shadow-sm">
               <img
                 src={EDITORIAL_ASSETS.autorRetratoSantiago}
-                alt="José Pavoni, fotógrafo de autor de Formato JP en Santiago del Estero"
-                className="w-full h-full object-cover object-top"
+                alt="José Pavoni, fotógrafo de Formato JP en Santiago del Estero"
+                referrerPolicy="no-referrer"
+                className="w-full aspect-[4/5] object-cover object-top"
               />
-            </div>
-            <figcaption className="text-xs sm:text-sm text-muted text-center md:text-left">
-              José Pavoni · Fotógrafo de autor, Santiago del Estero
-            </figcaption>
-          </figure>
+            </figure>
+          </div>
 
-          {/* Relato editorial */}
           <div className="md:col-span-7 space-y-5">
             <p className="text-sm uppercase tracking-[0.16em] text-algarrobo font-semibold">
               Sobre Formato JP
@@ -53,21 +49,21 @@ export function SobreView({ onSwitchTab }: SobreViewProps) {
               <button
                 type="button"
                 onClick={() => onSwitchTab('autoctono')}
-                className="min-h-[44px] px-5 py-3 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors"
+                className="px-5 py-3 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors"
               >
                 Explorar Autóctono
               </button>
               <button
                 type="button"
                 onClick={() => onSwitchTab('ciudad-secreta')}
-                className="min-h-[44px] px-5 py-3 rounded-full border border-ink/30 text-ink text-sm font-semibold hover:bg-linen transition-colors"
+                className="px-5 py-3 rounded-full border border-ink/30 text-ink text-sm font-semibold hover:bg-linen transition-colors"
               >
                 Explorar Ciudad Secreta
               </button>
               <button
                 type="button"
                 onClick={() => onSwitchTab('taller')}
-                className="min-h-[44px] px-5 py-3 rounded-full border border-hairline text-muted text-sm font-medium hover:text-ink hover:border-ink/30 transition-colors"
+                className="px-5 py-3 rounded-full border border-hairline text-muted text-sm font-medium hover:text-ink hover:border-ink/30 transition-colors"
               >
                 Conocer el taller en algarrobo
               </button>

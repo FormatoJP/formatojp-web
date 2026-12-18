@@ -32,11 +32,14 @@ export function CollectionView({
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > 520);
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const autoctonoAllWorks = isAutoctono
+    ? CATALOG.filter((item) => item.series === 'autoctono')
+    : [];
   const works = filterArtworks(CATALOG, series, activeFilter);
 
   const selectedSegment = isAutoctono ? getAutoctonoSegmentByLabel(activeFilter) : undefined;
@@ -45,7 +48,7 @@ export function CollectionView({
 
   return (
     <section id={`view-${series}`} className="view-section">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 pb-16 sm:pb-20">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 pb-12 sm:pb-16">
         {/* Encabezado de colección */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-hairline">
           <div>
@@ -60,45 +63,44 @@ export function CollectionView({
           </div>
         </div>
 
-        {/* Atajos rápidos por categoría en Autóctono (pensados para pulgar en celular) */}
+        {/* Barra horizontal deslizable de categorías en Autóctono */}
         {isAutoctono && (
           <nav
-            aria-label="Filtrar categorías de Autóctono"
-            className="mt-4 -mx-3 px-3 sm:mx-0 sm:px-0 overflow-x-auto pb-2"
+            aria-label="Filtrar obras por categoría"
+            className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
           >
-            <div className="inline-flex items-center gap-2 min-w-max">
-              <button
-                type="button"
-                onClick={() => onSetFilter(series, 'Todas')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
-                  activeFilter === 'Todas'
-                    ? 'bg-ink text-alabaster'
-                    : 'bg-linen text-ink border border-hairline hover:border-ink/40'
-                }`}
-              >
-                Todas ({CATALOG.filter((w) => w.series === 'autoctono').length})
-              </button>
-              {AUTOCTONO_SEGMENTS.map((segment) => {
-                const count = CATALOG.filter(
-                  (w) => w.series === 'autoctono' && w.segment === segment.key,
-                ).length;
-                const isActive = activeFilter === segment.label;
-                return (
-                  <button
-                    key={segment.key}
-                    type="button"
-                    onClick={() => onSetFilter(series, segment.label)}
-                    className={`min-h-[40px] px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                      isActive
-                        ? 'bg-algarrobo text-alabaster font-semibold'
-                        : 'bg-white text-ink border border-hairline hover:border-algarrobo/60'
-                    }`}
-                  >
-                    {segment.label} ({count})
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => onSetFilter(series, 'Todas')}
+              aria-pressed={activeFilter === 'Todas'}
+              className={`min-h-[40px] px-4 rounded-full text-sm font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                activeFilter === 'Todas'
+                  ? 'bg-ink text-alabaster border-ink'
+                  : 'bg-alabaster text-ink border-hairline hover:border-algarrobo/50'
+              }`}
+            >
+              Todas ({autoctonoAllWorks.length})
+            </button>
+
+            {AUTOCTONO_SEGMENTS.map((segment) => {
+              const count = autoctonoAllWorks.filter((a) => a.segment === segment.key).length;
+              const isSelected = activeFilter === segment.label;
+              return (
+                <button
+                  key={segment.key}
+                  type="button"
+                  onClick={() => onSetFilter(series, segment.label)}
+                  aria-pressed={isSelected}
+                  className={`min-h-[40px] px-4 rounded-full text-sm font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-ink text-alabaster border-ink'
+                      : 'bg-alabaster text-ink border-hairline hover:border-algarrobo/50'
+                  }`}
+                >
+                  {segment.label} ({count})
+                </button>
+              );
+            })}
           </nav>
         )}
 
@@ -201,16 +203,14 @@ export function CollectionView({
         )}
       </div>
 
-      {/* Botón flotante para volver arriba en recorridos largos */}
       {showScrollTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Volver arriba"
-          className="fixed bottom-5 right-4 sm:right-6 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-ink text-alabaster border border-white/15 shadow-lg text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-algarrobo active:scale-95 transition-all"
+          className="fixed bottom-5 right-5 z-30 min-h-[40px] px-4 py-2 rounded-full bg-ink/90 text-alabaster text-sm font-semibold shadow-lg border border-white/15 backdrop-blur-sm hover:bg-algarrobo transition-all cursor-pointer"
         >
-          <span aria-hidden="true">↑</span>
-          <span>Arriba</span>
+          ↑ Arriba
         </button>
       )}
     </section>

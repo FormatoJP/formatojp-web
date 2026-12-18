@@ -1,5 +1,4 @@
 import { SIZE_PRICES } from '../data/catalog';
-import { WORKSHOP_GALLERY_ITEMS } from '../data/editorialAssets';
 import { calculateSimulatorGeometry, formatARS } from '../utils/pricing';
 import { ShippingSummaryBlocks } from './ShippingSummaryBlocks';
 import type { SizeKey } from '../types';
@@ -57,23 +56,23 @@ const TALLER_FORMATS: {
 const FINISH_VARIANTS = [
   {
     name: 'Marco Claro + Paspartú',
-    detail: 'Algarrobo natural con margen blanco libre de ácido y aire museográfico.',
+    detail: 'Algarrobo natural claro con paspartú blanco y aire museográfico.',
   },
   {
     name: 'Marco Claro sin paspartú',
-    detail: 'La fotografía ocupa todo el marco de algarrobo natural para un impacto contemporáneo.',
+    detail: 'Algarrobo natural claro a sangre, donde la fotografía ocupa todo el marco.',
   },
   {
     name: 'Marco Oscuro + Paspartú',
-    detail: 'Algarrobo teñido en tono profundo con margen blanco que realza contrastes, sombras y luces.',
+    detail: 'Algarrobo con tratamiento oscuro profundo y paspartú blanco para realzar contrastes.',
   },
   {
     name: 'Marco Oscuro sin paspartú',
-    detail: 'Presencia plena de la imagen enmarcada directamente en algarrobo oscuro.',
+    detail: 'Algarrobo con tratamiento oscuro profundo a sangre, sin paspartú.',
   },
   {
     name: 'Lámina sola',
-    detail: 'Fotografía de autor sin marco, ideal para enmarcar a gusto o enviar al exterior en tubo rígido protector.',
+    detail: 'Fotografía impresa sin marco ni vidrio, lista para envío protegido en tubo o enmarcado en destino.',
   },
 ] as const;
 
@@ -94,41 +93,10 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
           </p>
         </header>
 
-        {/* Galería real del taller y detalles constructivos */}
-        <div
-          aria-label="Detalles reales del taller y el enmarcado en algarrobo"
-          className="mt-7 sm:mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-        >
-          {WORKSHOP_GALLERY_ITEMS.map((item) => (
-            <figure
-              key={item.id}
-              className="rounded-2xl overflow-hidden bg-[#FAF8F4] border border-[#E3DDD2] flex flex-col"
-            >
-              <div className="aspect-[4/3] bg-linen overflow-hidden">
-                <img
-                  src={item.image}
-                  alt={item.alt}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <figcaption className="p-4 flex-1 flex flex-col gap-1">
-                <span className="text-[11px] uppercase tracking-[0.12em] font-semibold text-algarrobo">
-                  {item.tag}
-                </span>
-                <span className="font-serif text-lg font-medium text-ink leading-snug">
-                  {item.title}
-                </span>
-                <p className="text-sm text-muted leading-snug mt-0.5">{item.caption}</p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-
-        {/* 1. Medidas */}
+        {/* 1. Medidas: formato compacto editorial fiel a la referencia */}
         <div
           data-testid="taller-formats-grid"
-          className="mt-8 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5"
+          className="mt-7 sm:mt-9 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5"
         >
           {TALLER_FORMATS.map((fmt) => {
             const spec = SIZE_PRICES[fmt.key];
@@ -173,7 +141,7 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
                   <button
                     type="button"
                     onClick={() => onOpenConfigurator(fmt.sampleArtworkId, fmt.key)}
-                    className="mt-4 w-full min-h-[44px] py-2.5 px-4 rounded-full bg-alabaster text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-amber-100 active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+                    className="mt-4 w-full min-h-[42px] py-2 px-4 rounded-full bg-alabaster text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-amber-100 active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
                   >
                     Probar {fmt.title} en simulador
                   </button>
@@ -218,7 +186,7 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
                 <button
                   type="button"
                   onClick={() => onOpenConfigurator(fmt.sampleArtworkId, fmt.key)}
-                  className="mt-4 w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#F3EFE8] border border-[#DDD6C9] text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-ink hover:text-alabaster hover:border-ink active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-algarrobo"
+                  className="mt-4 w-full min-h-[42px] py-2 px-4 rounded-full bg-[#F3EFE8] border border-[#DDD6C9] text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-ink hover:text-alabaster hover:border-ink active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-algarrobo"
                 >
                   Probar {fmt.title} en simulador
                 </button>
@@ -227,7 +195,7 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
           })}
         </div>
 
-        {/* 2. Condiciones de Pago */}
+        {/* 2. Bloque único de Condiciones de Pago debajo de las medidas */}
         <div
           data-testid="taller-payment-terms"
           className="mt-6 sm:mt-8 p-6 sm:p-7 rounded-2xl border border-hairline bg-linen/75 space-y-2"
@@ -241,7 +209,7 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
           </p>
         </div>
 
-        {/* 3. Las 5 Variantes de Terminación (unificadas con el configurador) */}
+        {/* 3. Variantes de Terminación */}
         <div className="mt-6 sm:mt-8 p-6 sm:p-7 rounded-2xl border border-hairline bg-alabaster">
           <h2 className="font-serif font-medium text-2xl sm:text-[26px] leading-tight tracking-normal text-ink">
             Variantes de Terminación

@@ -196,50 +196,45 @@ export function ArtworkCard({
           }`}
         />
 
-        {/* Botón muy sutil para ver la fotografía original en solitario */}
+        {/* Botón discreto para alternar entre cuadro en pared y fotografía original */}
         <button
           type="button"
           data-testid={`card-toggle-photo-${artwork.id}`}
+          aria-pressed={showPurePhoto}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             togglePurePhoto();
           }}
-          aria-pressed={showPurePhoto}
-          aria-label={
-            showPurePhoto
-              ? `Ver ${artwork.title} en ambiente`
-              : `Ver fotografía original de ${artwork.title}`
-          }
-          className="absolute top-2 right-2 z-20 inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[34px] px-3 py-1.5 rounded-full bg-[#181816]/75 backdrop-blur-md border border-white/25 text-white text-xs font-medium tracking-[0.01em] leading-none shadow-sm hover:bg-[#181816]/95 active:scale-95 transition-all cursor-pointer"
+          aria-label={`Ver ${showPurePhoto ? 'en pared' : 'fotografía original'} de ${artwork.title}`}
+          className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#181816]/45 backdrop-blur-sm border border-white/15 text-white/90 text-[10.5px] font-normal leading-none hover:bg-[#181816]/65 active:scale-95 transition-all cursor-pointer after:content-[''] after:absolute after:-inset-2"
         >
           {showPurePhoto ? (
             <svg
-              className="w-3 h-3 shrink-0"
+              className="w-2.5 h-2.5 shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.6"
+              strokeWidth="1.9"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
               <rect x="4" y="4" width="16" height="16" rx="1.5" />
-              <rect x="7.5" y="7.5" width="9" height="9" rx="0.5" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8 8h8v8H8z" />
             </svg>
           ) : (
             <svg
-              className="w-3 h-3 shrink-0"
+              className="w-2.5 h-2.5 shrink-0"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.6"
+              strokeWidth="1.9"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z"
+                d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5"
               />
-              <circle cx="12" cy="12" r="2.75" />
             </svg>
           )}
           <span>{showPurePhoto ? 'En pared' : 'Ver foto'}</span>
