@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AUTOCTONO_SEGMENTS, CATALOG } from '../data/catalog';
 import {
   filterArtworks,
@@ -25,6 +26,16 @@ export function CollectionView({
   onOpenConfigurator,
 }: CollectionViewProps) {
   const isAutoctono = series === 'autoctono';
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 520);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const works = filterArtworks(CATALOG, series, activeFilter);
 
@@ -34,7 +45,7 @@ export function CollectionView({
 
   return (
     <section id={`view-${series}`} className="view-section">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 pb-12 sm:pb-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 pb-16 sm:pb-20">
         {/* Encabezado de colección */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-hairline">
           <div>
@@ -44,10 +55,52 @@ export function CollectionView({
             <p className="text-[15px] sm:text-base text-muted font-normal leading-relaxed mt-2.5 max-w-2xl">
               {isAutoctono
                 ? 'El pulso real del monte santiagueño, su fauna, su luz y sus silencios, capturados en el instante exacto y enmarcados a mano en algarrobo para llevar la fuerza de nuestra tierra a tus espacios.'
-                : 'La otra mirada de Santiago del Estero: arquitectura con historia, siluetas al atardecer y la luz irrepetible de sus calles, convertidos en cuadros con carácter para habitar tus espacios.'}
+                : 'La otra mirada de Santiago del Estero: arquitectura con historia, siluetas al atardecer y la luz irrepetible de sus calles, convertidas en cuadros con carácter para habitar tus espacios.'}
             </p>
           </div>
         </div>
+
+        {/* Atajos rápidos por categoría en Autóctono (pensados para pulgar en celular) */}
+        {isAutoctono && (
+          <nav
+            aria-label="Filtrar categorías de Autóctono"
+            className="mt-4 -mx-3 px-3 sm:mx-0 sm:px-0 overflow-x-auto pb-2"
+          >
+            <div className="inline-flex items-center gap-2 min-w-max">
+              <button
+                type="button"
+                onClick={() => onSetFilter(series, 'Todas')}
+                className={`min-h-[40px] px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
+                  activeFilter === 'Todas'
+                    ? 'bg-ink text-alabaster'
+                    : 'bg-linen text-ink border border-hairline hover:border-ink/40'
+                }`}
+              >
+                Todas ({CATALOG.filter((w) => w.series === 'autoctono').length})
+              </button>
+              {AUTOCTONO_SEGMENTS.map((segment) => {
+                const count = CATALOG.filter(
+                  (w) => w.series === 'autoctono' && w.segment === segment.key,
+                ).length;
+                const isActive = activeFilter === segment.label;
+                return (
+                  <button
+                    key={segment.key}
+                    type="button"
+                    onClick={() => onSetFilter(series, segment.label)}
+                    className={`min-h-[40px] px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-algarrobo text-alabaster font-semibold'
+                        : 'bg-white text-ink border border-hairline hover:border-algarrobo/60'
+                    }`}
+                  >
+                    {segment.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
 
         {/* Vista editorial por capítulos (4 segmentos) cuando Autóctono muestra "Todas" */}
         {shouldShowSegmentedChapters ? (
@@ -147,6 +200,19 @@ export function CollectionView({
           </>
         )}
       </div>
+
+      {/* Botón flotante para volver arriba en recorridos largos */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Volver arriba"
+          className="fixed bottom-5 right-4 sm:right-6 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-ink text-alabaster border border-white/15 shadow-lg text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-algarrobo active:scale-95 transition-all"
+        >
+          <span aria-hidden="true">↑</span>
+          <span>Arriba</span>
+        </button>
+      )}
     </section>
   );
 }

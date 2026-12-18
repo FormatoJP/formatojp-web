@@ -328,11 +328,11 @@ export default function App() {
     const randomNum = Math.floor(1000 + Math.random() * 9000);
     setDirectOrderItems(null);
     setPaymentModalShipping(cartShipping);
-    setPaymentModalMode('transferencia');
+    setPaymentModalMode(cartPayment);
     setLastOrderCode(`FJP-${randomNum}`);
     setCartOpen(false);
     setPaymentModalOpen(true);
-  }, [cart.length, cartShipping]);
+  }, [cart.length, cartShipping, cartPayment]);
 
   const handleCopyAlias = useCallback(() => {
     const successMsg = `Alias ${BANK_ALIAS} copiado`;
@@ -422,7 +422,7 @@ export default function App() {
         {activeTab === 'sobre' && <SobreView onSwitchTab={handleSwitchTab} />}
       </main>
 
-      <Footer />
+      <Footer onSwitchTab={handleSwitchTab} />
 
       <ConfiguratorModal
         isOpen={configurator.isOpen}

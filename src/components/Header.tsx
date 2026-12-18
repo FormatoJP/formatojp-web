@@ -65,7 +65,8 @@ export function Header({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 bg-[#181816]/88 backdrop-blur-md border-b border-white/15 transition-all">
+    <header className="fixed top-0 left-0 right-0 z-40 bg-[#181816] border-b border-white/15 transition-all"
+      style={{ backgroundColor: '#181816' }}>
       <div className="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Marca */}
         <button
@@ -121,7 +122,8 @@ export function Header({
               role="menu"
               aria-labelledby="header-menu-trigger"
               aria-hidden={!menuOpen}
-              className={`fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-auto sm:right-0 sm:mt-2.5 sm:w-72 z-50 rounded-2xl bg-[#181816] border border-white/15 shadow-2xl p-2.5 origin-top transition-all duration-[250ms] ease-out ${
+              style={{ backgroundColor: '#181816' }}
+              className={`fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-auto sm:right-0 sm:mt-2.5 sm:w-72 z-50 rounded-2xl bg-[#181816] border border-white/20 shadow-2xl p-2.5 origin-top transition-all duration-[250ms] ease-out ${
                 menuOpen
                   ? 'opacity-100 translate-y-0 pointer-events-auto visible'
                   : 'opacity-0 -translate-y-2 pointer-events-none invisible'

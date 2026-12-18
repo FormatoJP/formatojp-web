@@ -74,7 +74,7 @@ export function ShippingQuickQuote({
             value={destinationId}
             onChange={(e) => setDestinationId(e.target.value)}
             aria-label="Provincia o zona de destino"
-            className="w-full h-11 px-3 rounded-lg border border-hairline bg-alabaster text-sm font-medium text-ink focus:outline-none focus:border-algarrobo transition-colors"
+            className="w-full h-11 pl-3 pr-8 rounded-lg border border-hairline bg-alabaster text-[13.5px] sm:text-sm font-medium text-ink focus:outline-none focus:border-algarrobo transition-colors"
           >
             {SHIPPING_DESTINATIONS.map((dest) => (
               <option key={dest.id} value={dest.id}>

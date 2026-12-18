@@ -13,7 +13,7 @@ import type {
 } from '../types';
 
 export const WHATSAPP_NUMBER = '5493855799313';
-export const BANK_ALIAS = 'JOSEPAVONI';
+export const BANK_ALIAS = 'FORMATOJP.ARTE';
 
 export const HERO_IMAGE_URL = '/assets/catalog/hero-1.png';
 export const HERO_FALLBACK_URL =
@@ -273,7 +273,7 @@ export const AUTOCTONO_DATA: RawArtworkData[] = [
     catalogNumber: 1,
     category: 'Monte, Tierra y Flora',
     segment: 'monte-tierra-y-flora',
-    title: 'Un Algarrobo se refresca',
+    title: 'Un algarrobo se refresca',
     location: 'Villa Salavina, Santiago del Estero',
     coordinates: {
       lat: -28.8,
@@ -562,7 +562,7 @@ export const AUTOCTONO_DATA: RawArtworkData[] = [
     catalogNumber: 6,
     category: 'Monte, Tierra y Flora',
     segment: 'monte-tierra-y-flora',
-    title: 'Ciclo del Monte',
+    title: 'Ciclo del monte',
     location: 'Dpto. Figueroa, Santiago del Estero',
     coordinates: {
       lat: -27.7089,
@@ -870,7 +870,7 @@ export const AUTOCTONO_DATA: RawArtworkData[] = [
   {
     category: 'Arquitectura y Caminos',
     segment: 'arquitectura-y-caminos',
-    title: 'Vías hacia el Horizonte',
+    title: 'Vías hacia el horizonte',
     location: 'Santiago del Estero',
     atmosphere: 'Calma y Horizonte',
     orientation: 'portrait',
@@ -1597,7 +1597,7 @@ export const CIUDAD_SECRETA_DATA: RawArtworkData[] = [
     ],
   },
   {
-    title: 'Algodón de Azúcar',
+    title: 'Algodón de azúcar',
     location: 'Centro · Santiago del Estero',
     atmosphere: 'Calidez y Tierra',
     orientation: 'portrait',

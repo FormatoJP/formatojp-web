@@ -359,9 +359,14 @@ export function buildOrderSummaryText(
   });
 
   lines.push('');
-  lines.push(
-    `Destino: ${cartShipping === 'argentina' ? 'Argentina (Embalaje rígido asegurado)' : 'Exterior / Internacional (Sin marco, envío protegido)'}`,
-  );
+  const hasFramedItems = cart.some((item) => item.finish !== 'lamina-tubo');
+  const destinationLabel =
+    cartShipping === 'argentina'
+      ? 'Argentina (Embalaje rígido asegurado)'
+      : hasFramedItems
+        ? 'Exterior / Internacional (a coordinar — recomendado en Lámina sola)'
+        : 'Exterior / Internacional (Lámina sola en tubo protector)';
+  lines.push(`Destino: ${destinationLabel}`);
   lines.push(
     `Modalidad de pago: ${
       isTransfer

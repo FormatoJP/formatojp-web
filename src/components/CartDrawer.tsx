@@ -179,7 +179,7 @@ export function CartDrawer({
 
         {/* Pie de Carrito con Envío, Pago y Cierre Dual */}
         {cart.length > 0 && (
-          <div id="cart-footer" className="border-t border-hairline bg-linen/45 p-5 space-y-4">
+          <div id="cart-footer" className="border-t border-hairline bg-linen/45 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
             {/* Destino de Envío */}
             <div>
               <span className="text-xs uppercase tracking-[0.14em] text-muted font-semibold block mb-1.5">
@@ -211,7 +211,9 @@ export function CartDrawer({
               </div>
               <p className="text-xs sm:text-sm text-muted mt-1.5 leading-snug">
                 {shipping === 'exterior'
-                  ? 'Envío internacional en tubo/empaque protector de alta resistencia para enmarcar en destino (recomendado en formato Fotografía sin marco).'
+                  ? cart.some((item) => item.finish !== 'lamina-tubo')
+                    ? 'Atención: tu carrito tiene un cuadro con marco. Para envíos al exterior recomendamos elegir la opción "Lámina sola" en tubo rígido protector; si preferís con marco, coordinamos el costo y el envío por WhatsApp.'
+                    : 'Envío internacional en tubo rígido protector de alta resistencia en formato Lámina sola, listo para enmarcar en destino.'
                   : cart.some((item) => isLargeFormatSize(item.size) && item.finish !== 'lamina-tubo')
                     ? 'Incluye gran formato (50×70 o 60×80 cm): entrega completa con vidrio en Santiago del Estero; al resto del país se despacha armado en algarrobo sin vidrio (para evitar roturas) o por transporte especial a coordinar.'
                     : 'Envío completo a toda Argentina: cuadro armado con vidrio protector y embalaje rígido anti-impacto, o entrega local en Santiago del Estero.'}

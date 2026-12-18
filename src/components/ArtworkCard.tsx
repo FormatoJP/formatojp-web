@@ -211,7 +211,7 @@ export function ArtworkCard({
               ? `Ver ${artwork.title} en ambiente`
               : `Ver fotografía original de ${artwork.title}`
           }
-          className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-ink/30 backdrop-blur-md border border-white/15 text-white/85 text-[11px] font-normal tracking-[0.01em] leading-none opacity-75 hover:opacity-100 hover:bg-ink/55 hover:text-white active:scale-95 transition-all cursor-pointer"
+          className="absolute top-2 right-2 z-20 inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[34px] px-3 py-1.5 rounded-full bg-[#181816]/75 backdrop-blur-md border border-white/25 text-white text-xs font-medium tracking-[0.01em] leading-none shadow-sm hover:bg-[#181816]/95 active:scale-95 transition-all cursor-pointer"
         >
           {showPurePhoto ? (
             <svg

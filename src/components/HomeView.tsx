@@ -223,7 +223,7 @@ export function HomeView({
                   Ciudad Secreta
                 </h3>
                 <p className="text-sm md:text-base text-alabaster/95 font-normal max-w-md leading-relaxed">
-                  Entre las calles, la gente y la ciudad que avanza con su ritmo. Incluye serie Plaza Libertad.
+                  Entre las calles, la gente y la ciudad que avanza con su ritmo. Incluye Catedral Basílica (serie Plaza Libertad).
                 </p>
               </div>
             </button>
