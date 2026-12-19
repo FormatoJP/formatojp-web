@@ -863,7 +863,7 @@ export function ConfiguratorModal({
                       onClick={onOpenInWallBuilder}
                       className="w-full min-h-[42px] px-4 py-2.5 rounded-xl border border-algarrobo/45 bg-alabaster hover:bg-algarrobo hover:text-alabaster hover:border-algarrobo text-algarrobo text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <span>Probar esta obra en Armá tu pared</span>
+                      <span>Combinar con otros cuadros en Armá tu pared</span>
                       <span aria-hidden="true">→</span>
                     </button>
                   )}
@@ -1277,7 +1277,7 @@ export function ConfiguratorModal({
                         aria-controls={`cfg-panel-${tab.key}`}
                         data-testid={`cfg-info-tab-${tab.key}`}
                         onClick={() => setInfoTab(tab.key)}
-                        className={`pb-2.5 font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px cursor-pointer ${
+                        className={`pb-2.5 font-semibold whitespace-nowrap border-b-2 -mb-px cursor-pointer ${
                           active
                             ? 'border-ink text-ink'
                             : 'border-transparent text-muted hover:text-ink'

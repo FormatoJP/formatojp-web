@@ -54,9 +54,19 @@ export function CollectionView({
         {/* Encabezado de colección */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-hairline">
           <div>
-            <h1 className="font-serif text-3xl sm:text-5xl font-medium leading-tight tracking-normal text-ink">
-              {isAutoctono ? 'Autóctono' : 'Ciudad Secreta'}
-            </h1>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="font-serif text-3xl sm:text-5xl font-medium leading-tight tracking-normal text-ink">
+                {isAutoctono ? 'Autóctono' : 'Ciudad Secreta'}
+              </h1>
+              {!isAutoctono && (
+                <span
+                  data-testid="collection-count-badge"
+                  className="text-sm sm:text-[15px] text-muted font-medium tabular-nums whitespace-nowrap"
+                >
+                  {works.length} {works.length === 1 ? 'obra' : 'obras'}
+                </span>
+              )}
+            </div>
             <p className="text-[15px] sm:text-base text-muted font-normal leading-relaxed mt-2.5 max-w-2xl">
               {isAutoctono
                 ? 'El pulso real del monte santiagueño, su fauna, su luz y sus silencios, capturados en el instante exacto y enmarcados a mano en algarrobo para llevar la fuerza de nuestra tierra a tus espacios.'

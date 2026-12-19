@@ -6,6 +6,7 @@ import {
   SIZE_PRICES,
   WHATSAPP_NUMBER,
 } from '../data/catalog';
+import { WALL_BUILDER_PHOTO_ASSETS } from '../data/editorialAssets';
 import {
   SET_DISCOUNT_PCT,
   calculateItemPrice,
@@ -441,11 +442,131 @@ interface WallFurnitureOption {
 }
 
 const WALL_FURNITURE_CYCLE: WallFurnitureOption[] = [
-  { id: 'sofa', label: 'Sofá 200 cm', environment: 'living-claro', showFurniture: true },
+  { id: 'sofa', label: 'Sofá lino 200 cm', environment: 'living-claro', showFurniture: true },
   { id: 'cama', label: 'Cama 160 cm', environment: 'dormitorio', showFurniture: true },
-  { id: 'consola', label: 'Consola / Estudio', environment: 'estudio', showFurniture: true },
+  { id: 'consola', label: 'Aparador 150 cm', environment: 'estudio', showFurniture: true },
   { id: 'none', label: 'Sin mueble', environment: 'living-claro', showFurniture: false },
 ];
+
+type WallPhotoSceneId = 'sofa' | 'cama' | 'aparador' | 'pared';
+
+interface WallPhotoSceneSpec {
+  id: WallPhotoSceneId;
+  image: string;
+  alt: string;
+  badgeLabel: string;
+  /** Ancho físico real visible del encuadre de la foto en cm (escala 1:1) */
+  frameWidthCm: number;
+  /** Alto físico real visible del encuadre en cm (proporción natural 1200×896) */
+  frameHeightCm: number;
+  /** Zona libre superior de la pared donde se centran los cuadros (% desde arriba) */
+  safeTopPct: number;
+  safeBottomPct: number;
+  /** Centro horizontal del mueble de referencia (% desde la izquierda) */
+  centerXPct: number;
+  /** Zoom simétrico para encuadrar la proporción real exacta del mueble */
+  imgScale: number;
+  imgOrigin: string;
+  /** Máscara exacta de la pared (excluye ventana, cortina, mueble, zócalo y piso) */
+  wallMaskClipPath: string;
+  /** Sombra proyectada realista detrás de cada cuadro según la luz natural de la foto */
+  frameShadowLight: string;
+  frameShadowDark: string;
+}
+
+const PHOTO_NATIVE_ASPECT = 1200 / 896;
+
+const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
+  sofa: {
+    id: 'sofa',
+    image: WALL_BUILDER_PHOTO_ASSETS.sofa,
+    alt: 'Living luminoso con pared clara y sofá de lino de 200 cm',
+    badgeLabel: 'Sofá lino 200 cm',
+    // Sofá ocupa ~70% del ancho de la imagen = 200 cm → ancho visible total = 286 cm
+    frameWidthCm: 286,
+    frameHeightCm: Math.round((286 / PHOTO_NATIVE_ASPECT) * 10) / 10,
+    safeTopPct: 4,
+    safeBottomPct: 62,
+    centerXPct: 51,
+    imgScale: 1,
+    imgOrigin: '50% 50%',
+    wallMaskClipPath:
+      'polygon(8.2% 4.5%, 100% 4.5%, 100% 95.5%, 85.5% 95.5%, 85.5% 69.2%, 16.5% 69.2%, 16.5% 95.5%, 8.2% 95.5%)',
+    frameShadowLight:
+      '7px 13px 26px rgba(24, 19, 14, 0.34), 2px 5px 10px rgba(24, 19, 14, 0.20)',
+    frameShadowDark:
+      '0 16px 32px rgba(0, 0, 0, 0.60), 0 4px 10px rgba(0, 0, 0, 0.38)',
+  },
+  cama: {
+    id: 'cama',
+    image: WALL_BUILDER_PHOTO_ASSETS.cama,
+    alt: 'Dormitorio con pared arena y respaldo de cama de 160 cm',
+    badgeLabel: 'Cama 160 cm',
+    // Respaldo ocupa 50% del encuadre tras zoom 1.25 = 160 cm → ancho visible total = 320 cm
+    frameWidthCm: 320,
+    frameHeightCm: Math.round((320 / PHOTO_NATIVE_ASPECT) * 10) / 10,
+    safeTopPct: 4,
+    safeBottomPct: 50,
+    centerXPct: 50,
+    imgScale: 1.25,
+    imgOrigin: '50.5% 62%',
+    wallMaskClipPath:
+      'polygon(10% 0%, 94% 0%, 94% 83%, 70.5% 83%, 70.5% 52%, 30.5% 52%, 30.5% 72%, 18% 72%, 18% 83%, 10% 83%)',
+    frameShadowLight:
+      '6px 12px 24px rgba(28, 22, 16, 0.34), 2px 4px 10px rgba(28, 22, 16, 0.20)',
+    frameShadowDark:
+      '0 16px 32px rgba(0, 0, 0, 0.60), 0 4px 10px rgba(0, 0, 0, 0.38)',
+  },
+  aparador: {
+    id: 'aparador',
+    image: WALL_BUILDER_PHOTO_ASSETS.aparador,
+    alt: 'Ambiente luminoso con aparador bajo de madera de 150 cm',
+    badgeLabel: 'Aparador 150 cm',
+    // Aparador ocupa ~58-59% del ancho de la imagen = 150 cm → ancho visible total = 258 cm
+    frameWidthCm: 258,
+    frameHeightCm: Math.round((258 / PHOTO_NATIVE_ASPECT) * 10) / 10,
+    safeTopPct: 5,
+    safeBottomPct: 61,
+    centerXPct: 51,
+    imgScale: 1,
+    imgOrigin: '50% 50%',
+    wallMaskClipPath:
+      'polygon(7.4% 5.5%, 95.3% 5.5%, 95.3% 82.5%, 79% 82.5%, 79% 74.5%, 74.8% 74.5%, 74.8% 69.2%, 70.6% 69.2%, 70.6% 74.5%, 23% 74.5%, 23% 82.5%, 7.4% 82.5%)',
+    frameShadowLight:
+      '6px 12px 24px rgba(24, 20, 16, 0.32), 2px 4px 10px rgba(24, 20, 16, 0.18)',
+    frameShadowDark:
+      '0 16px 32px rgba(0, 0, 0, 0.58), 0 4px 10px rgba(0, 0, 0, 0.36)',
+  },
+  pared: {
+    id: 'pared',
+    image: WALL_BUILDER_PHOTO_ASSETS.pared,
+    alt: 'Pared libre de galería de 280 cm de ancho con piso de madera',
+    badgeLabel: 'Pared libre 280 cm',
+    // Ancho total de la imagen = 280 cm; zona libre superior = 85%
+    frameWidthCm: 280,
+    frameHeightCm: Math.round((280 / PHOTO_NATIVE_ASPECT) * 10) / 10,
+    safeTopPct: 6,
+    safeBottomPct: 81,
+    centerXPct: 50,
+    imgScale: 1,
+    imgOrigin: '50% 50%',
+    wallMaskClipPath: 'polygon(6% 0%, 94% 0%, 94% 83%, 6% 83%)',
+    frameShadowLight:
+      '7px 14px 28px rgba(24, 19, 14, 0.36), 2px 5px 10px rgba(24, 19, 14, 0.22)',
+    frameShadowDark:
+      '0 16px 34px rgba(0, 0, 0, 0.62), 0 4px 10px rgba(0, 0, 0, 0.40)',
+  },
+};
+
+function resolveWallPhotoSceneId(
+  environment: RoomEnvKey,
+  showFurniture: boolean,
+): WallPhotoSceneId {
+  if (!showFurniture) return 'pared';
+  if (environment === 'dormitorio') return 'cama';
+  if (environment === 'estudio') return 'aparador';
+  return 'sofa';
+}
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '').trim();
@@ -466,16 +587,6 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   };
 }
 
-function mixHex(baseHex: string, targetHex: string, weight: number): string {
-  const a = hexToRgb(baseHex);
-  const b = hexToRgb(targetHex);
-  const w = Math.max(0, Math.min(1, weight));
-  const r = Math.round(a.r * (1 - w) + b.r * w);
-  const g = Math.round(a.g * (1 - w) + b.g * w);
-  const bl = Math.round(a.b * (1 - w) + b.b * w);
-  return `rgb(${r}, ${g}, ${bl})`;
-}
-
 function getRelativeLuminance(hex: string): number {
   const { r, g, b } = hexToRgb(hex);
   const toLinear = (v: number) => {
@@ -489,17 +600,35 @@ function isWallColorDark(hex: string): boolean {
   return getRelativeLuminance(hex) < 0.36;
 }
 
-function buildArchitecturalWallBackground(hex: string, isDark: boolean): string {
-  const topLight = isDark ? mixHex(hex, '#FFFFFF', 0.14) : mixHex(hex, '#FFFFFF', 0.34);
-  const midTone = hex;
-  const bottomShade = isDark ? mixHex(hex, '#000000', 0.34) : mixHex(hex, '#2A231C', 0.11);
-  const sideVignette = isDark
-    ? 'linear-gradient(90deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.025) 28%, rgba(255, 255, 255, 0.025) 72%, rgba(0, 0, 0, 0.22) 100%)'
-    : 'linear-gradient(90deg, rgba(46, 38, 30, 0.075) 0%, rgba(255, 255, 255, 0.08) 30%, rgba(255, 255, 255, 0.06) 70%, rgba(46, 38, 30, 0.075) 100%)';
-  const softWash = isDark
-    ? 'repeating-radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 2px, transparent 2px, transparent 6px)'
-    : 'repeating-radial-gradient(circle at 22% 18%, rgba(40, 32, 24, 0.012) 0px, rgba(40, 32, 24, 0.012) 2px, transparent 2px, transparent 6px)';
-  return `${softWash}, ${sideVignette}, radial-gradient(108% 82% at 50% 8%, ${topLight} 0%, ${midTone} 56%, ${bottomShade} 100%)`;
+function computePhotoWallTint(
+  hex: string,
+  isDark: boolean,
+): { backgroundColor: string; opacity: number; mixBlendMode: 'multiply' | 'soft-light' } | null {
+  const normalized = hex.toLowerCase();
+  if (normalized === '#f5f3ee') {
+    return { backgroundColor: '#FFFFFF', opacity: 0.28, mixBlendMode: 'soft-light' };
+  }
+  if (normalized === '#e8e1d5') {
+    return { backgroundColor: '#E8E1D5', opacity: 0.16, mixBlendMode: 'multiply' };
+  }
+  if (normalized === '#d6d5d0') {
+    return { backgroundColor: '#BFC0BB', opacity: 0.44, mixBlendMode: 'multiply' };
+  }
+  if (normalized === '#d4b5a5') {
+    return { backgroundColor: '#D4B5A5', opacity: 0.56, mixBlendMode: 'multiply' };
+  }
+  if (normalized === '#c7ccb9') {
+    return { backgroundColor: '#B8C0A6', opacity: 0.54, mixBlendMode: 'multiply' };
+  }
+  if (normalized === '#2f2e2b') {
+    return { backgroundColor: '#2F2E2B', opacity: 0.80, mixBlendMode: 'multiply' };
+  }
+  const lum = getRelativeLuminance(hex);
+  return {
+    backgroundColor: hex,
+    opacity: isDark ? 0.78 : clamp(0.68 - lum * 0.42, 0.22, 0.62),
+    mixBlendMode: 'multiply',
+  };
 }
 
 interface WallConfigState {
@@ -1431,178 +1560,6 @@ function TemplateSchematicSvg({
   );
 }
 
-/** Silueta arquitectónica proporcional del mueble real correspondiente a cada ambiente */
-function NativeFurnitureSilhouette({
-  environment,
-  isDark = false,
-}: {
-  environment: RoomEnvKey;
-  isDark?: boolean;
-}) {
-  const palette = isDark
-    ? {
-        fillMain:
-          environment === 'estudio'
-            ? 'rgba(168, 124, 88, 0.28)'
-            : environment === 'dormitorio'
-              ? 'rgba(196, 174, 148, 0.24)'
-              : 'rgba(194, 152, 114, 0.24)',
-        fillAccent:
-          environment === 'dormitorio'
-            ? 'rgba(244, 238, 228, 0.28)'
-            : 'rgba(218, 182, 144, 0.30)',
-        strokeColor: 'rgba(245, 236, 222, 0.42)',
-      }
-    : NATIVE_ROOM_SPECS[environment];
-
-  if (environment === 'living-claro' || environment === 'living-oscuro') {
-    return (
-      <svg
-        viewBox="0 0 200 78"
-        preserveAspectRatio="none"
-        className="w-full h-full block"
-        aria-hidden="true"
-      >
-        <rect
-          x="12"
-          y="4"
-          width="176"
-          height="42"
-          rx="6"
-          fill={palette.fillMain}
-          stroke={palette.strokeColor}
-          strokeWidth="1.2"
-        />
-        <line x1="70" y1="6" x2="70" y2="44" stroke={palette.strokeColor} strokeWidth="0.9" />
-        <line x1="130" y1="6" x2="130" y2="44" stroke={palette.strokeColor} strokeWidth="0.9" />
-        <rect
-          x="2"
-          y="24"
-          width="16"
-          height="44"
-          rx="4"
-          fill={palette.fillAccent}
-          stroke={palette.strokeColor}
-          strokeWidth="1.2"
-        />
-        <rect
-          x="182"
-          y="24"
-          width="16"
-          height="44"
-          rx="4"
-          fill={palette.fillAccent}
-          stroke={palette.strokeColor}
-          strokeWidth="1.2"
-        />
-        <rect
-          x="16"
-          y="42"
-          width="168"
-          height="26"
-          rx="3"
-          fill={palette.fillAccent}
-          stroke={palette.strokeColor}
-          strokeWidth="1.2"
-        />
-        <rect x="10" y="68" width="5" height="10" fill={palette.strokeColor} />
-        <rect x="185" y="68" width="5" height="10" fill={palette.strokeColor} />
-      </svg>
-    );
-  }
-
-  if (environment === 'dormitorio') {
-    return (
-      <svg
-        viewBox="0 0 200 105"
-        preserveAspectRatio="none"
-        className="w-full h-full block"
-        aria-hidden="true"
-      >
-        <rect
-          x="4"
-          y="2"
-          width="192"
-          height="64"
-          rx="4"
-          fill={palette.fillMain}
-          stroke={palette.strokeColor}
-          strokeWidth="1.2"
-        />
-        <line x1="68" y1="4" x2="68" y2="62" stroke={palette.strokeColor} strokeWidth="0.7" opacity="0.5" />
-        <line x1="132" y1="4" x2="132" y2="62" stroke={palette.strokeColor} strokeWidth="0.7" opacity="0.5" />
-        <rect
-          x="20"
-          y="42"
-          width="68"
-          height="22"
-          rx="5"
-          fill={palette.fillAccent}
-          stroke={palette.strokeColor}
-          strokeWidth="1"
-        />
-        <rect
-          x="112"
-          y="42"
-          width="68"
-          height="22"
-          rx="5"
-          fill={palette.fillAccent}
-          stroke={palette.strokeColor}
-          strokeWidth="1"
-        />
-        <rect
-          x="2"
-          y="60"
-          width="196"
-          height="35"
-          rx="3"
-          fill={palette.fillAccent}
-          stroke={palette.strokeColor}
-          strokeWidth="1.2"
-        />
-        <rect x="8" y="95" width="5" height="10" fill={palette.strokeColor} />
-        <rect x="187" y="95" width="5" height="10" fill={palette.strokeColor} />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      viewBox="0 0 180 75"
-      preserveAspectRatio="none"
-      className="w-full h-full block"
-      aria-hidden="true"
-    >
-      <rect
-        x="2"
-        y="4"
-        width="176"
-        height="8"
-        rx="2"
-        fill={palette.fillAccent}
-        stroke={palette.strokeColor}
-        strokeWidth="1.2"
-      />
-      <rect
-        x="130"
-        y="12"
-        width="40"
-        height="52"
-        rx="1.5"
-        fill={palette.fillMain}
-        stroke={palette.strokeColor}
-        strokeWidth="1.1"
-      />
-      <line x1="135" y1="29" x2="165" y2="29" stroke={palette.strokeColor} strokeWidth="0.9" />
-      <line x1="135" y1="46" x2="165" y2="46" stroke={palette.strokeColor} strokeWidth="0.9" />
-      <rect x="10" y="12" width="5" height="63" fill={palette.strokeColor} />
-      <rect x="165" y="64" width="5" height="11" fill={palette.strokeColor} />
-      <rect x="130" y="64" width="5" height="11" fill={palette.strokeColor} />
-    </svg>
-  );
-}
-
 function DimensionStepper({
   label,
   value,
@@ -1709,6 +1666,96 @@ const FINISH_GRID_ORDER: FinishId[] = [
   'lamina-tubo',
 ];
 
+const COMPACT_FINISH_LABELS: Record<FinishId, string> = {
+  'algarrobo-paspartu': 'Claro + pasp.',
+  'algarrobo-sangre': 'Claro',
+  'algarrobo-ahumado': 'Oscuro + pasp.',
+  'algarrobo-ahumado-sangre': 'Oscuro',
+  'lamina-tubo': 'Lámina',
+};
+
+function CompactFinishSwatch({ finishId }: { finishId: FinishId }) {
+  if (finishId === 'lamina-tubo') {
+    return (
+      <span
+        aria-hidden="true"
+        className="w-6 h-7 rounded-[2px] border border-dashed border-ink/45 bg-white flex items-center justify-center shrink-0 p-[2px]"
+      >
+        <span className="w-full h-full rounded-[1px] bg-gradient-to-br from-[#C8B9A6] via-[#8F7A65] to-[#5C4B3B] block" />
+      </span>
+    );
+  }
+
+  const isSmoked =
+    finishId === 'algarrobo-ahumado' || finishId === 'algarrobo-ahumado-sangre';
+  const hasPaspartu =
+    finishId === 'algarrobo-paspartu' || finishId === 'algarrobo-ahumado';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`w-6 h-7 rounded-[2px] p-[2.5px] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.18)] ${
+        isSmoked ? 'wood-smoked' : 'wood-natural'
+      }`}
+    >
+      <span
+        className={`w-full h-full flex items-center justify-center overflow-hidden ${
+          hasPaspartu ? 'bg-[#F8F6F1] p-[2px]' : 'bg-transparent'
+        }`}
+      >
+        <span className="w-full h-full block bg-gradient-to-br from-[#C8B9A6] via-[#8F7A65] to-[#5C4B3B]" />
+      </span>
+    </span>
+  );
+}
+
+function CompactFinishRow({
+  selectedFinish,
+  onSelect,
+  testIdPrefix,
+}: {
+  selectedFinish: FinishId | null;
+  onSelect: (finishId: FinishId) => void;
+  testIdPrefix?: string;
+}) {
+  const ordered = FINISH_GRID_ORDER.map((id) =>
+    FINISH_OPTIONS.find((f) => f.id === id),
+  ).filter((f): f is NonNullable<typeof f> => Boolean(f));
+
+  return (
+    <div className="grid grid-cols-5 gap-1">
+      {ordered.map((fin) => {
+        const active = selectedFinish === fin.id;
+        return (
+          <button
+            key={fin.id}
+            type="button"
+            data-testid={testIdPrefix ? `${testIdPrefix}-${fin.id}` : undefined}
+            aria-label={fin.name}
+            aria-pressed={active}
+            title={fin.name}
+            onClick={() => onSelect(fin.id)}
+            className={`min-w-0 px-0.5 py-1.5 rounded-lg flex flex-col items-center justify-start gap-1 transition-all cursor-pointer ${
+              active
+                ? 'border-[1.5px] border-ink bg-linen text-ink shadow-2xs'
+                : 'border border-hairline bg-alabaster hover:border-ink/40 hover:bg-linen/40 text-ink/85'
+            }`}
+          >
+            <CompactFinishSwatch finishId={fin.id} />
+            <span
+              className={`text-[9.5px] sm:text-[10px] leading-[1.15] text-center tracking-[-0.01em] line-clamp-2 ${
+                active ? 'font-semibold text-ink' : 'font-medium text-muted'
+              }`}
+            >
+              {COMPACT_FINISH_LABELS[fin.id]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function FinishOptionGrid({
   selectedFinish,
   onSelect,
@@ -1785,11 +1832,28 @@ export function WallBuilderView({
     buildFramesFromTemplate(initialTemplate),
   );
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
-  const [mobileEditorOpen, setMobileEditorOpen] = useState<boolean>(false);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState<boolean>(false);
+  const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [showHintBar, setShowHintBar] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('fjp_wall_hint_dismissed') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [hasChanges, setHasChanges] = useState<boolean>(false);
 
+  const dismissHintBar = () => {
+    setShowHintBar(false);
+    try {
+      sessionStorage.setItem('fjp_wall_hint_dismissed', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const [activeTab, setActiveTab] = useState<BuilderPanelTab>('diseno');
+  const [finishScope, setFinishScope] = useState<'all' | 'single'>('all');
 
   const [pickerState, setPickerState] = useState<PickerModalState | null>(null);
   const [pickerSeries, setPickerSeries] = useState<PickerSeriesFilter>('todas');
@@ -1809,7 +1873,7 @@ export function WallBuilderView({
   const stageCanvasRef = useRef<HTMLDivElement | null>(null);
   const fullscreenCanvasRef = useRef<HTMLDivElement | null>(null);
   const fullscreenContainerRef = useRef<HTMLDivElement | null>(null);
-  const desktopEditorRef = useRef<HTMLDivElement | null>(null);
+  const inlineEditorRef = useRef<HTMLDivElement | null>(null);
   const templatesStripRef = useRef<HTMLDivElement | null>(null);
   const stripDragRef = useRef<{
     pointerId: number;
@@ -1853,7 +1917,6 @@ export function WallBuilderView({
     setLayoutMode('auto');
     setUserAdjustedHeight(false);
     setSelectedUid(loadedFrames[0]?.uid ?? null);
-    setMobileEditorOpen(false);
     setConfig({
       widthCm: 280,
       heightCm: 250,
@@ -1906,7 +1969,7 @@ export function WallBuilderView({
     const body = document.body;
     const prevHtmlOverflow = html.style.overflow;
     const prevBodyOverflow = body.style.overflow;
-    const overlayOpen = Boolean(pickerState) || isFullscreenOpen || mobileEditorOpen;
+    const overlayOpen = Boolean(pickerState) || isFullscreenOpen || isHelpOpen;
 
     const applyLock = () => {
       if (overlayOpen || window.innerWidth < 1024) {
@@ -1925,7 +1988,7 @@ export function WallBuilderView({
       html.style.overflow = prevHtmlOverflow;
       body.style.overflow = prevBodyOverflow;
     };
-  }, [pickerState, isFullscreenOpen, mobileEditorOpen]);
+  }, [pickerState, isFullscreenOpen, isHelpOpen]);
 
   // Medir contenedor de vista en grande para respetar escala real sin deformar
   useLayoutEffect(() => {
@@ -1989,25 +2052,25 @@ export function WallBuilderView({
     };
   }, [activeTab]);
 
-  // Cerrar selector de obras, vista en grande, editor móvil o modo intercambio con Escape
+  // Cerrar selector de obras, vista en grande, guía o modo intercambio con Escape
   useEffect(() => {
-    if (!pickerState && !isFullscreenOpen && !mobileEditorOpen && !swapSourceUid) return;
+    if (!pickerState && !isFullscreenOpen && !isHelpOpen && !swapSourceUid) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (pickerState) {
           setPickerState(null);
+        } else if (isHelpOpen) {
+          setIsHelpOpen(false);
         } else if (isFullscreenOpen) {
           setIsFullscreenOpen(false);
         } else if (swapSourceUid) {
           setSwapSourceUid(null);
-        } else if (mobileEditorOpen) {
-          setMobileEditorOpen(false);
         }
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [pickerState, isFullscreenOpen, mobileEditorOpen, swapSourceUid]);
+  }, [pickerState, isFullscreenOpen, isHelpOpen, swapSourceUid]);
 
   const activeTemplate = useMemo(
     () => getGalleryTemplateById(activeTemplateId),
@@ -2031,7 +2094,8 @@ export function WallBuilderView({
     [metrics.placedFrames],
   );
 
-  const roomSpec = NATIVE_ROOM_SPECS[config.environment];
+  const activePhotoSceneId = resolveWallPhotoSceneId(config.environment, config.showFurniture);
+  const activePhotoScene = WALL_PHOTO_SCENES[activePhotoSceneId];
   const activeWallPreset = useMemo(
     () =>
       WALL_COLOR_PRESETS.find(
@@ -2040,98 +2104,95 @@ export function WallBuilderView({
     [wallColorHex],
   );
   const effectiveIsDark = useMemo(() => isWallColorDark(wallColorHex), [wallColorHex]);
-  const effectiveWallBg = useMemo(
-    () => buildArchitecturalWallBackground(wallColorHex, effectiveIsDark),
-    [wallColorHex, effectiveIsDark],
-  );
-  const effectiveOuterWallBg = useMemo(
-    () =>
-      effectiveIsDark
-        ? mixHex(wallColorHex, '#000000', 0.42)
-        : mixHex(wallColorHex, '#2A231C', 0.14),
-    [wallColorHex, effectiveIsDark],
-  );
-  const effectiveBaseboardBg = useMemo(
-    () =>
-      effectiveIsDark
-        ? mixHex(wallColorHex, '#000000', 0.55)
-        : mixHex(wallColorHex, '#3A3026', 0.16),
+  const photoWallTint = useMemo(
+    () => computePhotoWallTint(wallColorHex, effectiveIsDark),
     [wallColorHex, effectiveIsDark],
   );
   const effectiveFrameShadow = effectiveIsDark
-    ? '0 14px 30px rgba(0, 0, 0, 0.62), 0 4px 10px rgba(0, 0, 0, 0.42)'
-    : '6px 12px 22px rgba(24, 19, 14, 0.26), 2px 4px 8px rgba(24, 19, 14, 0.14)';
+    ? activePhotoScene.frameShadowDark
+    : activePhotoScene.frameShadowLight;
 
-  // Encuadre inteligente adaptativo que aprovecha todo el lienzo en móvil, tablet y PC
+  const lastAutoOffsetRef = useRef<{ sceneId: WallPhotoSceneId; offsetYCm: number }>({
+    sceneId: activePhotoSceneId,
+    offsetYCm: 0,
+  });
+
+  // Escala real 1:1 acoplada exactamente al encuadre 4:3 de la foto real del ambiente
   const computeWallView = (targetW: number, targetH: number) => {
-    const boxW = Math.max(240, targetW);
-    const boxH = Math.max(220, targetH);
-    const wallCenterX = config.widthCm / 2;
+    const rawW = Math.max(200, targetW);
+    const rawH = Math.max(150, targetH);
+    const fitScale = Math.min(rawW / PHOTO_NATIVE_ASPECT, rawH);
+    const boxWidthPx = fitScale * PHOTO_NATIVE_ASPECT;
+    const boxHeightPx = fitScale;
 
-    if (layoutMode === 'free' || userAdjustedWall || metrics.placedFrames.length === 0) {
-      const spanW = Math.max(
-        config.widthCm,
-        metrics.placedFrames.length > 0 ? metrics.maxRightCm - metrics.minLeftCm + 20 : 0,
-      );
-      const spanH = Math.max(
-        config.heightCm,
-        metrics.placedFrames.length > 0 ? metrics.maxTopCm + 22 : 0,
-      );
-      const scale = Math.min(boxW / spanW, boxH / spanH);
-      const viewWidthCm = boxW / scale;
-      const viewHeightCm = boxH / scale;
-      return {
-        scalePxPerCm: scale,
-        leftCm: wallCenterX - viewWidthCm / 2,
-        widthCm: viewWidthCm,
-        bottomCm: 0,
-        heightCm: viewHeightCm,
-        topCm: viewHeightCm,
+    const viewWidthCm = activePhotoScene.frameWidthCm;
+    const viewHeightCm = activePhotoScene.frameHeightCm;
+    const scalePxPerCm = boxWidthPx / viewWidthCm;
+
+    const safeTopCm = viewHeightCm * (1 - activePhotoScene.safeTopPct / 100);
+    const safeBottomCm = viewHeightCm * (1 - activePhotoScene.safeBottomPct / 100);
+    const safeCenterYCm = (safeTopCm + safeBottomCm) / 2;
+
+    const baseHangingY = activeTemplate?.hangingHeightCm ?? 145;
+    const userHeightDelta = userAdjustedHeight ? config.hangingHeightCm - baseHangingY : 0;
+
+    let originOffsetYCm: number;
+    if (layoutMode === 'auto' && metrics.placedFrames.length > 0) {
+      const compCenterY = (metrics.minBottomCm + metrics.maxTopCm) / 2;
+      originOffsetYCm = safeCenterYCm - compCenterY + userHeightDelta;
+      // Garantizar aire limpio sobre el respaldo del mueble cuando la plantilla es muy alta
+      if (metrics.minBottomCm + originOffsetYCm < safeBottomCm + 2) {
+        originOffsetYCm = safeBottomCm + 2 - metrics.minBottomCm;
+      }
+      if (metrics.maxTopCm + originOffsetYCm > viewHeightCm - 3) {
+        originOffsetYCm = viewHeightCm - 3 - metrics.maxTopCm;
+      }
+      lastAutoOffsetRef.current = {
+        sceneId: activePhotoSceneId,
+        offsetYCm: originOffsetYCm,
+      };
+    } else if (lastAutoOffsetRef.current.sceneId === activePhotoSceneId) {
+      originOffsetYCm = lastAutoOffsetRef.current.offsetYCm;
+    } else {
+      originOffsetYCm = safeCenterYCm - baseHangingY + userHeightDelta;
+      lastAutoOffsetRef.current = {
+        sceneId: activePhotoSceneId,
+        offsetYCm: originOffsetYCm,
       };
     }
 
-    const shelfPadBottom = metrics.floatingShelf ? metrics.floatingShelf.h + 4 : 0;
-    const compLeft = Math.min(
-      metrics.minLeftCm,
-      metrics.floatingShelf ? metrics.floatingShelf.cx - metrics.floatingShelf.w / 2 : Infinity,
-    );
-    const compRight = Math.max(
-      metrics.maxRightCm,
-      metrics.floatingShelf ? metrics.floatingShelf.cx + metrics.floatingShelf.w / 2 : -Infinity,
-    );
-    const compCenterX = (compLeft + compRight) / 2;
-    const compWidth = Math.max(1, compRight - compLeft);
-
-    const furnitureLeft = config.showFurniture ? wallCenterX - roomSpec.widthCm / 2 : compLeft;
-    const furnitureRight = config.showFurniture ? wallCenterX + roomSpec.widthCm / 2 : compRight;
-    const spanLeft = Math.min(compLeft - 8, furnitureLeft - 4);
-    const spanRight = Math.max(compRight + 8, furnitureRight + 4);
-    const focusCenterX = (spanLeft + spanRight) / 2;
-    const needWidthCm = Math.max(120, spanRight - spanLeft, compWidth + 18);
-
-    const topContent = metrics.maxTopCm;
-    const minTopHeadroom = topContent + 18;
-    const furnitureFocusTop = config.showFurniture ? roomSpec.heightCm + 95 : 175;
-    const needHeightCm = Math.max(155, minTopHeadroom, furnitureFocusTop) + shelfPadBottom;
-
-    const scale = Math.min(boxW / needWidthCm, boxH / needHeightCm);
-    const viewWidthCm = boxW / scale;
-    const viewHeightCm = boxH / scale;
-    const centerX = config.showFurniture ? focusCenterX : compCenterX;
+    const leftCm =
+      config.widthCm / 2 - viewWidthCm * (activePhotoScene.centerXPct / 100);
+    const topCm = viewHeightCm - originOffsetYCm;
 
     return {
-      scalePxPerCm: scale,
-      leftCm: centerX - viewWidthCm / 2,
+      scalePxPerCm,
+      leftCm,
       widthCm: viewWidthCm,
-      bottomCm: 0,
+      bottomCm: -originOffsetYCm,
       heightCm: viewHeightCm,
-      topCm: viewHeightCm,
+      topCm,
+      boxWidthPx,
+      boxHeightPx,
     };
   };
 
   const wallView = useMemo(
     () => computeWallView(stageSize.width, stageSize.height),
-    [stageSize.width, stageSize.height, config.widthCm, config.heightCm, config.showFurniture, layoutMode, userAdjustedWall, metrics, roomSpec.widthCm, roomSpec.heightCm],
+    [
+      stageSize.width,
+      stageSize.height,
+      activePhotoScene,
+      activePhotoSceneId,
+      activeTemplate?.hangingHeightCm,
+      config.widthCm,
+      config.hangingHeightCm,
+      userAdjustedHeight,
+      layoutMode,
+      metrics.placedFrames.length,
+      metrics.minBottomCm,
+      metrics.maxTopCm,
+    ],
   );
 
   const fullscreenWallView = useMemo(
@@ -2145,7 +2206,10 @@ export function WallBuilderView({
   const pxPerCm = wallView.scalePxPerCm;
 
   const selectedPlacedFrame: PlacedWallFrame | null = useMemo(
-    () => metrics.placedFrames.find((pf) => pf.item.uid === selectedUid) ?? null,
+    () =>
+      metrics.placedFrames.find((pf) => pf.item.uid === selectedUid) ??
+      metrics.placedFrames[0] ??
+      null,
     [metrics.placedFrames, selectedUid],
   );
 
@@ -2166,7 +2230,6 @@ export function WallBuilderView({
       );
       setLayoutMode('free');
       setHasChanges(true);
-      setMobileEditorOpen(false);
       setSwapSourceUid(null);
       setSwapHoverUid(null);
       swapHoverUidRef.current = null;
@@ -2195,7 +2258,6 @@ export function WallBuilderView({
     setUserAdjustedWall(false);
     setHasChanges(false);
     setSelectedUid(null);
-    setMobileEditorOpen(false);
     setSnapGuides({ xCm: [], yCm: [] });
     setDraggingUid(null);
     setSwapSourceUid(null);
@@ -2263,7 +2325,6 @@ export function WallBuilderView({
     setActiveTemplateId(target.id);
     setFrames(buildFramesFromTemplate(target, chosenFinish));
     setSelectedUid(null);
-    setMobileEditorOpen(false);
     setSwapSourceUid(null);
     setSwapHoverUid(null);
     swapHoverUidRef.current = null;
@@ -2285,7 +2346,10 @@ export function WallBuilderView({
     });
   };
 
-  const handleSelectFrame = (uid: string, openMobileSheet = true) => {
+  const handleSelectFrame = (uid: string, scrollToEditor = false) => {
+    if (showHintBar) {
+      dismissHintBar();
+    }
     if (swapSourceUid) {
       if (swapSourceUid !== uid) {
         swapFrameArtworks(swapSourceUid, uid);
@@ -2295,10 +2359,16 @@ export function WallBuilderView({
       return;
     }
     setSelectedUid(uid);
-    if (isNarrowViewport && openMobileSheet && layoutMode === 'auto') {
-      setMobileEditorOpen(true);
-    } else if (!isNarrowViewport) {
+    if (scrollToEditor) {
       setActiveTab('diseno');
+      if (isNarrowViewport && inlineEditorRef.current) {
+        window.requestAnimationFrame(() => {
+          inlineEditorRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+          });
+        });
+      }
     }
   };
 
@@ -2563,6 +2633,7 @@ export function WallBuilderView({
 
   const handleCenterSelectedFrame = () => {
     if (!selectedPlacedFrame) return;
+    const roomSpec = NATIVE_ROOM_SPECS[config.environment];
     const targetCx = roundHalfCm(config.widthCm / 2);
     const targetCy = roundHalfCm(
       config.showFurniture
@@ -2674,10 +2745,12 @@ export function WallBuilderView({
   const handleUpdateSelectedFrame = (
     patch: Partial<Pick<BuilderFrameItem, 'size' | 'finish'>>,
   ) => {
-    if (!selectedUid) return;
+    const targetUid = selectedUid ?? metrics.placedFrames[0]?.item.uid ?? null;
+    if (!targetUid) return;
+    setSelectedUid(targetUid);
     setHasChanges(true);
     setFrames((prev) =>
-      prev.map((item) => (item.uid === selectedUid ? { ...item, ...patch } : item)),
+      prev.map((item) => (item.uid === targetUid ? { ...item, ...patch } : item)),
     );
   };
 
@@ -2734,7 +2807,6 @@ export function WallBuilderView({
       const next = prev.filter((item) => item.uid !== uid);
       if (selectedUid === uid) {
         setSelectedUid(next[0]?.uid ?? null);
-        if (next.length === 0) setMobileEditorOpen(false);
       }
       return next;
     });
@@ -2799,46 +2871,108 @@ export function WallBuilderView({
     ? calculateItemPrice(pickerEffectiveSize, pickerState.finish)
     : 0;
 
-  // Editor reutilizable de medida y marco (inline en escritorio + bottom sheet en celular)
-  const renderSelectedEditorBody = (pf: PlacedWallFrame, isMobileSheet = false) => {
-    const activeFinishName =
-      FINISH_OPTIONS.find((f) => f.id === pf.item.finish)?.name || pf.item.finish;
+  // Editor inline siempre visible debajo de las plantillas en "Diseño" (nunca tapa la vista previa)
+  const renderSelectedEditorBody = (pf: PlacedWallFrame) => {
+    const allSameFinish =
+      frames.length > 0 && frames.every((f) => f.finish === frames[0].finish);
+    const activeFinishForScope: FinishId | null =
+      finishScope === 'all' ? (allSameFinish ? frames[0].finish : null) : pf.item.finish;
+    const activeFinishLabel = activeFinishForScope
+      ? FINISH_OPTIONS.find((f) => f.id === activeFinishForScope)?.name || activeFinishForScope
+      : 'Mixto';
     const limited = isLimitedSize(pf.item.size);
+    const isSwappingThis = swapSourceUid === pf.item.uid;
 
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Selector rápido de cuadros cuando hay 2 o más en la pared */}
+        {metrics.placedFrames.length >= 2 && (
+          <div
+            role="tablist"
+            aria-label="Elegir cuadro para editar"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          >
+            {metrics.placedFrames.map((itemPf, idx) => {
+              const isCurrent = itemPf.item.uid === pf.item.uid;
+              return (
+                <button
+                  key={itemPf.item.uid}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  data-testid={`wall-editor-select-${idx}`}
+                  onClick={() => handleSelectFrame(itemPf.item.uid, false)}
+                  className={`h-7 px-2.5 rounded-full text-[11.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'bg-ink text-alabaster font-semibold'
+                      : 'border border-hairline bg-alabaster text-ink hover:border-ink/40 font-medium'
+                  }`}
+                >
+                  Cuadro {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Encabezado limpio en dos filas: obra/medida/precio arriba + acciones compactas en 1 fila */}
+        <div className="space-y-2">
+          {/* Fila 1: Miniatura + nombre completo (sin recortar), medida exterior en 1 línea y precio */}
+          <div className="flex items-start gap-2.5">
             <img
               src={pf.artwork.pureImage || pf.artwork.image}
               alt={pf.artwork.title}
-              className="w-10 h-12 rounded-md object-cover border border-hairline shrink-0"
+              className="w-12 h-14 rounded-lg object-cover border border-hairline shrink-0"
             />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink truncate">{pf.artwork.title}</p>
-              <p className="text-xs text-muted tabular-nums">
-                Exterior: {pf.outerLabel} ·{' '}
-                <strong className="text-ink font-semibold">{formatARS(pf.unitPrice)}</strong>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-[14px] sm:text-[15px] font-semibold text-ink leading-snug">
+                {pf.artwork.title}
               </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <p className="text-[11.5px] text-muted tabular-nums whitespace-nowrap">
+                  Exterior: {pf.outerLabel}
+                </p>
+                <p className="text-[14.5px] font-serif font-semibold text-ink tabular-nums leading-tight">
+                  {formatARS(pf.unitPrice)}
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Fila 2: Cambiar obra + Intercambiar + Duplicar + Eliminar en una sola fila compacta */}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => openReplacePicker(pf)}
               data-testid="wall-edit-change-artwork"
-              className="min-h-[36px] px-2.5 rounded-lg border border-hairline bg-linen/70 hover:bg-linen text-xs font-semibold text-ink transition-colors whitespace-nowrap cursor-pointer"
+              className="flex-1 min-w-0 h-9 px-2.5 rounded-lg border border-hairline bg-linen/80 hover:bg-linen text-xs font-semibold text-ink transition-colors whitespace-nowrap truncate cursor-pointer"
             >
               Cambiar obra
             </button>
+            {metrics.placedFrames.length >= 2 && (
+              <button
+                type="button"
+                data-testid="wall-swap-photo-btn"
+                onClick={() => {
+                  setSwapSourceUid(isSwappingThis ? null : pf.item.uid);
+                }}
+                aria-pressed={isSwappingThis}
+                className={`h-9 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isSwappingThis
+                    ? 'bg-ink text-alabaster'
+                    : 'border border-algarrobo/45 bg-alabaster text-algarrobo hover:bg-algarrobo hover:text-alabaster'
+                }`}
+              >
+                {isSwappingThis ? 'Cancelar' : 'Intercambiar'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => handleDuplicateFrame(pf.item.uid)}
               disabled={frames.length >= MAX_WALL_FRAMES}
               aria-label="Duplicar cuadro seleccionado"
               title="Duplicar"
-              className="min-h-[36px] w-9 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-40 text-ink flex items-center justify-center transition-colors cursor-pointer"
+              className="h-9 w-9 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-40 text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
                 <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -2850,98 +2984,108 @@ export function WallBuilderView({
               onClick={() => handleDeleteFrame(pf.item.uid)}
               aria-label="Eliminar cuadro seleccionado"
               title="Eliminar"
-              className="min-h-[36px] w-9 rounded-lg border border-hairline bg-alabaster hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center transition-colors cursor-pointer"
+              className="h-9 w-9 rounded-lg border border-hairline bg-alabaster hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
-            {isMobileSheet && (
-              <button
-                type="button"
-                onClick={() => setMobileEditorOpen(false)}
-                aria-label="Cerrar editor de cuadro"
-                className="min-h-[36px] px-2.5 rounded-lg bg-ink text-alabaster text-xs font-semibold cursor-pointer"
-              >
-                Listo
-              </button>
-            )}
           </div>
+          {isSwappingThis && (
+            <p className="text-[11px] font-medium text-algarrobo leading-tight">
+              Tocá otro cuadro en la pared para intercambiar las fotos.
+            </p>
+          )}
         </div>
 
-        {/* Intercambio rápido de ubicación de foto entre cuadros de la plantilla */}
-        {metrics.placedFrames.length >= 2 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-alabaster px-2.5 py-2">
-            <span className="text-[11.5px] text-muted leading-snug">
-              {swapSourceUid === pf.item.uid
-                ? 'Tocá otro cuadro en la pared para intercambiar.'
-                : '¿Querés mover esta foto a otro cuadro?'}
-            </span>
-            <button
-              type="button"
-              data-testid="wall-swap-photo-btn"
-              onClick={() => {
-                if (swapSourceUid === pf.item.uid) {
-                  setSwapSourceUid(null);
-                } else {
-                  setSwapSourceUid(pf.item.uid);
-                  if (isMobileSheet) setMobileEditorOpen(false);
-                }
-              }}
-              className={`h-7 px-2.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                swapSourceUid === pf.item.uid
-                  ? 'bg-ink text-alabaster'
-                  : 'border border-algarrobo/45 bg-linen/70 text-algarrobo hover:bg-algarrobo hover:text-alabaster'
-              }`}
+        {/* Selector único y compacto de marco (Toda la pared | Solo este cuadro) */}
+        <div className="space-y-1.5 pt-2 border-t border-hairline/75">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11.5px] text-muted min-w-0 truncate">
+              Marco:{' '}
+              <span className="text-ink font-medium">{activeFinishLabel}</span>
+            </p>
+            <div
+              role="group"
+              aria-label="Aplicar marco a"
+              className="inline-flex items-center rounded-full border border-hairline bg-alabaster p-0.5 shrink-0"
             >
-              {swapSourceUid === pf.item.uid ? 'Cancelar' : 'Intercambiar lugar'}
-            </button>
+              <button
+                type="button"
+                data-testid="wall-finish-scope-all"
+                aria-pressed={finishScope === 'all'}
+                onClick={() => setFinishScope('all')}
+                className={`h-6 px-2 rounded-full text-[10.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                  finishScope === 'all'
+                    ? 'bg-ink text-alabaster font-semibold'
+                    : 'text-muted hover:text-ink font-medium'
+                }`}
+              >
+                Toda la pared
+              </button>
+              <button
+                type="button"
+                data-testid="wall-finish-scope-single"
+                aria-pressed={finishScope === 'single'}
+                onClick={() => setFinishScope('single')}
+                className={`h-6 px-2 rounded-full text-[10.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                  finishScope === 'single'
+                    ? 'bg-ink text-alabaster font-semibold'
+                    : 'text-muted hover:text-ink font-medium'
+                }`}
+              >
+                Solo este cuadro
+              </button>
+            </div>
           </div>
-        )}
-
-        {/* Selector simétrico 2 columnas de marco / terminación */}
-        <div className="space-y-1.5">
-          <p className="text-xs text-muted">
-            Marco: <strong className="text-ink font-semibold">{activeFinishName}</strong>
-          </p>
-          <FinishOptionGrid
-            selectedFinish={pf.item.finish}
-            onSelect={(finishId) => handleUpdateSelectedFrame({ finish: finishId })}
+          <CompactFinishRow
+            selectedFinish={activeFinishForScope}
+            testIdPrefix="wall-finish"
+            onSelect={(finishId) => {
+              if (finishScope === 'all') {
+                handleApplyFinishToAll(finishId);
+              } else {
+                handleUpdateSelectedFrame({ finish: finishId });
+              }
+            }}
           />
         </div>
 
-        {/* Selector rápido de las 5 medidas reales */}
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs">
+        {/* Selector compacto de las 5 medidas reales en una sola fila */}
+        <div className="space-y-1.5 pt-2 border-t border-hairline/75">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11.5px]">
             <p className="text-muted tabular-nums">
-              Medidas:{' '}
+              Medida:{' '}
               <strong className="text-ink font-semibold">
                 {SIZE_PRICES[pf.item.size]?.label}
               </strong>
-              <span> · Final {pf.outerLabel}</span>
             </p>
             {limited && (
-              <span className="text-[11.5px] font-semibold text-algarrobo">
-                Edición limitada numerada · 15 ejemplares
+              <span className="text-[10.5px] font-semibold text-algarrobo">
+                Edición limitada · 15 ejemplares
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="grid grid-cols-5 gap-1">
             {SIZE_KEYS.map((sizeKey) => {
-              if (!isSizeAvailableForArtwork(pf.artwork, sizeKey)) return null;
+              const available = isSizeAvailableForArtwork(pf.artwork, sizeKey);
               const active = pf.item.size === sizeKey;
+              const shortLabel = SIZE_PRICES[sizeKey].label
+                .replace(/\s*cm$/i, '')
+                .replace(/\s*×\s*/g, '×');
               return (
                 <button
                   key={sizeKey}
                   type="button"
+                  disabled={!available}
                   onClick={() => handleUpdateSelectedFrame({ size: sizeKey })}
-                  className={`h-8 px-2.5 rounded-md text-xs tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-8 px-1 rounded-lg text-[11px] tabular-nums whitespace-nowrap transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                     active
                       ? 'border-[1.5px] border-ink bg-linen text-ink font-semibold'
                       : 'border border-hairline bg-alabaster hover:border-ink/45 text-ink font-normal'
                   }`}
                 >
-                  {SIZE_PRICES[sizeKey].label}
+                  {shortLabel}
                 </button>
               );
             })}
@@ -3003,16 +3147,11 @@ export function WallBuilderView({
     }
   };
 
-  // PESTAÑA 1: "Diseño" (Plantillas en tira horizontal deslizable + Material para toda la pared + Editor inline desktop)
+  // PESTAÑA 1: "Diseño" (Plantillas en tira horizontal deslizable; el editor único de cuadro y marco va debajo)
   const renderDesignTab = () => {
-    const activeGlobalFinish =
-      frames.length > 0 && frames.every((f) => f.finish === frames[0].finish)
-        ? frames[0].finish
-        : null;
-
     return (
-      <div data-testid="wall-design-panel" className="space-y-2.5">
-        {/* Bloque A: Tira horizontal deslizable (touch, mouse drag y flechas) de las 10 plantillas */}
+      <div data-testid="wall-design-panel" className="space-y-1.5">
+        {/* Tira horizontal deslizable (touch, mouse drag y flechas) de las 10 plantillas */}
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-1.5 min-w-0">
@@ -3130,27 +3269,6 @@ export function WallBuilderView({
             </div>
           </div>
         </div>
-
-        {/* Bloque B: Material para toda la pared */}
-        <div className="space-y-1.5 pt-2 border-t border-hairline">
-          <p className="text-xs font-semibold text-ink">Material para toda la pared</p>
-          <FinishOptionGrid
-            selectedFinish={activeGlobalFinish}
-            onSelect={handleApplyFinishToAll}
-            testIdPrefix="wall-global-finish"
-          />
-        </div>
-
-        {/* Editor inline del cuadro seleccionado (escritorio) */}
-        {selectedPlacedFrame && (
-          <div
-            ref={desktopEditorRef}
-            data-testid="wall-selected-editor"
-            className="hidden lg:block rounded-xl border border-algarrobo/35 bg-linen/45 p-2.5"
-          >
-            {renderSelectedEditorBody(selectedPlacedFrame, false)}
-          </div>
-        )}
       </div>
     );
   };
@@ -3192,14 +3310,23 @@ export function WallBuilderView({
                   showFurniture: nextFurniture.showFurniture,
                 }));
               }}
-              className={`h-7 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`h-7 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 config.showFurniture
-                  ? 'border border-ink/35 bg-linen text-ink font-semibold hover:border-ink/60'
+                  ? 'border border-ink/30 bg-linen/90 text-ink font-semibold hover:border-ink/55 hover:bg-linen'
                   : 'border border-hairline bg-alabaster text-muted hover:text-ink hover:border-ink/40'
               }`}
             >
-              <span>{currentFurniture.label}</span>
-              <span aria-hidden="true" className="text-[10px] opacity-65">↻</span>
+              <span>Mueble: {currentFurniture.label}</span>
+              <svg
+                className="w-3 h-3 opacity-75 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
             </button>
           </div>
 
@@ -3341,149 +3468,13 @@ export function WallBuilderView({
             }}
           />
         </div>
-
-        {/* Bloque C: Lista compacta de Tus cuadros */}
-        <div className="space-y-1.5 pt-2 border-t border-hairline">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted">
-            <span className="tabular-nums">
-              {metrics.placedFrames.length === 0
-                ? 'Todavía no colocaste obras.'
-                : `${metrics.placedFrames.length} de ${MAX_WALL_FRAMES} cuadros · Tocá uno para editar`}
-            </span>
-            {metrics.placedFrames.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFrames([]);
-                  setSelectedUid(null);
-                  setMobileEditorOpen(false);
-                  setActiveTemplateId(null);
-                  setHasChanges(true);
-                }}
-                className="text-xs text-muted hover:text-ink underline underline-offset-2 shrink-0 cursor-pointer"
-              >
-                Vaciar
-              </button>
-            )}
-          </div>
-
-          {metrics.placedFrames.length >= 4 && !activeTemplate && layoutMode === 'auto' && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-linen/45 px-3 py-2">
-              <span className="text-xs font-semibold text-muted">Disposición</span>
-              <div className="inline-flex items-center gap-1">
-                {(
-                  [
-                    { id: 'row', label: 'En fila' },
-                    { id: 'grid', label: 'En grilla' },
-                  ] as const
-                ).map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => {
-                      setHasChanges(true);
-                      setConfig((prev) => ({ ...prev, autoLayout: mode.id }));
-                    }}
-                    className={`h-7 px-2.5 rounded-md text-xs transition-colors cursor-pointer ${
-                      config.autoLayout === mode.id
-                        ? 'border-[1.5px] border-ink bg-linen text-ink font-semibold'
-                        : 'border border-hairline bg-alabaster text-muted hover:text-ink font-medium'
-                    }`}
-                  >
-                    {mode.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {metrics.placedFrames.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-hairline bg-linen/40 p-4 text-center space-y-2">
-              <p className="text-xs text-muted">Elegí una plantilla o usá "+ Cuadro".</p>
-              <button
-                type="button"
-                onClick={() => handleApplyTemplate(initialTemplate)}
-                className="text-xs font-semibold text-algarrobo hover:underline cursor-pointer"
-              >
-                Cargar {initialTemplate.shortName}
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5">
-              {metrics.placedFrames.map((pf, idx) => {
-                const isSelected = pf.item.uid === selectedUid;
-                const finishObj = FINISH_OPTIONS.find((f) => f.id === pf.item.finish);
-                return (
-                  <div
-                    key={pf.item.uid}
-                    className={`rounded-xl border p-1.5 flex items-center gap-2 transition-colors ${
-                      isSelected
-                        ? 'border-algarrobo bg-linen/80'
-                        : 'border-hairline bg-alabaster hover:bg-linen/40'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectFrame(pf.item.uid, true)}
-                      className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
-                    >
-                      <div className="relative w-9 h-11 rounded overflow-hidden bg-linen shrink-0 border border-hairline">
-                        <img
-                          src={pf.artwork.pureImage || pf.artwork.image}
-                          alt={pf.artwork.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-sm bg-ink/85 text-alabaster text-[9px] font-semibold flex items-center justify-center tabular-nums">
-                          {idx + 1}
-                        </span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-ink truncate">{pf.artwork.title}</p>
-                        <p className="text-[10.5px] text-muted truncate tabular-nums">
-                          {pf.outerLabel} · {finishObj?.name || pf.item.finish}
-                        </p>
-                      </div>
-                    </button>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicateFrame(pf.item.uid)}
-                        disabled={frames.length >= MAX_WALL_FRAMES}
-                        aria-label={`Duplicar ${pf.artwork.title}`}
-                        title="Duplicar"
-                        className="w-7 h-7 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-40 text-ink flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                          <rect x="9" y="9" width="11" height="11" rx="2" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFrame(pf.item.uid)}
-                        aria-label={`Eliminar ${pf.artwork.title}`}
-                        title="Quitar"
-                        className="w-7 h-7 rounded-lg border border-hairline bg-alabaster hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
     );
   };
 
-  // Render del escenario principal de pared ocupando el 100% del cuadro adaptativo
+  // Render del escenario principal de pared con foto real del ambiente a escala 1:1
   const renderWallStageCanvas = (isFullscreen = false) => {
     const activeView = isFullscreen ? fullscreenWallView : wallView;
-    const activeStageHeight = isFullscreen ? fullscreenSize.height : stageSize.height;
     const scalePxPerCm = activeView.scalePxPerCm;
     const toLeftPct = (xCm: number) => ((xCm - activeView.leftCm) / activeView.widthCm) * 100;
     const toTopPct = (yFromFloorCm: number) =>
@@ -3493,149 +3484,140 @@ export function WallBuilderView({
 
     const topFrameEdgePct =
       metrics.placedFrames.length > 0 ? toTopPct(metrics.maxTopCm) : 0;
-    const topClearancePx = (topFrameEdgePct / 100) * activeStageHeight;
-    const dimensionTopPx = Math.max(12, Math.round(topClearancePx - 20));
+    const topClearancePx = (topFrameEdgePct / 100) * activeView.boxHeightPx;
+    const dimBarHeightPx = 16;
+    const dimGapAboveFramesPx = isFullscreen ? 46 : 30;
+    const dimensionTopPx = Math.max(
+      8,
+      Math.round(topClearancePx - (dimGapAboveFramesPx + dimBarHeightPx)),
+    );
     const showTopDimension =
-      metrics.placedFrames.length > 0 && topClearancePx >= 24;
-    const furnitureLeftCm = config.widthCm / 2 - roomSpec.widthCm / 2;
-
-    const wallLeftPct = toLeftPct(0);
-    const wallWidthPct = toWidthPct(config.widthCm);
-    const wallTopPct = toTopPct(config.heightCm);
-    const wallHeightPct = toHeightPct(config.heightCm);
-    const showWallBoundsHint =
-      userAdjustedWall || layoutMode === 'free' || metrics.exceedsWidth || metrics.exceedsHeight;
+      metrics.placedFrames.length > 0 && topClearancePx >= dimBarHeightPx + 18;
 
     return (
       <div
-        ref={isFullscreen ? fullscreenCanvasRef : stageCanvasRef}
-        id={isFullscreen ? 'wall-builder-stage-fullscreen' : 'wall-builder-stage'}
-        data-testid={isFullscreen ? 'wall-builder-stage-fullscreen' : 'wall-builder-stage'}
-        data-protected-photo="true"
-        onClick={() => {
-          setSelectedUid(null);
-          setMobileEditorOpen(false);
-          setSwapSourceUid(null);
-        }}
-        style={{
-          background: showWallBoundsHint ? effectiveOuterWallBg : effectiveWallBg,
-          touchAction: layoutMode === 'free' ? 'none' : undefined,
-        }}
-        className={`relative w-full h-full overflow-hidden select-none transition-[background] duration-300 ${
-          layoutMode === 'free' ? 'touch-none overscroll-none' : ''
-        }`}
+        className="w-full h-full flex items-center justify-center bg-[#ECE8E0]"
       >
-        {/* Plano exacto de la pared configurada (Ancho × Alto en cm reales) */}
         <div
-          aria-hidden="true"
-          style={{
-            left: `${wallLeftPct}%`,
-            top: `${wallTopPct}%`,
-            width: `${wallWidthPct}%`,
-            height: `${wallHeightPct}%`,
-            background: effectiveWallBg,
+          ref={isFullscreen ? fullscreenCanvasRef : stageCanvasRef}
+          id={isFullscreen ? 'wall-builder-stage-fullscreen' : 'wall-builder-stage'}
+          data-testid={isFullscreen ? 'wall-builder-stage-fullscreen' : 'wall-builder-stage'}
+          data-protected-photo="true"
+          data-photo-scene={activePhotoScene.id}
+          onClick={() => {
+            setSelectedUid(null);
+            setSwapSourceUid(null);
           }}
-          className={`absolute pointer-events-none transition-[left,top,width,height,background] duration-200 ${
-            showWallBoundsHint
-              ? metrics.exceedsWidth || metrics.exceedsHeight
-                ? 'ring-1 ring-inset ring-red-500/75 shadow-sm'
-                : effectiveIsDark
-                  ? 'ring-1 ring-inset ring-amber-200/35 shadow-sm'
-                  : 'ring-1 ring-inset ring-ink/20 shadow-sm'
-              : ''
+          style={{
+            width: `${activeView.boxWidthPx}px`,
+            height: `${activeView.boxHeightPx}px`,
+            touchAction: layoutMode === 'free' ? 'none' : undefined,
+          }}
+          className={`relative shrink-0 overflow-hidden select-none bg-[#E8E2D8] ${
+            layoutMode === 'free' ? 'touch-none overscroll-none' : ''
           }`}
-        />
-
-        {/* Guías magnéticas al centrar/alinear en modo Mover libre */}
-        {snapGuides.xCm.map((xPos, idx) => (
-          <div
-            key={`snap-x-${idx}`}
-            aria-hidden="true"
-            style={{ left: `${toLeftPct(xPos)}%` }}
-            className={`absolute inset-y-0 w-0 border-l border-dashed pointer-events-none z-30 ${
-              effectiveIsDark ? 'border-amber-200/80' : 'border-algarrobo/75'
-            }`}
-          />
-        ))}
-        {snapGuides.yCm.map((yPos, idx) => (
-          <div
-            key={`snap-y-${idx}`}
-            aria-hidden="true"
-            style={{ top: `${toTopPct(yPos)}%` }}
-            className={`absolute inset-x-0 h-0 border-t border-dashed pointer-events-none z-30 ${
-              effectiveIsDark ? 'border-amber-200/80' : 'border-algarrobo/75'
-            }`}
-          />
-        ))}
-
-        {/* Cota superior de ancho total siempre separada del borde superior de los marcos */}
-        {showTopDimension && (
+        >
+          {/* Fotografía real del ambiente + teñido multiply solo sobre la pared */}
           <div
             aria-hidden="true"
             style={{
-              left: `${clamp(toLeftPct(metrics.minLeftCm), 2, 96)}%`,
-              width: `${clamp(toWidthPct(metrics.compositionWidthCm), 14, 96)}%`,
-              top: `${dimensionTopPx}px`,
+              transform:
+                activePhotoScene.imgScale !== 1
+                  ? `scale(${activePhotoScene.imgScale})`
+                  : undefined,
+              transformOrigin: activePhotoScene.imgOrigin,
             }}
-            className={`absolute flex items-center pointer-events-none z-[8] ${
-              metrics.exceedsWidth
-                ? 'text-red-500'
-                : effectiveIsDark
-                  ? 'text-amber-200/95'
-                  : 'text-algarrobo'
-            }`}
+            className="absolute inset-0 pointer-events-none"
           >
-            <span className="w-[1px] h-2 bg-current shrink-0" />
-            <span className="flex-1 h-[1px] bg-current/60" />
-            <span
-              className={`px-1.5 text-[9.5px] sm:text-[10px] font-semibold tabular-nums whitespace-nowrap rounded ${
-                effectiveIsDark ? 'bg-[#1E1C1A]/85' : 'bg-white/85'
+            <img
+              src={activePhotoScene.image}
+              alt={activePhotoScene.alt}
+              draggable={false}
+              className="w-full h-full object-fill select-none block"
+            />
+            {photoWallTint && (
+              <div
+                data-testid="wall-color-tint-overlay"
+                style={{
+                  backgroundColor: photoWallTint.backgroundColor,
+                  opacity: photoWallTint.opacity,
+                  mixBlendMode: photoWallTint.mixBlendMode,
+                  clipPath: activePhotoScene.wallMaskClipPath,
+                }}
+                className="absolute inset-0 transition-[background-color,opacity] duration-300 pointer-events-none"
+              />
+            )}
+          </div>
+
+          {/* Guías magnéticas al centrar/alinear en modo Mover libre */}
+          {snapGuides.xCm.map((xPos, idx) => (
+            <div
+              key={`snap-x-${idx}`}
+              aria-hidden="true"
+              style={{ left: `${toLeftPct(xPos)}%` }}
+              className={`absolute inset-y-0 w-0 border-l border-dashed pointer-events-none z-30 ${
+                effectiveIsDark ? 'border-amber-200/85' : 'border-algarrobo/80'
+              }`}
+            />
+          ))}
+          {snapGuides.yCm.map((yPos, idx) => (
+            <div
+              key={`snap-y-${idx}`}
+              aria-hidden="true"
+              style={{ top: `${toTopPct(yPos)}%` }}
+              className={`absolute inset-x-0 h-0 border-t border-dashed pointer-events-none z-30 ${
+                effectiveIsDark ? 'border-amber-200/85' : 'border-algarrobo/80'
+              }`}
+            />
+          ))}
+
+          {/* Cota superior de ancho total separada del borde superior de los marcos */}
+          {showTopDimension && (
+            <div
+              aria-hidden="true"
+              style={{
+                left: `${clamp(toLeftPct(metrics.minLeftCm), 2, 96)}%`,
+                width: `${clamp(toWidthPct(metrics.compositionWidthCm), 14, 96)}%`,
+                top: `${dimensionTopPx}px`,
+              }}
+              className={`absolute flex items-center pointer-events-none z-[12] opacity-85 ${
+                metrics.exceedsWidth
+                  ? 'text-red-500 opacity-100'
+                  : effectiveIsDark
+                    ? 'text-amber-200'
+                    : 'text-algarrobo'
               }`}
             >
-              {Math.round(metrics.compositionWidthCm)} cm
-            </span>
-            <span className="flex-1 h-[1px] bg-current/60" />
-            <span className="w-[1px] h-2 bg-current shrink-0" />
-          </div>
-        )}
-
-        {/* Mueble real del ambiente posicionado en escala real */}
-        {config.showFurniture && (
-          <div
-            aria-hidden="true"
-            style={{
-              left: `${toLeftPct(furnitureLeftCm)}%`,
-              width: `${toWidthPct(roomSpec.widthCm)}%`,
-              height: `${toHeightPct(roomSpec.heightCm)}%`,
-            }}
-            className="absolute bottom-0 pointer-events-none flex flex-col items-center justify-end"
-          >
-            <div className="w-full h-full relative">
-              <NativeFurnitureSilhouette
-                environment={config.environment}
-                isDark={effectiveIsDark}
-              />
+              <span className="w-[1px] h-2 bg-current shrink-0" />
+              <span className="flex-1 h-[1px] bg-current/60" />
               <span
-                className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-medium whitespace-nowrap tabular-nums ${
-                  effectiveIsDark ? 'text-white/80' : 'text-ink/70'
+                className={`px-1.5 text-[9.5px] sm:text-[10px] font-semibold tabular-nums whitespace-nowrap rounded backdrop-blur-[2px] ${
+                  effectiveIsDark ? 'bg-[#1E1C1A]/75' : 'bg-white/78'
                 }`}
               >
-                {roomSpec.label}
+                {Math.round(metrics.compositionWidthCm)} cm
               </span>
+              <span className="flex-1 h-[1px] bg-current/60" />
+              <span className="w-[1px] h-2 bg-current shrink-0" />
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Zócalo */}
-        <div
-          aria-hidden="true"
-          style={{ backgroundColor: effectiveBaseboardBg }}
-          className="absolute inset-x-0 bottom-0 h-[5px] pointer-events-none opacity-85"
-        />
+          {/* Etiqueta discreta de referencia de escala abajo */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[15] pointer-events-none"
+          >
+            <span
+              data-testid="wall-scene-reference-label"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/78 backdrop-blur-xs border border-black/10 text-[10px] sm:text-[10.5px] font-medium text-ink/85 whitespace-nowrap tabular-nums shadow-2xs"
+            >
+              {activePhotoScene.badgeLabel}
+            </span>
+          </div>
 
         {/* Cuadros renderizados según medidas exteriores reales */}
         {metrics.placedFrames.map((pf, idx) => {
-          const isSelected = pf.item.uid === selectedUid;
+          const isSelected = pf.item.uid === selectedPlacedFrame?.item.uid;
           const isSwapSource = swapSourceUid === pf.item.uid;
           const isSwapTarget = swapHoverUid === pf.item.uid;
           const isBeingDragged = draggingUid === pf.item.uid;
@@ -3782,7 +3764,7 @@ export function WallBuilderView({
 
         {/* Banner liviano mientras el usuario elige el cuadro destino para intercambiar */}
         {swapSourceUid && (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 px-3 py-1.5 rounded-full bg-ink/90 text-alabaster text-[11px] font-medium flex items-center gap-2 shadow-md whitespace-nowrap">
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-40 px-3 py-1.5 rounded-full bg-ink/90 text-alabaster text-[11px] font-medium flex items-center gap-2 shadow-md whitespace-nowrap">
             <span>Tocá otro cuadro para cambiar la foto</span>
             <button
               type="button"
@@ -3812,6 +3794,7 @@ export function WallBuilderView({
             </button>
           </div>
         )}
+        </div>
       </div>
     );
   };
@@ -3915,13 +3898,6 @@ export function WallBuilderView({
               >
                 Quitar
               </button>
-              <button
-                type="button"
-                onClick={() => setMobileEditorOpen(true)}
-                className="lg:hidden h-7 px-2.5 rounded-lg border border-algarrobo/40 bg-algarrobo/10 text-algarrobo text-[11px] font-semibold cursor-pointer"
-              >
-                Medida y marco
-              </button>
             </div>
           </div>
         )}
@@ -3942,7 +3918,7 @@ export function WallBuilderView({
                 <p>Supera el alto de tu pared por {metrics.heightOverflowCm} cm.</p>
               )}
               {metrics.overlapsFurniture && (
-                <p>Un cuadro toca el mueble. Subilo o tocá "↺ Restablecer".</p>
+                <p>Un cuadro toca el mueble. Subilo o volvé a "Plantilla".</p>
               )}
             </div>
           </div>
@@ -3955,18 +3931,27 @@ export function WallBuilderView({
     <section
       id="view-arma-tu-pared"
       data-testid="view-arma-tu-pared"
-      className="view-section h-[calc(100dvh-65px)] mt-[65px] overflow-hidden flex flex-col bg-alabaster lg:h-auto lg:min-h-screen lg:mt-0 lg:pt-[76px] lg:pb-24 lg:block lg:overflow-x-clip"
+      className="view-section h-[calc(100dvh-65px)] mt-[65px] overflow-hidden flex flex-col bg-alabaster lg:h-auto lg:min-h-0 lg:mt-0 lg:pt-[76px] lg:pb-0 lg:block lg:overflow-x-clip"
     >
-      <div className="flex-1 min-h-0 flex flex-col w-full max-w-[1400px] mx-auto px-0 lg:px-6 lg:block">
-        {/* Encabezado desktop (en móvil se oculta para priorizar simulador 4:3 + controles) */}
-        <div className="hidden lg:flex mb-1.5 items-baseline gap-2.5">
-          <h1 className="font-serif text-2xl font-medium text-ink leading-tight">
+      <div className="flex-1 min-h-0 flex flex-col w-full max-w-[1400px] mx-auto px-0 lg:px-6 lg:pb-6 lg:block">
+        {/* Cabecera móvil y escritorio con acceso discreto a "? Cómo funciona" */}
+        <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-hairline/70 lg:border-b-0 lg:px-0 lg:py-0 lg:mb-2">
+          <h1 className="font-serif text-[17px] lg:text-2xl font-medium text-ink leading-tight">
             Armá tu pared
           </h1>
+          <button
+            type="button"
+            data-testid="wall-help-trigger"
+            onClick={() => setIsHelpOpen(true)}
+            className="h-6 lg:h-7 px-2.5 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 text-xs font-medium text-muted hover:text-ink inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            <span aria-hidden="true" className="text-algarrobo font-semibold">?</span>
+            <span>Cómo funciona</span>
+          </button>
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:items-start">
-          {/* ZONA SUPERIOR FIJA (móvil/tablet) · COLUMNA STICKY IZQUIERDA (PC): SIMULADOR 4:3 BORDE A BORDE */}
+          {/* ZONA SUPERIOR FIJA (móvil/tablet) · COLUMNA STICKY IZQUIERDA (PC): SIMULADOR BORDE A BORDE */}
           <div className="shrink-0 w-full bg-alabaster border-b border-hairline/80 lg:border-b-0 lg:sticky lg:top-20 lg:self-start lg:bg-transparent">
             <div className="bg-linen/45 p-0 lg:p-2.5 lg:rounded-2xl lg:border lg:border-hairline/80">
               {/* Barra fina pegada al lienzo */}
@@ -4018,20 +4003,6 @@ export function WallBuilderView({
                     </button>
                   </div>
 
-                  {hasChanges && (
-                    <button
-                      type="button"
-                      data-testid="wall-reset-layout-btn"
-                      onClick={handleResetTemplate}
-                      aria-label="Restablecer plantilla"
-                      title="Restablecer plantilla"
-                      className="h-7 px-2 rounded-lg border border-hairline bg-alabaster hover:bg-linen text-ink text-xs font-medium inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
-                    >
-                      <span aria-hidden="true" className="leading-none">↺</span>
-                      <span className="hidden sm:inline text-[11px]">Restablecer</span>
-                    </button>
-                  )}
-
                   <button
                     type="button"
                     data-testid="wall-fullscreen-btn"
@@ -4058,20 +4029,41 @@ export function WallBuilderView({
                 </div>
               </div>
 
-              {/* Simulador vertical de borde a borde en móvil, fijo arriba mientras se edita */}
+              {/* Simulador fotográfico real a proporción 4:3 (sin recorte ni deformación) */}
               <div
                 ref={stageContainerRef}
-                className="w-full h-[46dvh] min-h-[320px] max-h-[460px] lg:h-auto lg:aspect-[4/3] lg:max-w-[min(100%,calc((100dvh-205px)*1.3333))] mx-auto overflow-hidden border-y border-black/10 lg:border lg:border-black/15 lg:rounded-xl shadow-inner"
+                className="w-full aspect-[4/3] max-h-[43dvh] lg:max-h-none lg:max-w-[min(100%,calc((100dvh-230px)*1.3333))] mx-auto overflow-hidden border-y border-black/10 lg:border lg:border-black/15 lg:rounded-xl shadow-inner bg-[#ECE8E0]"
               >
                 {renderWallStageCanvas()}
               </div>
+
+              {/* Micro-barra informativa de 1 línea (una sola vez por sesión) */}
+              {showHintBar && (
+                <div
+                  data-testid="wall-hint-bar"
+                  className="flex items-center justify-between gap-2 px-2.5 py-1 bg-linen/70 border-b border-hairline/70 lg:border-b-0 lg:rounded-lg lg:mt-1.5 text-[10px] sm:text-[11px] tracking-[-0.01em] sm:tracking-normal text-muted"
+                >
+                  <p className="min-w-0 truncate">
+                    Tocá un cuadro para editarlo · Escala real según tu pared y mueble
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="wall-hint-dismiss"
+                    onClick={dismissHintBar}
+                    aria-label="Cerrar sugerencia"
+                    className="w-5 h-5 rounded-full hover:bg-black/10 text-ink/70 hover:text-ink flex items-center justify-center shrink-0 cursor-pointer leading-none text-sm"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
 
               <div className="hidden lg:block">{renderFreeControlsAndAlerts()}</div>
             </div>
           </div>
 
           {/* ZONA CENTRAL SCROLLEABLE (móvil/tablet) · COLUMNA DERECHA (PC): 2 PESTAÑAS [ Diseño | Tu pared ] */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-visible px-1.5 pt-1.5 pb-24 lg:p-0 lg:pb-24">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-visible px-1.5 pt-1.5 pb-10 sm:pb-12 lg:p-0 lg:pb-4">
             <div className="lg:hidden mb-1.5 empty:hidden">{renderFreeControlsAndAlerts()}</div>
 
             <div className="rounded-xl lg:rounded-2xl border border-hairline bg-alabaster overflow-hidden">
@@ -4112,14 +4104,25 @@ export function WallBuilderView({
                 {activeTab === 'pared' && renderWallTab()}
               </div>
             </div>
+
+            {/* Editor único de cuadro y marco, solo en "Diseño" (nunca repetido en "Tu pared") */}
+            {activeTab === 'diseno' && selectedPlacedFrame && (
+              <div
+                ref={inlineEditorRef}
+                data-testid="wall-selected-editor"
+                className="mt-2 rounded-xl lg:rounded-2xl border border-algarrobo/35 bg-linen/45 p-2.5 sm:p-3"
+              >
+                {renderSelectedEditorBody(selectedPlacedFrame)}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ZONA INFERIOR FIJA: BARRA DE COMPRA CON ALTURA CÓMODA SIN RECORTES */}
+      {/* ZONA INFERIOR FIJA: BARRA DE COMPRA (sticky en escritorio para no tapar el footer) */}
       <div
         data-testid="wall-sticky-buy-bar"
-        className="shrink-0 z-30 bg-alabaster/98 backdrop-blur-md border-t border-hairline shadow-[0_-2px_14px_rgba(28,24,20,0.08)] py-2.5 px-3 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:fixed lg:inset-x-0 lg:bottom-0"
+        className="shrink-0 z-30 bg-alabaster/98 backdrop-blur-md border-t border-hairline shadow-[0_-2px_14px_rgba(28,24,20,0.08)] py-2.5 px-3 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:inset-x-0"
       >
         <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2.5">
           <div className="min-w-0 flex-1 tabular-nums">
@@ -4213,25 +4216,6 @@ export function WallBuilderView({
             >
               {renderWallStageCanvas(true)}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Bottom sheet para editar medida y marco instantáneamente en celular */}
-      {selectedPlacedFrame && mobileEditorOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Editar ${selectedPlacedFrame.artwork.title}`}
-          data-testid="wall-mobile-editor-sheet"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileEditorOpen(false);
-          }}
-          className="lg:hidden fixed inset-0 z-40 bg-ink/45 backdrop-blur-[1px] flex items-end"
-        >
-          <div className="w-full rounded-t-3xl bg-alabaster border-t border-hairline shadow-2xl px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[78dvh] overflow-y-auto">
-            <div aria-hidden="true" className="w-10 h-1 rounded-full bg-hairline mx-auto mb-3" />
-            {renderSelectedEditorBody(selectedPlacedFrame, true)}
           </div>
         </div>
       )}
@@ -4524,6 +4508,86 @@ export function WallBuilderView({
                 {pickerState.mode === 'add' ? 'Agregar a la pared' : 'Aplicar cambio'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal breve "? Cómo funciona" con 4 pasos visuales */}
+      {isHelpOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cómo funciona Armá tu pared"
+          data-testid="wall-help-modal"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsHelpOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-ink/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-alabaster text-ink w-full max-w-md rounded-2xl border border-hairline p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.14em] text-algarrobo font-semibold">
+                  Guía rápida
+                </p>
+                <h2 className="font-serif text-2xl font-medium text-ink leading-tight mt-0.5">
+                  Cómo funciona Armá tu pared
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsHelpOpen(false)}
+                aria-label="Cerrar guía"
+                className="w-8 h-8 rounded-full hover:bg-black/5 flex items-center justify-center text-ink shrink-0 cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <ol className="space-y-3 text-sm leading-relaxed">
+              {[
+                {
+                  n: '1',
+                  title: 'Elegí una plantilla base',
+                  desc: '10 composiciones a escala real pensadas para livings, dormitorios y estudios.',
+                },
+                {
+                  n: '2',
+                  title: 'Tocá cualquier cuadro en la pared',
+                  desc: 'Cambiá la foto, la medida o el tipo de marco en segundos.',
+                },
+                {
+                  n: '3',
+                  title: 'Activá "Mover libre"',
+                  desc: 'Arrastrá y reorganizá los cuadros a tu gusto (y volvé a "Plantilla" cuando quieras alinearlos automáticamente).',
+                },
+                {
+                  n: '4',
+                  title: 'Entrá a "Tu pared"',
+                  desc: 'Elegí el color de tu pared, sus medidas en cm y el mueble de referencia para ver la escala real exacta.',
+                },
+              ].map((step) => (
+                <li key={step.n} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-linen border border-algarrobo/35 text-algarrobo text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                    {step.n}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink leading-snug">{step.title}</p>
+                    <p className="text-muted text-[13px] leading-snug mt-0.5">{step.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <button
+              type="button"
+              onClick={() => setIsHelpOpen(false)}
+              className="w-full py-2.5 px-4 rounded-full bg-ink text-alabaster hover:bg-algarrobo text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Entendido
+            </button>
           </div>
         </div>
       )}

@@ -10,6 +10,8 @@ import roomEstudioImg from '../assets/images/room_estudio_4x5_1797291070281.jpg'
 import roomSalonAmplioImg from '../assets/images/room_salon_amplio_1797632597911.jpg';
 import roomPasilloGaleriaImg from '../assets/images/room_pasillo_galeria_1797632598594.jpg';
 import roomEscaleraImg from '../assets/images/room_escalera_arquitectonica_1797632597999.jpg';
+import roomLivingClaro4x3Img from '../assets/images/room_living_claro_1796916924565.jpg';
+import roomDormitorio4x3Img from '../assets/images/room_dormitorio_1796916928005.jpg';
 import type { RoomEnvKey } from '../types';
 
 export type WallSampleSceneId =
@@ -138,6 +140,13 @@ export const EDITORIAL_ASSETS = {
   marcoDorsoSellado: marcoDorsoSelladoImg,
   autorRetratoSantiago: autorRetratoSantiagoImg,
   ciudadSecretaPortal: '/assets/aistudio/_DSC8657__1__c534e7b5.jpg',
+} as const;
+
+export const WALL_BUILDER_PHOTO_ASSETS = {
+  sofa: roomLivingClaro4x3Img,
+  cama: roomDormitorio4x3Img,
+  aparador: roomSalonAmplioImg,
+  pared: roomPasilloGaleriaImg,
 } as const;
 
 export interface SimulatorRoomScene {

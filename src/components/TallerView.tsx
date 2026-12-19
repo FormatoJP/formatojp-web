@@ -5,7 +5,7 @@ import {
   getEditionInfoForSize,
 } from '../utils/pricing';
 import { ShippingSummaryBlocks } from './ShippingSummaryBlocks';
-import type { SizeKey } from '../types';
+import type { FinishId, SizeKey } from '../types';
 
 interface TallerViewProps {
   onOpenConfigurator: (artworkId: string, forcedSize?: SizeKey) => void;
@@ -51,26 +51,98 @@ const TALLER_FORMATS: {
   },
 ];
 
-const FINISH_VARIANTS = [
+const FINISH_VARIANTS: ReadonlyArray<{
+  finishId: FinishId;
+  name: string;
+  detail: string;
+}> = [
   {
+    finishId: 'algarrobo-paspartu',
     name: 'Marco Claro + Paspartú',
     detail: 'Algarrobo natural claro con paspartú blanco y aire museográfico.',
   },
   {
+    finishId: 'algarrobo-sangre',
     name: 'Marco Claro sin paspartú',
     detail: 'Algarrobo natural claro a sangre, donde la fotografía ocupa todo el marco.',
   },
   {
+    finishId: 'algarrobo-ahumado',
     name: 'Marco Oscuro + Paspartú',
     detail: 'Algarrobo con tratamiento oscuro profundo y paspartú blanco para realzar contrastes.',
   },
   {
+    finishId: 'algarrobo-ahumado-sangre',
     name: 'Marco Oscuro sin paspartú',
     detail: 'Algarrobo con tratamiento oscuro profundo a sangre, sin paspartú.',
   },
   {
+    finishId: 'lamina-tubo',
     name: 'Lámina sola',
     detail: 'Fotografía impresa sin marco ni vidrio, lista para envío protegido en tubo o enmarcado en destino.',
+  },
+];
+
+function FinishMiniSwatch({ finishId }: { finishId: FinishId }) {
+  if (finishId === 'lamina-tubo') {
+    return (
+      <span
+        aria-hidden="true"
+        className="w-8 h-9 rounded-[3px] border border-dashed border-ink/40 bg-white flex items-center justify-center shrink-0 p-[3px]"
+      >
+        <span className="w-full h-full rounded-[1px] bg-gradient-to-br from-[#C8B9A6] via-[#8F7A65] to-[#5C4B3B] block" />
+      </span>
+    );
+  }
+
+  const isSmoked =
+    finishId === 'algarrobo-ahumado' || finishId === 'algarrobo-ahumado-sangre';
+  const hasPaspartu =
+    finishId === 'algarrobo-paspartu' || finishId === 'algarrobo-ahumado';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`w-8 h-9 rounded-[2px] p-[3.5px] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.18)] ${
+        isSmoked ? 'wood-smoked' : 'wood-natural'
+      }`}
+    >
+      <span
+        className={`w-full h-full flex items-center justify-center overflow-hidden ${
+          hasPaspartu ? 'bg-[#F8F6F1] p-[2.5px]' : 'bg-transparent'
+        }`}
+      >
+        <span className="w-full h-full block bg-gradient-to-br from-[#C8B9A6] via-[#8F7A65] to-[#5C4B3B]" />
+      </span>
+    </span>
+  );
+}
+
+const ALGARROBO_EDITORIAL_ITEMS = [
+  {
+    number: '01',
+    title: 'Identidad de origen',
+    body: 'Elegimos algarrobo santiagueño porque el mismo árbol que habita las fotografías de Autóctono es el que enmarca la obra. El paisaje no termina en la imagen: continúa en la madera.',
+  },
+  {
+    number: '02',
+    title: 'Madera maciza, nunca enchapado',
+    body: 'A diferencia de los marcos industriales de pino o MDF, trabajamos con madera maciza de alta densidad, peso real y estabilidad estructural para que el cuadro dure décadas sin torcerse.',
+  },
+  {
+    number: '03',
+    title: 'Cada marco es único',
+    body: 'Vetas naturales, matices cálidos y carácter vivo. Ningún cuadro sale idéntico a otro: cada pieza es irrepetible tanto en la fotografía como en su marco.',
+  },
+  {
+    number: '04',
+    title: 'Terminación de taller',
+    body: 'Acabado claro natural o tono oscuro, trabajados en taller con perfil macizo pensado según el tamaño y el peso de cada obra.',
+  },
+  {
+    number: '05',
+    title: 'Cuidado en casa',
+    body: 'Limpiar únicamente con un paño seco y suave, sin productos abrasivos ni exposición a humedad directa.',
   },
 ] as const;
 
@@ -220,33 +292,62 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
           </h2>
           <dl className="mt-4 divide-y divide-hairline/80">
             {FINISH_VARIANTS.map((variant) => (
-              <div key={variant.name} className="py-3.5 first:pt-1 last:pb-0 space-y-1">
-                <dt className="text-[15px] sm:text-base font-semibold text-ink">
-                  {variant.name}
-                </dt>
-                <dd className="text-[15px] text-muted font-normal leading-relaxed">
-                  {variant.detail}
-                </dd>
+              <div
+                key={variant.name}
+                className="py-3.5 first:pt-1 last:pb-0 flex items-start gap-3.5 sm:gap-4"
+              >
+                <div className="pt-0.5 shrink-0">
+                  <FinishMiniSwatch finishId={variant.finishId} />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <dt className="text-[15px] sm:text-base font-semibold text-ink">
+                    {variant.name}
+                  </dt>
+                  <dd className="text-[15px] text-muted font-normal leading-relaxed">
+                    {variant.detail}
+                  </dd>
+                </div>
               </div>
             ))}
           </dl>
         </div>
 
-        {/* 3b. Certificado de Origen y Cuidado del Algarrobo */}
-        <div
-          data-testid="taller-origin-certificate"
-          className="mt-6 sm:mt-8 p-6 sm:p-7 rounded-2xl border border-hairline bg-linen/65 space-y-2.5"
+        {/* 3b. Bloque editorial: Algarrobo santiagueño */}
+        <section
+          aria-labelledby="algarrobo-editorial-heading"
+          data-testid="taller-algarrobo-editorial"
+          className="mt-6 sm:mt-8 p-6 sm:p-8 rounded-2xl border border-hairline bg-linen/55"
         >
-          <p className="text-sm font-semibold text-algarrobo">
-            Autenticidad y Conservación
-          </p>
-          <h2 className="font-serif text-xl sm:text-2xl font-medium text-ink leading-snug tracking-normal">
-            Certificado de origen firmado y cuidado del algarrobo
-          </h2>
-          <p className="text-[15px] sm:text-base text-muted font-normal leading-relaxed max-w-3xl">
-            Cada cuadro se entrega con certificado de origen firmado al dorso por José Pavoni —con título de la obra, paraje, coordenadas GPS exactas de la toma y detalle del algarrobo— junto con una tarjeta impresa de cuidado de la madera maciza.
-          </p>
-        </div>
+          <div className="max-w-2xl pb-5 border-b border-hairline/80">
+            <h2
+              id="algarrobo-editorial-heading"
+              className="font-serif font-medium text-2xl sm:text-[30px] leading-tight tracking-normal text-ink text-balance"
+            >
+              Algarrobo santiagueño: la materia del paisaje
+            </h2>
+          </div>
+
+          <ol className="divide-y divide-hairline/75">
+            {ALGARROBO_EDITORIAL_ITEMS.map((item) => (
+              <li
+                key={item.number}
+                className="py-4 sm:py-5 last:pb-1 grid grid-cols-[2.25rem_minmax(0,1fr)] sm:grid-cols-[2.75rem_minmax(0,1fr)] gap-3 sm:gap-5 items-baseline"
+              >
+                <span className="text-xs sm:text-[13px] font-medium text-algarrobo/85 tabular-nums tracking-[0.06em]">
+                  {item.number}
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-[15.5px] sm:text-base font-semibold text-ink leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="text-[15px] text-muted font-normal leading-relaxed max-w-3xl">
+                    {item.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
         {/* 4. Envíos Nacionales e Internacionales */}
         <div id="envios-taller" className="mt-6 sm:mt-8">

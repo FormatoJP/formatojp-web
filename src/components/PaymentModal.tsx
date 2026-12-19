@@ -74,7 +74,7 @@ export function PaymentModal({
     { key: 'bank', label: 'Banco / Billetera', value: BANK_NAME.trim(), mono: false, copyable: false },
     { key: 'cbu', label: 'CBU / CVU', value: BANK_CBU.trim(), mono: true, copyable: true },
     { key: 'cuit', label: 'CUIT / CUIL', value: BANK_CUIT.trim(), mono: true, copyable: true },
-  ];
+  ].filter((field) => field.value.length > 0);
 
   const {
     subtotal,
@@ -313,43 +313,34 @@ export function PaymentModal({
                     data-testid="pay-alias-box"
                     className="rounded-xl border border-hairline bg-white divide-y divide-hairline/80 overflow-hidden"
                   >
-                    {bankDetails.map((field) => {
-                      const hasValue = field.value.length > 0;
-                      return (
-                        <div
-                          key={field.key}
-                          className="flex items-center justify-between gap-3 px-3.5 py-3"
-                        >
-                          <div className="min-w-0">
-                            <span className="text-[11px] uppercase tracking-wider text-muted font-medium block">
-                              {field.label}
-                            </span>
-                            {hasValue ? (
-                              <span
-                                className={`${
-                                  field.mono ? 'font-mono text-sm sm:text-[15px]' : 'text-sm sm:text-[15px]'
-                                } font-semibold text-ink block break-all`}
-                              >
-                                {field.value}
-                              </span>
-                            ) : (
-                              <span className="text-xs sm:text-sm text-muted italic block">
-                                A confirmar por WhatsApp
-                              </span>
-                            )}
-                          </div>
-                          {hasValue && field.copyable && (
-                            <button
-                              type="button"
-                              onClick={() => copyFieldValue(field.key, field.value)}
-                              className="min-h-[34px] px-3 py-1.5 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                            >
-                              {copiedField === field.key ? 'Copiado' : 'Copiar'}
-                            </button>
-                          )}
+                    {bankDetails.map((field) => (
+                      <div
+                        key={field.key}
+                        className="flex items-center justify-between gap-3 px-3.5 py-3"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[11px] uppercase tracking-wider text-muted font-medium block">
+                            {field.label}
+                          </span>
+                          <span
+                            className={`${
+                              field.mono ? 'font-mono text-sm sm:text-[15px]' : 'text-sm sm:text-[15px]'
+                            } font-semibold text-ink block break-all`}
+                          >
+                            {field.value}
+                          </span>
                         </div>
-                      );
-                    })}
+                        {field.copyable && (
+                          <button
+                            type="button"
+                            onClick={() => copyFieldValue(field.key, field.value)}
+                            className="min-h-[34px] px-3 py-1.5 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            {copiedField === field.key ? 'Copiado' : 'Copiar'}
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </>
               ) : (
