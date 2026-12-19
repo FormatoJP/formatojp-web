@@ -134,8 +134,8 @@ export function calculateCartTotals(cart: CartItem[], paymentMode: PaymentMode):
   let transferDiscount = 0;
   let appliedDiscountSource: CartTotals['appliedDiscountSource'] = 'none';
 
-  // No acumulable: aplica un único beneficio (el mayor, o transferencia en caso de igualdad)
-  if (setRate > transferRate) {
+  // No acumulable: aplica un único beneficio (prioriza Beneficio por conjunto desde 2 obras)
+  if (setRate >= transferRate && setRate > 0) {
     const totalAfterSet = Math.round((subtotal * (1 - setRate)) / 100) * 100;
     setDiscount = subtotal - totalAfterSet;
     discount = setDiscount;
@@ -468,8 +468,8 @@ export function buildOrderSummaryText(
     lines.push(`Subtotal: ${formatARS(subtotal)}`);
     lines.push(
       appliedDiscountSource === 'conjunto'
-        ? `Descuento conjunto (${setPctLabel}% OFF): -${formatARS(discount)}`
-        : `Descuento 10% OFF: -${formatARS(discount)}`,
+        ? `Beneficio por conjunto (${setPctLabel}%): -${formatARS(discount)}`
+        : `Descuento transferencia (${setPctLabel}%): -${formatARS(discount)}`,
     );
   }
   const exteriorTotal =

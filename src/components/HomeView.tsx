@@ -39,10 +39,14 @@ export function HomeView({
               target.src = HERO_FALLBACK_URL;
             }}
           />
-          {/* Velo sutil solo en el tercio inferior (desktop) para legibilidad sin oscurecer los cuadros */}
+          {/* Velo sutil reforzado abajo e izquierda (desktop) para excelente lectura sobre el sofá claro */}
           <div
             aria-hidden="true"
-            className="hidden md:block absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#141311]/94 via-[#141311]/55 to-transparent pointer-events-none"
+            className="hidden md:block absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#141311]/95 via-[#141311]/62 to-transparent pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="hidden md:block absolute inset-y-0 left-0 w-[68%] bg-gradient-to-tr from-[#141311]/88 via-[#141311]/45 to-transparent pointer-events-none"
           />
         </div>
 

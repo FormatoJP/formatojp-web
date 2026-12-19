@@ -117,15 +117,15 @@ export function Header({
               </svg>
             </button>
 
-            {/* Panel desplegable con fondo 100% sólido #181816 para que nada se transparente detrás */}
+            {/* Panel desplegable oscuro de alta opacidad para evitar que se trasluzca el fondo claro */}
             <div
               id="header-menu-panel"
               data-testid="header-menu-panel"
               role="menu"
               aria-labelledby="header-menu-trigger"
               aria-hidden={!menuOpen}
-              style={{ backgroundColor: '#181816', isolation: 'isolate' }}
-              className={`fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-auto sm:right-0 sm:mt-2.5 sm:w-72 z-50 rounded-2xl bg-[#181816] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-2.5 origin-top transition-all duration-[250ms] ease-out ${
+              style={{ isolation: 'isolate' }}
+              className={`fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-auto sm:right-0 sm:mt-2.5 sm:w-72 z-50 rounded-2xl bg-[#141413]/95 backdrop-blur-md border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-2.5 origin-top transition-all duration-[250ms] ease-out ${
                 menuOpen
                   ? 'opacity-100 translate-y-0 pointer-events-auto visible'
                   : 'opacity-0 -translate-y-2 pointer-events-none invisible'
@@ -133,8 +133,7 @@ export function Header({
             >
               <nav
                 aria-label="Navegación principal"
-                style={{ backgroundColor: '#181816' }}
-                className="flex flex-col bg-[#181816] rounded-xl"
+                className="flex flex-col bg-transparent rounded-xl"
               >
                 {/* 1. Enlace principal */}
                 <button

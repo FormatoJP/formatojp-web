@@ -14,9 +14,10 @@ import type {
 
 export const WHATSAPP_NUMBER = '5493855799313';
 export const BANK_ALIAS = 'formatojp';
-export const BANK_HOLDER = '';
+export const BANK_HOLDER = 'José Pavoni';
 export const BANK_NAME = '';
 export const BANK_CBU = '';
+export const BANK_CUIT = '';
 
 export const HERO_IMAGE_URL = '/assets/catalog/hero-1.png';
 export const HERO_FALLBACK_URL =

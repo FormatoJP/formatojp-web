@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getArtworkCardPricingMeta } from '../utils/pricing';
 import type { Artwork } from '../types';
 
@@ -42,6 +42,16 @@ export function ArtworkCard({
   currentSlideRef.current = currentSlide;
 
   const showPurePhoto = currentSlide === 1;
+  const [mockupLoaded, setMockupLoaded] = useState(false);
+  const [pureLoaded, setPureLoaded] = useState(false);
+
+  useEffect(() => {
+    setMockupLoaded(false);
+  }, [mockupImgUrl]);
+
+  useEffect(() => {
+    setPureLoaded(false);
+  }, [pureImgUrl]);
 
   useEffect(() => {
     const handleMove = (clientX: number, clientY: number, rawEvent: Event) => {
@@ -160,24 +170,34 @@ export function ArtworkCard({
           }
         }}
       >
+        {/* Fondo animado suave mientras carga la fotografía */}
+        {((!showPurePhoto && !mockupLoaded) || (showPurePhoto && !pureLoaded)) && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[#E9E4DB] animate-pulse pointer-events-none"
+          />
+        )}
+
         {/* Capa principal: vista en ambiente (cuadro enmarcado en pared) */}
         <img
           src={mockupImgUrl}
           alt={`${artwork.title} — Vista en ambiente`}
           loading="lazy"
           draggable={false}
+          onLoad={() => setMockupLoaded(true)}
           onError={(e) => {
             const target = e.currentTarget;
             target.onerror = null;
             target.src = `https://placehold.co/600x750/EFECE6/181816?text=${encodeURIComponent(
               artwork.title,
             )}`;
+            setMockupLoaded(true);
           }}
           className={`absolute inset-0 w-full h-full select-none transition-all duration-500 ease-out ${
             isTopTenMockup
               ? 'object-cover scale-[1.06] group-hover:scale-[1.08]'
               : 'object-cover group-hover:scale-[1.02]'
-          } ${showPurePhoto ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+          } ${showPurePhoto || !mockupLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
         />
 
         {/* Capa de fotografía original en solitario */}
@@ -186,13 +206,15 @@ export function ArtworkCard({
           alt={`${artwork.title} — Fotografía original`}
           loading="lazy"
           draggable={false}
+          onLoad={() => setPureLoaded(true)}
           onError={(e) => {
             const target = e.currentTarget;
             target.onerror = null;
             target.src = mockupImgUrl;
+            setPureLoaded(true);
           }}
           className={`absolute inset-0 w-full h-full object-contain bg-[#F3F1EC] p-2.5 sm:p-3 select-none transition-opacity duration-300 ease-out ${
-            showPurePhoto ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            showPurePhoto && pureLoaded ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />
 

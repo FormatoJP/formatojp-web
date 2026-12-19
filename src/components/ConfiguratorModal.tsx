@@ -61,6 +61,35 @@ function getShuffledCarouselWorks(current: Artwork, limit = 6): Artwork[] {
 
 type InfoTabKey = 'envios' | 'obra' | 'pagos';
 
+function SimilarCardImage({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+  }, [src]);
+
+  return (
+    <div
+      className={`relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-linen border border-hairline/70 ${
+        loaded ? '' : 'animate-pulse'
+      }`}
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        draggable={false}
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.03] transition-all duration-300 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    </div>
+  );
+}
+
 export function ConfiguratorModal({
   isOpen,
   artworkId,
@@ -684,7 +713,9 @@ export function ConfiguratorModal({
                         }}
                       >
                         <div
-                          className={`relative w-full h-full overflow-hidden ${
+                          className={`relative w-full h-full overflow-hidden bg-linen ${
+                            !imgLoaded ? 'animate-pulse' : ''
+                          } ${
                             previewGeom.hasPaspartu && !previewGeom.isLamina
                               ? 'ring-1 ring-black/12 shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)]'
                               : ''
@@ -710,8 +741,8 @@ export function ConfiguratorModal({
                                 setImgLoaded(true);
                               }
                             }}
-                            className={`w-full h-full object-cover transition-opacity duration-200 ${
-                              imgLoaded ? 'opacity-100' : 'opacity-90'
+                            className={`w-full h-full object-cover transition-opacity duration-300 ${
+                              imgLoaded ? 'opacity-100' : 'opacity-0'
                             }`}
                           />
                         </div>
@@ -1203,15 +1234,15 @@ export function ConfiguratorModal({
                     Comprar ahora
                   </button>
 
-                  {/* Botón secundario compacto */}
+                  {/* Botón secundario */}
                   <button
                     type="button"
                     data-testid="cfg-add-to-cart"
-                    aria-label="Sumar al carrito"
+                    aria-label="Agregar al carrito"
                     onClick={() => onAddToCart(1)}
-                    className="shrink-0 h-12 px-5 rounded-full border border-hairline bg-alabaster text-[#1C1917] text-sm font-semibold hover:bg-linen hover:border-[#1C1917]/30 transition-colors whitespace-nowrap inline-flex items-center justify-center"
+                    className="shrink-0 h-12 px-5 rounded-full border border-hairline bg-alabaster text-[#1C1917] text-sm font-semibold hover:bg-linen hover:border-[#1C1917]/30 transition-colors whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
                   >
-                    Carrito
+                    Agregar al carrito
                   </button>
                 </div>
 
@@ -1239,12 +1270,14 @@ export function ConfiguratorModal({
                     return (
                       <button
                         key={tab.key}
+                        id={`cfg-info-tab-${tab.key}`}
                         type="button"
                         role="tab"
                         aria-selected={active}
+                        aria-controls={`cfg-panel-${tab.key}`}
                         data-testid={`cfg-info-tab-${tab.key}`}
                         onClick={() => setInfoTab(tab.key)}
-                        className={`pb-2.5 font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
+                        className={`pb-2.5 font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px cursor-pointer ${
                           active
                             ? 'border-ink text-ink'
                             : 'border-transparent text-muted hover:text-ink'
@@ -1258,7 +1291,14 @@ export function ConfiguratorModal({
 
                 {/* PESTAÑA 1: Resumen conciso de envíos + cotizador rápido */}
                 {infoTab === 'envios' && (
-                  <div data-testid="cfg-panel-envios" className="pt-4 space-y-3.5 text-sm">
+                  <div
+                    key={`${art.id}-envios`}
+                    id="cfg-panel-envios"
+                    role="tabpanel"
+                    aria-labelledby="cfg-info-tab-envios"
+                    data-testid="cfg-panel-envios"
+                    className="pt-4 space-y-3.5 text-sm"
+                  >
                     <div className="rounded-xl border border-hairline bg-white/80 p-3.5 space-y-2 text-xs sm:text-sm text-muted leading-relaxed">
                       <p>
                         <strong className="font-semibold text-ink">Plazo de taller:</strong>{' '}
@@ -1299,6 +1339,10 @@ export function ConfiguratorModal({
                 {/* PESTAÑA 2: Contexto de la obra + Especificaciones del cuadro + Certificado de origen */}
                 {infoTab === 'obra' && (
                   <div
+                    key={`${art.id}-obra`}
+                    id="cfg-panel-obra"
+                    role="tabpanel"
+                    aria-labelledby="cfg-info-tab-obra"
                     data-testid="cfg-panel-obra"
                     className="pt-4 space-y-4 text-sm text-ink leading-relaxed"
                   >
@@ -1383,6 +1427,10 @@ export function ConfiguratorModal({
                 {/* PESTAÑA 3: Medios de Pago y Financiación */}
                 {infoTab === 'pagos' && (
                   <div
+                    key={`${art.id}-pagos`}
+                    id="cfg-panel-pagos"
+                    role="tabpanel"
+                    aria-labelledby="cfg-info-tab-pagos"
                     data-testid="cfg-panel-pagos"
                     className="pt-4 space-y-3.5 text-sm text-ink"
                   >
@@ -1493,16 +1541,7 @@ export function ConfiguratorModal({
                         onClick={() => onSelectArtwork?.(item.id)}
                         className="group w-full text-left space-y-2.5 cursor-pointer"
                       >
-                        <div className="w-full aspect-[4/5] rounded-xl overflow-hidden bg-linen border border-hairline/70">
-                          <img
-                            src={item.image}
-                            alt={item.title}
-                            loading="lazy"
-                            draggable={false}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.03] transition-transform duration-300"
-                          />
-                        </div>
+                        <SimilarCardImage src={item.image} alt={item.title} />
                         <div className="space-y-0.5 px-0.5">
                           <p className="font-serif font-medium text-lg text-ink group-hover:text-algarrobo transition-colors leading-tight tracking-normal line-clamp-1">
                             {item.title}
@@ -1613,9 +1652,9 @@ export function ConfiguratorModal({
             <button
               type="button"
               onClick={() => onAddToCart(1)}
-              className="h-10 px-3.5 rounded-full border border-hairline bg-white text-ink text-xs font-semibold hover:bg-linen transition-colors whitespace-nowrap"
+              className="h-10 px-3 rounded-full border border-hairline bg-white text-ink text-xs font-semibold hover:bg-linen transition-colors whitespace-nowrap cursor-pointer"
             >
-              Carrito
+              Agregar al carrito
             </button>
             <button
               type="button"

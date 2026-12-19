@@ -104,7 +104,7 @@ export default function App() {
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
-    }, 2800);
+    }, 2200);
   }, []);
 
   // Persistir carrito, destino, medio de pago y opción de regalo en localStorage
@@ -230,6 +230,12 @@ export default function App() {
     };
   }, [anyOverlayOpen]);
 
+  // Volver siempre al inicio instantáneamente al cambiar de sección/pestaña
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [activeTab]);
+
   const handleSwitchTab = useCallback((tabKey: TabKey) => {
     setActiveTab(tabKey);
     if (typeof window !== 'undefined') {
@@ -237,8 +243,8 @@ export default function App() {
       if (nextSearch !== window.location.search) {
         window.history.pushState(null, '', `${window.location.pathname}${nextSearch}`);
       }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleSetCardSlide = useCallback((artworkId: string, slideIdx: number) => {
@@ -280,10 +286,6 @@ export default function App() {
         }
         return [...prev, nextItem];
       });
-
-      if (nextItem.finish === 'lamina-tubo') {
-        setCartShipping('exterior');
-      }
 
       setConfigurator((prev) => ({ ...prev, isOpen: false }));
       setCartOpen(true);
@@ -328,10 +330,6 @@ export default function App() {
         return next;
       });
 
-      if (configurator.finish === 'lamina-tubo') {
-        setCartShipping('exterior');
-      }
-
       setConfigurator((prev) => ({ ...prev, isOpen: false }));
       setCartOpen(true);
       showToast(`Dupla sumada: "${primaryArt.title}" + "${companionArt.title}"`);
@@ -363,11 +361,6 @@ export default function App() {
         }
         return next;
       });
-
-      const allLamina = incomingItems.every((item) => item.finish === 'lamina-tubo');
-      if (allLamina) {
-        setCartShipping('exterior');
-      }
 
       const addedQty = incomingItems.reduce((sum, item) => sum + item.qty, 0);
       setCartOpen(true);
@@ -439,7 +432,7 @@ export default function App() {
       const randomNum = Math.floor(1000 + Math.random() * 9000);
 
       setDirectOrderItems([directItem]);
-      setPaymentModalShipping(directItem.finish === 'lamina-tubo' ? 'exterior' : cartShipping);
+      setPaymentModalShipping(cartShipping);
       setPaymentModalMode('transferencia');
       setLastOrderCode(`FJP-${randomNum}`);
       setConfigurator((prev) => ({ ...prev, isOpen: false }));
@@ -678,16 +671,19 @@ export default function App() {
         onCopyAlias={handleCopyAlias}
       />
 
-      {/* Notificación Toast Flotante */}
+      {/* Notificación Toast Compacta */}
       {toastMessage && (
-        <div
+        <button
+          type="button"
           id="toast-msg"
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-ink text-alabaster text-sm font-semibold shadow-xl border border-white/10"
+          onClick={() => setToastMessage(null)}
+          className="fixed top-[74px] left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,340px)] px-3.5 py-2 rounded-xl bg-[#181816]/92 backdrop-blur-md text-alabaster text-xs font-medium leading-snug shadow-lg border border-white/15 inline-flex items-center gap-2 text-left cursor-pointer transition-all"
         >
-          {toastMessage}
-        </div>
+          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-amber-200 shrink-0" />
+          <span className="truncate">{toastMessage}</span>
+        </button>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BANK_ALIAS, BANK_CBU, BANK_HOLDER, BANK_NAME } from '../data/catalog';
+import { BANK_ALIAS, BANK_CBU, BANK_CUIT, BANK_HOLDER, BANK_NAME } from '../data/catalog';
 import {
   SET_DISCOUNT_PCT,
   buildOrderWhatsAppUrl,
@@ -69,11 +69,12 @@ export function PaymentModal({
   };
 
   const bankDetails = [
-    { key: 'alias', label: 'Alias Bancario', value: BANK_ALIAS.trim(), mono: true },
-    { key: 'holder', label: 'Titular', value: BANK_HOLDER.trim(), mono: false },
-    { key: 'bank', label: 'Banco / Entidad', value: BANK_NAME.trim(), mono: false },
-    { key: 'cbu', label: 'CBU / CVU', value: BANK_CBU.trim(), mono: true },
-  ].filter((entry) => entry.value.length > 0);
+    { key: 'alias', label: 'Alias', value: BANK_ALIAS.trim(), mono: true, copyable: true },
+    { key: 'holder', label: 'Titular', value: BANK_HOLDER.trim(), mono: false, copyable: false },
+    { key: 'bank', label: 'Banco / Billetera', value: BANK_NAME.trim(), mono: false, copyable: false },
+    { key: 'cbu', label: 'CBU / CVU', value: BANK_CBU.trim(), mono: true, copyable: true },
+    { key: 'cuit', label: 'CUIT / CUIL', value: BANK_CUIT.trim(), mono: true, copyable: true },
+  ];
 
   const {
     subtotal,
@@ -110,7 +111,10 @@ export function PaymentModal({
             <span className="text-xs uppercase tracking-[0.16em] text-algarrobo font-semibold">
               {isExterior ? 'Orden Internacional' : 'Orden Generada'}
             </span>
-            <h3 id="pay-order-code" className="font-serif font-medium text-2xl text-ink mt-0.5 tabular-nums">
+            <h3
+              id="pay-order-code"
+              className="font-serif font-medium text-2xl text-ink mt-0.5 tabular-nums whitespace-nowrap"
+            >
               {orderCode}
             </h3>
           </div>
@@ -164,7 +168,7 @@ export function PaymentModal({
             <div className="p-4 rounded-xl bg-linen/70 border border-hairline space-y-2 text-sm">
               {qualifiesForSet && (
                 <div className="flex items-center justify-between text-xs sm:text-sm text-algarrobo font-semibold">
-                  <span>Beneficio conjunto ({setPctLabel}% OFF):</span>
+                  <span>Beneficio por conjunto ({setPctLabel}%):</span>
                   <span className="tabular-nums">-{formatARS(subtotal - exteriorTotal)}</span>
                 </div>
               )}
@@ -186,7 +190,7 @@ export function PaymentModal({
             </div>
 
             <p className="text-sm text-muted leading-relaxed">
-              Enviá tu código <strong className="text-ink font-semibold">{orderCode}</strong> por WhatsApp para cotizar el courier internacional y definir el medio de pago más cómodo.
+              Enviá tu código <strong className="text-ink font-semibold whitespace-nowrap">{orderCode}</strong> por WhatsApp para cotizar el courier internacional y definir el medio de pago más cómodo.
             </p>
           </>
         ) : (
@@ -241,7 +245,11 @@ export function PaymentModal({
                     <span className="line-through tabular-nums">{formatARS(subtotal)}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm text-algarrobo font-semibold">
-                    <span>Descuento transferencia (10% OFF):</span>
+                    <span>
+                      {appliedDiscountSource === 'conjunto'
+                        ? `Beneficio por conjunto (${setPctLabel}%):`
+                        : `Descuento transferencia (${setPctLabel}%):`}
+                    </span>
                     <span className="tabular-nums">-{formatARS(discount)}</span>
                   </div>
                   <div className="pt-2 border-t border-hairline/80 flex justify-between items-baseline">
@@ -263,7 +271,7 @@ export function PaymentModal({
                         <span className="line-through tabular-nums">{formatARS(subtotal)}</span>
                       </div>
                       <div className="flex items-center justify-between text-sm text-algarrobo font-semibold">
-                        <span>Beneficio conjunto ({setPctLabel}% OFF):</span>
+                        <span>Beneficio por conjunto ({setPctLabel}%):</span>
                         <span className="tabular-nums">-{formatARS(discount)}</span>
                       </div>
                     </>
@@ -297,45 +305,57 @@ export function PaymentModal({
               {isTransfer ? (
                 <>
                   <p className="text-muted leading-relaxed">
-                    Copiá el alias oficial para realizar la transferencia y enviá el comprobante por
-                    WhatsApp indicando tu código <strong className="text-ink font-semibold">{orderCode}</strong>:
+                    Usá estos datos para realizar la transferencia y enviá el comprobante por
+                    WhatsApp indicando tu código{' '}
+                    <strong className="text-ink font-semibold whitespace-nowrap">{orderCode}</strong>:
                   </p>
                   <div
                     data-testid="pay-alias-box"
                     className="rounded-xl border border-hairline bg-white divide-y divide-hairline/80 overflow-hidden"
                   >
-                    {bankDetails.map((field) => (
-                      <div
-                        key={field.key}
-                        className="flex items-center justify-between gap-3 p-3.5"
-                      >
-                        <div className="min-w-0">
-                          <span className="text-xs uppercase tracking-wider text-muted font-medium block">
-                            {field.label}
-                          </span>
-                          <span
-                            className={`${
-                              field.mono ? 'font-mono text-sm sm:text-base' : 'text-sm sm:text-base'
-                            } font-semibold text-ink block break-all`}
-                          >
-                            {field.value}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => copyFieldValue(field.key, field.value)}
-                          className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    {bankDetails.map((field) => {
+                      const hasValue = field.value.length > 0;
+                      return (
+                        <div
+                          key={field.key}
+                          className="flex items-center justify-between gap-3 px-3.5 py-3"
                         >
-                          {copiedField === field.key ? 'Copiado' : 'Copiar'}
-                        </button>
-                      </div>
-                    ))}
+                          <div className="min-w-0">
+                            <span className="text-[11px] uppercase tracking-wider text-muted font-medium block">
+                              {field.label}
+                            </span>
+                            {hasValue ? (
+                              <span
+                                className={`${
+                                  field.mono ? 'font-mono text-sm sm:text-[15px]' : 'text-sm sm:text-[15px]'
+                                } font-semibold text-ink block break-all`}
+                              >
+                                {field.value}
+                              </span>
+                            ) : (
+                              <span className="text-xs sm:text-sm text-muted italic block">
+                                A confirmar por WhatsApp
+                              </span>
+                            )}
+                          </div>
+                          {hasValue && field.copyable && (
+                            <button
+                              type="button"
+                              onClick={() => copyFieldValue(field.key, field.value)}
+                              className="min-h-[34px] px-3 py-1.5 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              {copiedField === field.key ? 'Copiado' : 'Copiar'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </>
               ) : (
                 <p className="text-muted leading-relaxed">
                   Enviá tu orden por WhatsApp con el código{' '}
-                  <strong className="text-ink font-semibold">{orderCode}</strong> para recibir el link oficial de pago
+                  <strong className="text-ink font-semibold whitespace-nowrap">{orderCode}</strong> para recibir el link oficial de pago
                   en 3 cuotas sin interés:
                 </p>
               )}
