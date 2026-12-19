@@ -6,7 +6,7 @@ import {
   groupAutoctonoBySegment,
 } from '../utils/pricing';
 import { ArtworkCard } from './ArtworkCard';
-import type { SeriesKey } from '../types';
+import type { SeriesKey, TabKey } from '../types';
 
 interface CollectionViewProps {
   series: SeriesKey;
@@ -15,6 +15,7 @@ interface CollectionViewProps {
   onSetFilter: (series: SeriesKey, filterValue: string) => void;
   onSetCardSlide: (artworkId: string, slideIdx: number) => void;
   onOpenConfigurator: (artworkId: string) => void;
+  onSwitchTab?: (tab: TabKey) => void;
 }
 
 export function CollectionView({
@@ -24,6 +25,7 @@ export function CollectionView({
   onSetFilter,
   onSetCardSlide,
   onOpenConfigurator,
+  onSwitchTab,
 }: CollectionViewProps) {
   const isAutoctono = series === 'autoctono';
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -61,6 +63,17 @@ export function CollectionView({
                 : 'La otra mirada de Santiago del Estero: arquitectura con historia, siluetas al atardecer y la luz irrepetible de sus calles, convertidas en cuadros con carácter para habitar tus espacios.'}
             </p>
           </div>
+          {onSwitchTab && (
+            <button
+              type="button"
+              data-testid="collection-wall-builder-cta"
+              onClick={() => onSwitchTab('arma-tu-pared')}
+              className="self-start md:self-end shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-full border border-algarrobo/40 bg-alabaster hover:bg-algarrobo hover:text-alabaster hover:border-algarrobo text-algarrobo text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <span>Armá tu pared</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
         </div>
 
         {/* Barra horizontal deslizable de categorías en Autóctono */}

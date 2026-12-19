@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { BANK_ALIAS } from '../data/catalog';
+import { useEffect, useState } from 'react';
+import { BANK_ALIAS, BANK_CBU, BANK_HOLDER, BANK_NAME } from '../data/catalog';
 import {
   SET_DISCOUNT_PCT,
   buildOrderWhatsAppUrl,
@@ -31,8 +31,11 @@ export function PaymentModal({
   onClose,
   onCopyAlias,
 }: PaymentModalProps) {
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
+    setCopiedField(null);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -41,6 +44,36 @@ export function PaymentModal({
   }, [isOpen, onClose]);
 
   if (!isOpen || !orderCode) return null;
+
+  const copyFieldValue = (fieldKey: string, value: string) => {
+    if (fieldKey === 'alias') {
+      onCopyAlias();
+    } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(value).catch(() => {});
+    } else {
+      const tempInput = document.createElement('input');
+      tempInput.value = value;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // Ignore fallback copy failure
+      }
+      document.body.removeChild(tempInput);
+    }
+    setCopiedField(fieldKey);
+    window.setTimeout(() => {
+      setCopiedField((prev) => (prev === fieldKey ? null : prev));
+    }, 1800);
+  };
+
+  const bankDetails = [
+    { key: 'alias', label: 'Alias Bancario', value: BANK_ALIAS.trim(), mono: true },
+    { key: 'holder', label: 'Titular', value: BANK_HOLDER.trim(), mono: false },
+    { key: 'bank', label: 'Banco / Entidad', value: BANK_NAME.trim(), mono: false },
+    { key: 'cbu', label: 'CBU / CVU', value: BANK_CBU.trim(), mono: true },
+  ].filter((entry) => entry.value.length > 0);
 
   const {
     subtotal,
@@ -269,21 +302,34 @@ export function PaymentModal({
                   </p>
                   <div
                     data-testid="pay-alias-box"
-                    className="flex items-center justify-between p-3.5 rounded-xl border border-hairline bg-white"
+                    className="rounded-xl border border-hairline bg-white divide-y divide-hairline/80 overflow-hidden"
                   >
-                    <div>
-                      <span className="text-xs uppercase tracking-wider text-muted font-medium block">
-                        Alias Bancario
-                      </span>
-                      <span className="font-mono text-base font-semibold text-ink">{BANK_ALIAS}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onCopyAlias}
-                      className="px-3.5 py-2 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-sm font-semibold transition-colors"
-                    >
-                      Copiar
-                    </button>
+                    {bankDetails.map((field) => (
+                      <div
+                        key={field.key}
+                        className="flex items-center justify-between gap-3 p-3.5"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-xs uppercase tracking-wider text-muted font-medium block">
+                            {field.label}
+                          </span>
+                          <span
+                            className={`${
+                              field.mono ? 'font-mono text-sm sm:text-base' : 'text-sm sm:text-base'
+                            } font-semibold text-ink block break-all`}
+                          >
+                            {field.value}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => copyFieldValue(field.key, field.value)}
+                          className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-linen hover:bg-ink hover:text-alabaster text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {copiedField === field.key ? 'Copiado' : 'Copiar'}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </>
               ) : (

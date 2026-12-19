@@ -19,7 +19,7 @@ import { HomeView } from './components/HomeView';
 import { CollectionView } from './components/CollectionView';
 import { TallerView } from './components/TallerView';
 import { SobreView } from './components/SobreView';
-import { WallBuilderView } from './components/WallBuilderView';
+import { WallBuilderView, type WallBuilderSeed } from './components/WallBuilderView';
 import { ConfiguratorModal } from './components/ConfiguratorModal';
 import { CartDrawer } from './components/CartDrawer';
 import { PaymentModal } from './components/PaymentModal';
@@ -90,6 +90,7 @@ export default function App() {
   );
 
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+  const [wallBuilderSeed, setWallBuilderSeed] = useState<WallBuilderSeed | null>(null);
 
   // Toast flotante
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -379,6 +380,53 @@ export default function App() {
     [showToast],
   );
 
+  const handleOpenInWallBuilder = useCallback(() => {
+    const art = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
+    setWallBuilderSeed({
+      artworks: [
+        {
+          artworkId: art.id,
+          size: getPreferredSizeForArtwork(art, configurator.size),
+          finish: configurator.finish,
+        },
+      ],
+      presetHint: 'single',
+    });
+    setConfigurator((prev) => ({ ...prev, isOpen: false }));
+    handleSwitchTab('arma-tu-pared');
+  }, [configurator.artworkId, configurator.size, configurator.finish, handleSwitchTab]);
+
+  const handleOpenPairInWallBuilder = useCallback(
+    (companionArtworkId: string) => {
+      const primaryArt = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
+      const companionArt = CATALOG.find((item) => item.id === companionArtworkId);
+      if (!companionArt) return;
+
+      setWallBuilderSeed({
+        artworks: [
+          {
+            artworkId: primaryArt.id,
+            size: getPreferredSizeForArtwork(primaryArt, configurator.size),
+            finish: configurator.finish,
+          },
+          {
+            artworkId: companionArt.id,
+            size: getPreferredSizeForArtwork(companionArt, configurator.size),
+            finish: configurator.finish,
+          },
+        ],
+        presetHint: 'diptych',
+      });
+      setConfigurator((prev) => ({ ...prev, isOpen: false }));
+      handleSwitchTab('arma-tu-pared');
+    },
+    [configurator.artworkId, configurator.size, configurator.finish, handleSwitchTab],
+  );
+
+  const handleConsumeWallBuilderSeed = useCallback(() => {
+    setWallBuilderSeed(null);
+  }, []);
+
   const handleBuyNowFromConfigurator = useCallback(
     (qtyToBuy: number = 1) => {
       const art = CATALOG.find((item) => item.id === configurator.artworkId) || CATALOG[0];
@@ -529,6 +577,7 @@ export default function App() {
             onSetFilter={handleSetFilter}
             onSetCardSlide={handleSetCardSlide}
             onOpenConfigurator={(id) => openConfigurator(id)}
+            onSwitchTab={handleSwitchTab}
           />
         )}
 
@@ -540,11 +589,14 @@ export default function App() {
             onSetFilter={handleSetFilter}
             onSetCardSlide={handleSetCardSlide}
             onOpenConfigurator={(id) => openConfigurator(id)}
+            onSwitchTab={handleSwitchTab}
           />
         )}
 
         {activeTab === 'arma-tu-pared' && (
           <WallBuilderView
+            seed={wallBuilderSeed}
+            onConsumeSeed={handleConsumeWallBuilderSeed}
             onAddManyToCart={handleAddManyToCart}
             onShowToast={showToast}
           />
@@ -555,7 +607,9 @@ export default function App() {
         {activeTab === 'sobre' && <SobreView onSwitchTab={handleSwitchTab} />}
       </main>
 
-      <Footer onSwitchTab={handleSwitchTab} />
+      <div className={activeTab === 'arma-tu-pared' ? 'hidden lg:block' : undefined}>
+        <Footer onSwitchTab={handleSwitchTab} />
+      </div>
 
       <ConfiguratorModal
         isOpen={configurator.isOpen}
@@ -577,6 +631,8 @@ export default function App() {
         onSelectFinish={(finish) => setConfigurator((prev) => ({ ...prev, finish }))}
         onAddToCart={handleAddCurrentConfigToCart}
         onAddPairToCart={handleAddPairToCart}
+        onOpenInWallBuilder={handleOpenInWallBuilder}
+        onOpenPairInWallBuilder={handleOpenPairInWallBuilder}
         onBuyNow={handleBuyNowFromConfigurator}
       />
 

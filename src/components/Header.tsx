@@ -117,21 +117,25 @@ export function Header({
               </svg>
             </button>
 
-            {/* Panel desplegable con transición suave slide-down + fade de 250ms */}
+            {/* Panel desplegable con fondo 100% sólido #181816 para que nada se transparente detrás */}
             <div
               id="header-menu-panel"
               data-testid="header-menu-panel"
               role="menu"
               aria-labelledby="header-menu-trigger"
               aria-hidden={!menuOpen}
-              style={{ backgroundColor: '#181816' }}
-              className={`fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-auto sm:right-0 sm:mt-2.5 sm:w-72 z-50 rounded-2xl bg-[#181816] border border-white/15 shadow-2xl p-2.5 origin-top transition-all duration-[250ms] ease-out ${
+              style={{ backgroundColor: '#181816', isolation: 'isolate' }}
+              className={`fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-auto sm:right-0 sm:mt-2.5 sm:w-72 z-50 rounded-2xl bg-[#181816] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-2.5 origin-top transition-all duration-[250ms] ease-out ${
                 menuOpen
                   ? 'opacity-100 translate-y-0 pointer-events-auto visible'
                   : 'opacity-0 -translate-y-2 pointer-events-none invisible'
               }`}
             >
-              <nav aria-label="Navegación principal" className="flex flex-col">
+              <nav
+                aria-label="Navegación principal"
+                style={{ backgroundColor: '#181816' }}
+                className="flex flex-col bg-[#181816] rounded-xl"
+              >
                 {/* 1. Enlace principal */}
                 <button
                   type="button"
@@ -214,7 +218,7 @@ export function Header({
                     id="menu-group-simulator"
                     className="px-3.5 pb-1 text-[10.5px] uppercase tracking-[0.18em] font-medium text-amber-200/75 select-none"
                   >
-                    Simulador a escala
+                    Tu Espacio
                   </span>
                   <button
                     type="button"

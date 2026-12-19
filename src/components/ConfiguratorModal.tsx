@@ -24,7 +24,6 @@ import {
 import { SIMULATOR_ROOM_SCENES } from '../data/editorialAssets';
 import { ArtworkLocationMap } from './ArtworkLocationMap';
 import { ShippingQuickQuote } from './ShippingQuickQuote';
-import { ShippingSummaryBlocks } from './ShippingSummaryBlocks';
 import type { Artwork, FinishId, RoomEnvKey, SizeKey, TabKey } from '../types';
 
 interface ConfiguratorModalProps {
@@ -44,6 +43,8 @@ interface ConfiguratorModalProps {
   onSelectFinish: (finish: FinishId) => void;
   onAddToCart: (qty?: number) => void;
   onAddPairToCart?: (companionArtworkId: string) => void;
+  onOpenInWallBuilder?: () => void;
+  onOpenPairInWallBuilder?: (companionArtworkId: string) => void;
   onBuyNow: (qty?: number) => void;
 }
 
@@ -77,6 +78,8 @@ export function ConfiguratorModal({
   onSelectFinish,
   onAddToCart,
   onAddPairToCart,
+  onOpenInWallBuilder,
+  onOpenPairInWallBuilder,
   onBuyNow,
 }: ConfiguratorModalProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -259,6 +262,22 @@ export function ConfiguratorModal({
       }
     };
   }, []);
+
+  // Precargar en segundo plano las 4 imágenes de ambiente para evitar flash gris al cambiar de escenario
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const preloaded: HTMLImageElement[] = [];
+    Object.values(SIMULATOR_ROOM_SCENES).forEach((scene) => {
+      if (!scene.image) return;
+      const img = new window.Image();
+      img.decoding = 'async';
+      img.src = scene.image;
+      preloaded.push(img);
+    });
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [isOpen]);
 
   // Carrusel automático suave que recorre las 6 obras y se pausa al interactuar
   useEffect(() => {
@@ -617,9 +636,9 @@ export function ConfiguratorModal({
                   }`}
                 >
                   <img
-                    key={room}
                     src={currentScene.image}
                     alt={currentScene.alt}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className={`absolute inset-0 w-full h-full select-none pointer-events-none transition-all duration-300 ${currentScene.bgImgClass}`}
                   />
@@ -804,21 +823,35 @@ export function ConfiguratorModal({
                 })}
                 </div>
 
-                {/* Puente directo "Probalo en tu propia pared" */}
-                <p className="text-xs sm:text-[13px] text-muted leading-snug text-center lg:text-left">
-                  <a
-                    href={consultUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="cfg-own-wall-whatsapp"
-                    className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-1 text-muted hover:text-algarrobo transition-colors"
-                  >
-                    <span>¿Querés verla en tu propia pared?</span>
-                    <span className="font-semibold text-ink underline underline-offset-4 decoration-hairline hover:text-algarrobo hover:decoration-algarrobo">
-                      Mandame una foto por WhatsApp y te armo el montaje sin cargo →
-                    </span>
-                  </a>
-                </p>
+                {/* Puentes directos debajo del simulador */}
+                <div className="space-y-2.5 text-center lg:text-left">
+                  {onOpenInWallBuilder && (
+                    <button
+                      type="button"
+                      data-testid="cfg-open-wall-builder"
+                      onClick={onOpenInWallBuilder}
+                      className="w-full min-h-[42px] px-4 py-2.5 rounded-xl border border-algarrobo/45 bg-alabaster hover:bg-algarrobo hover:text-alabaster hover:border-algarrobo text-algarrobo text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span>Probar esta obra en Armá tu pared</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  )}
+
+                  <p className="text-xs sm:text-[13px] text-muted leading-snug">
+                    <a
+                      href={consultUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="cfg-own-wall-whatsapp"
+                      className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-1 text-muted hover:text-algarrobo transition-colors"
+                    >
+                      <span>¿Querés verla en tu propia pared?</span>
+                      <span className="font-semibold text-ink underline underline-offset-4 decoration-hairline hover:text-algarrobo hover:decoration-algarrobo">
+                        Mandame una foto por WhatsApp y te armo el montaje sin cargo →
+                      </span>
+                    </a>
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -826,6 +859,39 @@ export function ConfiguratorModal({
             <div className="lg:col-span-6 mt-5 lg:mt-0 space-y-5">
               {/* 1 & 2. Pestañas desplegables limpias para Medida y Marco */}
               <div className="space-y-2.5">
+                {/* Desplegable discreto de 1 toque "¿Qué medida elegir?" */}
+                <details
+                  data-testid="cfg-size-guide"
+                  className="group rounded-xl border border-hairline/80 bg-linen/45 px-3.5 py-2 text-xs sm:text-[13px] text-muted"
+                >
+                  <summary className="flex items-center justify-between gap-2 cursor-pointer list-none font-semibold text-ink select-none">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span aria-hidden="true" className="text-algarrobo">?</span>
+                      <span>¿Qué medida elegir?</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-muted text-xs transition-transform duration-200 group-open:rotate-180"
+                    >
+                      ▾
+                    </span>
+                  </summary>
+                  <ul className="mt-2 pt-2 border-t border-hairline/75 space-y-1.5 leading-snug">
+                    <li>
+                      <strong className="font-semibold text-ink">Escritorio, mesa de luz o regalo:</strong>{' '}
+                      20×30 o 30×40 cm.
+                    </li>
+                    <li>
+                      <strong className="font-semibold text-ink">Sillón de 2 cuerpos o respaldo de cama:</strong>{' '}
+                      40×60 cm o dupla de 30×40 cm.
+                    </li>
+                    <li>
+                      <strong className="font-semibold text-ink">Sillón de 3 cuerpos o pared principal amplia:</strong>{' '}
+                      50×70, 60×80 cm o tríptico de 40×60 cm.
+                    </li>
+                  </ul>
+                </details>
+
                 {/* Pestaña desplegable 1: Elegir Medida */}
                 <div className="rounded-xl border border-hairline bg-white/85 overflow-hidden transition-colors">
                   <button
@@ -1150,17 +1216,9 @@ export function ConfiguratorModal({
                 </div>
 
                 {/* Pie informativo debajo de los botones */}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted pt-0.5">
-                  <span>Fabricación artesanal bajo demanda · 5 a 7 días hábiles</span>
-                  <a
-                    href={consultUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-ink font-medium hover:text-algarrobo underline underline-offset-4 transition-colors whitespace-nowrap"
-                  >
-                    ¿Dudás con la medida? Consultá por WhatsApp
-                  </a>
-                </div>
+                <p className="text-sm text-muted pt-0.5">
+                  Fabricación artesanal bajo demanda · 5 a 7 días hábiles
+                </p>
               </div>
 
               {/* 6. Dossier organizado en 3 pestañas limpias (Envíos · Obra y Materiales · Medios de Pago) */}
@@ -1198,16 +1256,43 @@ export function ConfiguratorModal({
                   })}
                 </div>
 
-                {/* PESTAÑA 1: Cotizador rápido por medida y provincia + Resumen de envíos y garantía */}
+                {/* PESTAÑA 1: Resumen conciso de envíos + cotizador rápido */}
                 {infoTab === 'envios' && (
-                  <div data-testid="cfg-panel-envios" className="pt-4 space-y-4 text-sm">
+                  <div data-testid="cfg-panel-envios" className="pt-4 space-y-3.5 text-sm">
+                    <div className="rounded-xl border border-hairline bg-white/80 p-3.5 space-y-2 text-xs sm:text-sm text-muted leading-relaxed">
+                      <p>
+                        <strong className="font-semibold text-ink">Plazo de taller:</strong>{' '}
+                        5 a 7 días hábiles de armado artesanal en Santiago del Estero antes del despacho.
+                      </p>
+                      <p>
+                        <strong className="font-semibold text-ink">Embalaje y gran formato:</strong>{' '}
+                        despacho rígido asegurado a todo el país (en 50×70 y 60×80 cm al interior se envía armado sin vidrio para evitar roturas, o por transporte especial).
+                      </p>
+                      <p>
+                        <strong className="font-semibold text-ink">Cotizador rápido:</strong>{' '}
+                        elegí tu provincia abajo para estimar tiempos y modalidad, o enviá tu consulta directa.
+                      </p>
+                      {onNavigateTab && (
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            data-testid="cfg-shipping-taller-link"
+                            onClick={() => onNavigateTab('taller')}
+                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-algarrobo hover:text-ink underline underline-offset-4 decoration-algarrobo/40 hover:decoration-ink transition-colors cursor-pointer"
+                          >
+                            <span>Ver detalle completo en El Taller</span>
+                            <span aria-hidden="true">→</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     <ShippingQuickQuote
                       artwork={art}
                       sizeKey={size}
                       finishId={finish}
                       compact
                     />
-                    <ShippingSummaryBlocks variant="compact" />
                   </div>
                 )}
 
@@ -1428,18 +1513,33 @@ export function ConfiguratorModal({
                         </div>
                       </button>
 
-                      {onAddPairToCart && (
-                        <button
-                          type="button"
-                          data-testid={!isClone ? `cfg-add-pair-${item.id}` : undefined}
-                          tabIndex={isClone ? -1 : 0}
-                          onClick={() => onAddPairToCart(item.id)}
-                          className="w-full py-2 px-2.5 rounded-lg border border-algarrobo/35 bg-alabaster hover:bg-ink hover:text-alabaster hover:border-ink text-algarrobo text-[11.5px] font-semibold leading-tight transition-colors cursor-pointer text-center"
-                        >
-                          {SET_DISCOUNT_PCT > 0
-                            ? `Sumar dupla al carrito · ${setDiscountPctLabel}% OFF en conjunto`
-                            : 'Sumar dupla al carrito'}
-                        </button>
+                      {(onAddPairToCart || onOpenPairInWallBuilder) && (
+                        <div className="space-y-1.5">
+                          {onAddPairToCart && (
+                            <button
+                              type="button"
+                              data-testid={!isClone ? `cfg-add-pair-${item.id}` : undefined}
+                              tabIndex={isClone ? -1 : 0}
+                              onClick={() => onAddPairToCart(item.id)}
+                              className="w-full py-2 px-2.5 rounded-lg border border-algarrobo/35 bg-alabaster hover:bg-ink hover:text-alabaster hover:border-ink text-algarrobo text-[11.5px] font-semibold leading-tight transition-colors cursor-pointer text-center"
+                            >
+                              {SET_DISCOUNT_PCT > 0
+                                ? `Sumar dupla al carrito · ${setDiscountPctLabel}% OFF en conjunto`
+                                : 'Sumar dupla al carrito'}
+                            </button>
+                          )}
+                          {onOpenPairInWallBuilder && (
+                            <button
+                              type="button"
+                              data-testid={!isClone ? `cfg-view-pair-wall-${item.id}` : undefined}
+                              tabIndex={isClone ? -1 : 0}
+                              onClick={() => onOpenPairInWallBuilder(item.id)}
+                              className="w-full min-h-[34px] py-1.5 text-[11.5px] font-medium text-muted hover:text-algarrobo underline underline-offset-2 decoration-hairline hover:decoration-algarrobo transition-colors cursor-pointer flex items-center justify-center text-center"
+                            >
+                              Ver esta dupla en mi pared
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   );

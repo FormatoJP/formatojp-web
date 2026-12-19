@@ -4,16 +4,7 @@ interface FooterProps {
   onSwitchTab?: (tab: TabKey) => void;
 }
 
-const FOOTER_LINKS: { key: TabKey; label: string }[] = [
-  { key: 'inicio', label: 'Inicio' },
-  { key: 'autoctono', label: 'Autóctono' },
-  { key: 'ciudad-secreta', label: 'Ciudad Secreta' },
-  { key: 'arma-tu-pared', label: 'Armá tu pared' },
-  { key: 'taller', label: 'El Taller' },
-  { key: 'sobre', label: 'Sobre Formato JP' },
-];
-
-export function Footer({ onSwitchTab }: FooterProps) {
+export function Footer(_props: FooterProps) {
   return (
     <footer className="border-t border-hairline bg-linen/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col lg:flex-row items-center justify-between gap-8">
@@ -23,23 +14,9 @@ export function Footer({ onSwitchTab }: FooterProps) {
         </div>
 
         <nav
-          aria-label="Navegación en pie de página"
+          aria-label="Contacto en pie de página"
           className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-sm font-medium text-ink"
         >
-          {FOOTER_LINKS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => onSwitchTab?.(item.key)}
-              className="hover:text-algarrobo transition-colors cursor-pointer"
-            >
-              {item.label}
-            </button>
-          ))}
-
-          <span aria-hidden="true" className="hidden sm:inline text-hairline">
-            |
-          </span>
 
           <a
             href="https://instagram.com/formatojp"

@@ -7,7 +7,129 @@ import roomLivingClaroImg from '../assets/images/room_living_claro_4x5_179729106
 import roomLivingOscuroImg from '../assets/images/room_living_oscuro_4x5_1797291069455.jpg';
 import roomDormitorioImg from '../assets/images/room_dormitorio_4x5_1797291068523.jpg';
 import roomEstudioImg from '../assets/images/room_estudio_4x5_1797291070281.jpg';
+import roomSalonAmplioImg from '../assets/images/room_salon_amplio_1797632597911.jpg';
+import roomPasilloGaleriaImg from '../assets/images/room_pasillo_galeria_1797632598594.jpg';
+import roomEscaleraImg from '../assets/images/room_escalera_arquitectonica_1797632597999.jpg';
 import type { RoomEnvKey } from '../types';
+
+export type WallSampleSceneId =
+  | 'living-claro'
+  | 'living-oscuro'
+  | 'dormitorio'
+  | 'estudio'
+  | 'salon-amplio'
+  | 'pasillo-galeria'
+  | 'escalera';
+
+export interface WallSampleSceneSpec {
+  id: WallSampleSceneId;
+  label: string;
+  image: string;
+  alt: string;
+  isDark: boolean;
+  /** Relación ancho/alto del contenedor del ambiente listo */
+  aspectRatio: number;
+  /** Encuadre CSS de la fotografía del ambiente */
+  imgClass: string;
+  /** Zona segura sobre la pared libre del ambiente donde se cuelga la plantilla (% del visor) */
+  hangBox: {
+    leftPct: number;
+    topPct: number;
+    widthPct: number;
+    heightPct: number;
+  };
+  /** Sombra realista proyectada por los marcos según la dirección de luz del ambiente */
+  frameShadow: string;
+  /** Referencia aproximada del ancho del mueble principal en el ambiente (para la calculadora 2/3) */
+  furnitureWidthCm: number;
+}
+
+export const WALL_SAMPLE_SCENES: Record<WallSampleSceneId, WallSampleSceneSpec> = {
+  'living-claro': {
+    id: 'living-claro',
+    label: 'Living claro · Sofá de lino',
+    image: roomLivingClaroImg,
+    alt: 'Living luminoso de yeso claro con sofá de lino beige',
+    isDark: false,
+    aspectRatio: 5 / 4,
+    imgClass: 'object-cover object-[50%_88%]',
+    hangBox: { leftPct: 12, topPct: 7, widthPct: 82, heightPct: 48 },
+    frameShadow: '6px 12px 22px rgba(24, 19, 14, 0.30), 2px 4px 8px rgba(24, 19, 14, 0.18)',
+    furnitureWidthCm: 200,
+  },
+  'living-oscuro': {
+    id: 'living-oscuro',
+    label: 'Living carbón · Sofá de cuero',
+    image: roomLivingOscuroImg,
+    alt: 'Living contemporáneo oscuro con sofá de cuero coñac y luz cenital',
+    isDark: true,
+    aspectRatio: 5 / 4,
+    imgClass: 'object-cover object-[50%_82%]',
+    hangBox: { leftPct: 8, topPct: 8, widthPct: 84, heightPct: 50 },
+    frameShadow: '0 14px 28px rgba(0, 0, 0, 0.62), 0 4px 10px rgba(0, 0, 0, 0.42)',
+    furnitureWidthCm: 220,
+  },
+  dormitorio: {
+    id: 'dormitorio',
+    label: 'Dormitorio · Cabecera en roble',
+    image: roomDormitorioImg,
+    alt: 'Dormitorio arena mate con respaldo de roble natural y lino',
+    isDark: false,
+    aspectRatio: 5 / 4,
+    imgClass: 'object-cover object-[50%_62%]',
+    hangBox: { leftPct: 15, topPct: 9, widthPct: 74, heightPct: 40 },
+    frameShadow: '5px 10px 20px rgba(28, 22, 16, 0.28), 2px 3px 6px rgba(28, 22, 16, 0.16)',
+    furnitureWidthCm: 160,
+  },
+  estudio: {
+    id: 'estudio',
+    label: 'Estudio · Escritorio de madera',
+    image: roomEstudioImg,
+    alt: 'Estudio minimalista con pared mineral gris y escritorio de madera maciza',
+    isDark: false,
+    aspectRatio: 5 / 4,
+    imgClass: 'object-cover object-[50%_86%]',
+    hangBox: { leftPct: 12, topPct: 7, widthPct: 82, heightPct: 50 },
+    frameShadow: '6px 12px 22px rgba(24, 20, 16, 0.28), 2px 4px 8px rgba(24, 20, 16, 0.16)',
+    furnitureWidthCm: 170,
+  },
+  'salon-amplio': {
+    id: 'salon-amplio',
+    label: 'Living galería · Credenza de roble',
+    image: roomSalonAmplioImg,
+    alt: 'Living amplio de paredes claras con credenza baja de roble natural',
+    isDark: false,
+    aspectRatio: 4 / 3,
+    imgClass: 'object-cover object-center',
+    hangBox: { leftPct: 11, topPct: 9, widthPct: 80, heightPct: 56 },
+    frameShadow: '6px 12px 22px rgba(24, 19, 14, 0.26), 2px 4px 8px rgba(24, 19, 14, 0.15)',
+    furnitureWidthCm: 220,
+  },
+  'pasillo-galeria': {
+    id: 'pasillo-galeria',
+    label: 'Pasillo galería · Muro arena',
+    image: roomPasilloGaleriaImg,
+    alt: 'Pasillo de galería minimalista con muro arena cálido y piso de roble',
+    isDark: false,
+    aspectRatio: 4 / 3,
+    imgClass: 'object-cover object-center',
+    hangBox: { leftPct: 11, topPct: 9, widthPct: 78, heightPct: 64 },
+    frameShadow: '6px 12px 22px rgba(28, 22, 16, 0.28), 2px 4px 8px rgba(28, 22, 16, 0.16)',
+    furnitureWidthCm: 0,
+  },
+  escalera: {
+    id: 'escalera',
+    label: 'Caja de escalera · Roble y hierro',
+    image: roomEscaleraImg,
+    alt: 'Escalera arquitectónica de roble y baranda negra contra pared gris mineral',
+    isDark: false,
+    aspectRatio: 4 / 3,
+    imgClass: 'object-cover object-center',
+    hangBox: { leftPct: 8, topPct: 6, widthPct: 71, heightPct: 50 },
+    frameShadow: '6px 12px 22px rgba(24, 20, 16, 0.28), 2px 4px 8px rgba(24, 20, 16, 0.16)',
+    furnitureWidthCm: 0,
+  },
+};
 
 export const EDITORIAL_ASSETS = {
   algarroboNaturalDetail: algarroboNaturalDetailImg,
