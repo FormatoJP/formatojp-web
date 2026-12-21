@@ -13,7 +13,7 @@ import type {
 } from '../types';
 
 export const WHATSAPP_NUMBER = '5493855799313';
-export const BANK_ALIAS = 'formatojp';
+export const BANK_ALIAS = 'josepavoni';
 export const BANK_HOLDER = 'José Pavoni';
 export const BANK_NAME = '';
 export const BANK_CBU = '';
