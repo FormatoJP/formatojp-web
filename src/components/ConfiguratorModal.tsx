@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  BANK_ALIAS,
   CATALOG,
   FINISH_OPTIONS,
   ROOM_LIST,
   ROOM_STYLES,
   SIZE_KEYS,
-  WHATSAPP_NUMBER,
 } from '../data/catalog';
+import {
+  SHIPPING_DESTINATIONS,
+  getShippingDestinationById,
+  isLargeFormatSize,
+} from '../data/shipping';
 import {
   PRINT_SPEC_TEXT,
   SET_DISCOUNT_PCT,
@@ -23,7 +26,6 @@ import {
 } from '../utils/pricing';
 import { SIMULATOR_ROOM_SCENES } from '../data/editorialAssets';
 import { ArtworkLocationMap } from './ArtworkLocationMap';
-import { ShippingQuickQuote } from './ShippingQuickQuote';
 import type { Artwork, FinishId, RoomEnvKey, SizeKey, TabKey } from '../types';
 
 interface ConfiguratorModalProps {
@@ -59,7 +61,7 @@ function getShuffledCarouselWorks(current: Artwork, limit = 6): Artwork[] {
   return pool.slice(0, Math.min(limit, pool.length));
 }
 
-type InfoTabKey = 'envios' | 'obra' | 'pagos';
+type AccordionKey = 'obra' | 'envios';
 
 function SimilarCardImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false);
@@ -98,7 +100,6 @@ export function ConfiguratorModal({
   room,
   mapsApiKey,
   onShowToast,
-  onCopyAlias,
   onClose,
   onNavigateTab,
   onSelectArtwork,
@@ -125,7 +126,8 @@ export function ConfiguratorModal({
   const [hoveredSize, setHoveredSize] = useState<SizeKey | null>(null);
   const [hoveredFinish, setHoveredFinish] = useState<FinishId | null>(null);
   const [openDropdown, setOpenDropdown] = useState<'size' | 'finish' | null>(null);
-  const [infoTab, setInfoTab] = useState<InfoTabKey>('envios');
+  const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(null);
+  const [destinationId, setDestinationId] = useState<string>('sgo-capital');
   const [shareOpen, setShareOpen] = useState<boolean>(false);
   const [carouselSeed, setCarouselSeed] = useState<number>(0);
   const [activeCarouselIdx, setActiveCarouselIdx] = useState<number>(0);
@@ -266,7 +268,7 @@ export function ConfiguratorModal({
     setHoveredSize(null);
     setHoveredFinish(null);
     setOpenDropdown(null);
-    setInfoTab('envios');
+    setOpenAccordion(null);
     setShareOpen(false);
     setShowSoloPhoto(false);
     setCarouselSeed((prev) => prev + 1);
@@ -401,6 +403,14 @@ export function ConfiguratorModal({
   const consultUrl = buildConsultWhatsAppUrl(art, size, finish, 'single');
   const editionInfo = getEditionInfoForSize(size);
   const setDiscountPctLabel = Math.round(SET_DISCOUNT_PCT * 100);
+  const selectedDestination = getShippingDestinationById(destinationId);
+  const isLocalDestination = selectedDestination.zone === 'local';
+  const isExteriorDestination = selectedDestination.zone === 'exterior';
+  const showNoGlassInteriorNotice =
+    isLargeFormatSize(size) &&
+    !committedIsLamina &&
+    !isLocalDestination &&
+    !isExteriorDestination;
 
   // Estado en vivo del simulador (responde al hover o foco en escritorio)
   const previewSize: SizeKey = hoveredSize ?? size;
@@ -594,7 +604,7 @@ export function ConfiguratorModal({
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
         >
           {/* CUERPO PRINCIPAL DE ATELIER */}
-          <div className="px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-4 pb-10">
+          <div className="px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-4 pb-6 lg:pb-8">
             {/* Encabezado curatorial limpio sobre la fotografía y el simulador */}
             <div
               ref={titleBlockRef}
@@ -821,8 +831,8 @@ export function ConfiguratorModal({
                 </button>
               </div>
 
-              {/* Barra segmentada limpia de 4 ambientes + puente directo WhatsApp */}
-              <div className="px-4 sm:px-6 lg:px-0 space-y-2.5">
+              {/* Barra segmentada limpia de 4 ambientes */}
+              <div className="px-4 sm:px-6 lg:px-0">
                 <div className="flex items-center gap-1 p-1 rounded-xl bg-linen/80 border border-hairline/80">
                 {ROOM_LIST.map((r) => {
                   const isSelected = !showSoloPhoto && r.key === room;
@@ -853,124 +863,64 @@ export function ConfiguratorModal({
                   );
                 })}
                 </div>
-
-                {/* Puentes directos debajo del simulador */}
-                <div className="space-y-2.5 text-center lg:text-left">
-                  {onOpenInWallBuilder && (
-                    <button
-                      type="button"
-                      data-testid="cfg-open-wall-builder"
-                      onClick={onOpenInWallBuilder}
-                      className="w-full min-h-[42px] px-4 py-2.5 rounded-xl border border-algarrobo/45 bg-alabaster hover:bg-algarrobo hover:text-alabaster hover:border-algarrobo text-algarrobo text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <span>Combinar con otros cuadros en Armá tu pared</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  )}
-
-                  <p className="text-xs sm:text-[13px] text-muted leading-snug">
-                    <a
-                      href={consultUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-testid="cfg-own-wall-whatsapp"
-                      className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-1 text-muted hover:text-algarrobo transition-colors"
-                    >
-                      <span>¿Querés verla en tu propia pared?</span>
-                      <span className="font-semibold text-ink underline underline-offset-4 decoration-hairline hover:text-algarrobo hover:decoration-algarrobo">
-                        Mandame una foto por WhatsApp y te armo el montaje sin cargo →
-                      </span>
-                    </a>
-                  </p>
-                </div>
               </div>
             </div>
 
-            {/* DERECHA: Pestañas desplegables de Medida y Marco, luego precios, compra y dossier */}
-            <div className="lg:col-span-6 mt-5 lg:mt-0 space-y-5">
-              {/* 1 & 2. Pestañas desplegables limpias para Medida y Marco */}
-              <div className="space-y-2.5">
-                {/* Desplegable discreto de 1 toque "¿Qué medida elegir?" */}
-                <details
-                  data-testid="cfg-size-guide"
-                  className="group rounded-xl border border-hairline/80 bg-linen/45 px-3.5 py-2 text-xs sm:text-[13px] text-muted"
-                >
-                  <summary className="flex items-center justify-between gap-2 cursor-pointer list-none font-semibold text-ink select-none">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span aria-hidden="true" className="text-algarrobo">?</span>
-                      <span>¿Qué medida elegir?</span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="text-muted text-xs transition-transform duration-200 group-open:rotate-180"
-                    >
-                      ▾
-                    </span>
-                  </summary>
-                  <ul className="mt-2 pt-2 border-t border-hairline/75 space-y-1.5 leading-snug">
-                    <li>
-                      <strong className="font-semibold text-ink">Escritorio, mesa de luz o regalo:</strong>{' '}
-                      20×30 o 30×40 cm.
-                    </li>
-                    <li>
-                      <strong className="font-semibold text-ink">Sillón de 2 cuerpos o respaldo de cama:</strong>{' '}
-                      40×60 cm o dupla de 30×40 cm.
-                    </li>
-                    <li>
-                      <strong className="font-semibold text-ink">Sillón de 3 cuerpos o pared principal amplia:</strong>{' '}
-                      50×70, 60×80 cm o tríptico de 40×60 cm.
-                    </li>
-                  </ul>
-                </details>
-
-                {/* Pestaña desplegable 1: Elegir Medida */}
+            {/* DERECHA: Selectores primero, fila discreta de ayuda/pared, franja compacta de precio, CTAs desktop y 2 acordeones */}
+            <div className="lg:col-span-6 mt-3.5 lg:mt-0 space-y-3.5">
+              {/* 1 & 2. Selectores principales: Elegir Medida y Elegir Marco */}
+              <div className="space-y-2">
+                {/* Selector 1: Elegir Medida (con "? Guía" integrado en la cabecera a la derecha) */}
                 <div className="rounded-xl border border-hairline bg-white/85 overflow-hidden transition-colors">
-                  <button
-                    type="button"
-                    data-testid="cfg-size-dropdown-trigger"
-                    aria-expanded={openDropdown === 'size'}
-                    onClick={() => setOpenDropdown((prev) => (prev === 'size' ? null : 'size'))}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-linen/45 transition-colors"
-                  >
-                    <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 py-3 hover:bg-linen/45 transition-colors">
+                    <button
+                      type="button"
+                      data-testid="cfg-size-dropdown-trigger"
+                      aria-expanded={openDropdown === 'size'}
+                      onClick={() => setOpenDropdown((prev) => (prev === 'size' ? null : 'size'))}
+                      className="flex-1 min-w-0 text-left cursor-pointer"
+                    >
                       <span className="block text-[15px] font-semibold text-ink leading-tight">
-                        Elegir Medida:
+                        Elegir Medida
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-algarrobo font-semibold tabular-nums">
-                        <span>{activeDims.innerLabel}</span>
-                        <span className="text-muted font-normal">
-                          {committedIsLamina ? '· Sin marco' : `· Final ${outerDimText}`}
-                        </span>
+                      <span className="mt-0.5 block text-[11.5px] sm:text-[13px] tracking-[-0.01em] sm:tracking-normal text-algarrobo font-medium tabular-nums whitespace-nowrap">
+                        {committedIsLamina
+                          ? `Lámina sin marco: ${activeDims.innerLabel.replace(/\s*×\s*/g, '×')}`
+                          : `Con marco: ${outerDimText.replace(/\s*×\s*/g, '×')}`}
+                        {!committedIsLamina && editionInfo.isLimited && (
+                          <span data-testid="cfg-size-edition-pill" className="text-muted font-normal">
+                            {` · Ed. limitada (${editionInfo.maxCopies})`}
+                          </span>
+                        )}
                       </span>
-                      <span
-                        data-testid="cfg-size-edition-pill"
-                        className={`mt-1 block text-xs leading-snug ${
-                          editionInfo.isLimited
-                            ? 'text-algarrobo font-semibold'
-                            : 'text-muted font-normal'
-                        }`}
-                      >
-                        {editionInfo.label}
-                      </span>
-                    </div>
+                    </button>
+
                     <div className="flex items-center gap-2 shrink-0">
-                      {openDropdown === 'size' && (
-                        <span className="text-xs sm:text-sm font-semibold text-algarrobo">Listo</span>
-                      )}
-                      <svg
-                        className={`w-4 h-4 text-ink/80 shrink-0 transition-transform duration-200 ${
-                          openDropdown === 'size' ? 'rotate-90 text-algarrobo' : ''
-                        }`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
+                      <button
+                        type="button"
+                        aria-label={
+                          openDropdown === 'size' ? 'Cerrar medidas' : 'Abrir medidas'
+                        }
+                        onClick={() => setOpenDropdown((prev) => (prev === 'size' ? null : 'size'))}
+                        className="p-1 -mr-1 text-ink/80 hover:text-algarrobo cursor-pointer"
                       >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
+                        {openDropdown === 'size' ? (
+                          <span className="text-xs font-semibold text-algarrobo">Listo</span>
+                        ) : (
+                          <svg
+                            className="w-4 h-4 shrink-0 transition-transform duration-200"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                      </button>
                     </div>
-                  </button>
+                  </div>
 
                   {openDropdown === 'size' && (
                     <div
@@ -982,17 +932,13 @@ export function ConfiguratorModal({
                           setHoveredSize(null);
                         }
                       }}
-                      className="border-t border-hairline bg-alabaster/70 p-2.5 space-y-1.5"
+                      className="border-t border-hairline bg-alabaster/70 p-2.5 grid grid-cols-3 lg:grid-cols-5 gap-1.5"
                     >
                       {SIZE_KEYS.map((key) => {
                         const isAvailable = isSizeAvailableForArtwork(art, key);
                         const isSelected = key === size && isAvailable;
                         const livePrice = calculateItemPrice(key, finish);
-                        const dims = calculateOuterDimensions(
-                          key,
-                          finish,
-                          art.orientation || 'portrait',
-                        );
+                        const shortSizeLabel = key.replace('x', '×');
 
                         return (
                           <button
@@ -1015,7 +961,7 @@ export function ConfiguratorModal({
                                 onSelectSize(key);
                               }
                             }}
-                            className={`w-full px-3.5 py-3 rounded-lg border text-left transition-all flex items-center justify-between gap-3 ${
+                            className={`px-2 py-2.5 rounded-lg border text-center transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                               !isAvailable
                                 ? 'bg-linen/40 text-muted/50 border-hairline/60 cursor-not-allowed'
                                 : isSelected
@@ -1023,36 +969,16 @@ export function ConfiguratorModal({
                                   : 'bg-white text-ink border-hairline/80 hover:border-algarrobo hover:bg-linen/50'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <span className="block text-sm font-semibold leading-tight tabular-nums">
-                                {dims.innerLabel}
-                              </span>
-                              <span
-                                className={`block text-xs sm:text-sm leading-tight mt-0.5 tabular-nums ${
-                                  isSelected ? 'text-alabaster/85' : 'text-muted'
-                                }`}
-                              >
-                                {dims.isLamina
-                                  ? 'Lámina en tubo (sin marco)'
-                                  : `Final con marco: ${dims.outerLabel}`}
-                              </span>
-                            </div>
-                            <div className="text-right tabular-nums whitespace-nowrap shrink-0">
-                              <span
-                                className={`block text-sm font-semibold leading-tight ${
-                                  isSelected ? 'text-amber-200' : 'text-ink'
-                                }`}
-                              >
-                                {formatARS(livePrice)}
-                              </span>
-                              <span
-                                className={`block text-xs font-medium leading-tight mt-0.5 ${
-                                  isSelected ? 'text-alabaster/85' : 'text-algarrobo'
-                                }`}
-                              >
-                                Tf. {formatARS(calculateTransferPrice(livePrice))}
-                              </span>
-                            </div>
+                            <span className="block text-[13px] font-semibold leading-tight tabular-nums whitespace-nowrap">
+                              {shortSizeLabel}
+                            </span>
+                            <span
+                              className={`block text-[11px] font-medium leading-tight tabular-nums whitespace-nowrap ${
+                                isSelected ? 'text-amber-200' : 'text-muted'
+                              }`}
+                            >
+                              {formatARS(livePrice)}
+                            </span>
                           </button>
                         );
                       })}
@@ -1192,290 +1118,240 @@ export function ConfiguratorModal({
                 </div>
               </div>
 
-              {/* 3. Tarjeta única de precio */}
-              <div
-                data-testid="cfg-unified-price-card"
-                className="rounded-2xl border border-hairline bg-white/75 px-5 py-4 sm:px-6 sm:py-5 space-y-2.5"
-              >
-                <p
-                  id="cfg-price"
-                  className="font-serif text-[34px] sm:text-[38px] font-semibold text-[#1C1917] leading-none tracking-normal tabular-nums"
-                >
-                  {formatARS(finalTotalPrice)}
-                </p>
-
-                <p
-                  id="cfg-transfer-price"
-                  className="font-sans text-[15px] sm:text-base font-semibold text-[#7C4A2D] leading-snug tabular-nums"
-                >
-                  {formatARS(transferTotalPrice)} con Transferencia · 10% OFF
-                </p>
-
-                <div className="pt-0.5">
-                  <span
-                    id="cfg-installments"
-                    className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-linen border border-hairline font-sans text-xs font-semibold tracking-[0.04em] uppercase text-[#1C1917] leading-none tabular-nums"
-                  >
-                    3 CUOTAS SIN INTERÉS DE {formatARS(installmentPrice)}
-                  </span>
-                </div>
-              </div>
-
-              {/* 4. Botones de acción y pie informativo */}
-              <div className="space-y-3 pt-0.5">
-                <div className="flex items-center gap-2.5">
-                  {/* Botón principal negro */}
+              {/* Fila única discreta: Armá tu pared + consulta por WhatsApp */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-0.5">
+                {onOpenInWallBuilder && (
                   <button
                     type="button"
-                    data-testid="cfg-buy-now"
-                    onClick={() => onBuyNow(1)}
-                    className="flex-1 min-w-0 h-12 px-5 rounded-full bg-[#1C1917] text-alabaster text-sm sm:text-[15px] font-semibold hover:bg-[#7C4A2D] transition-colors shadow-xs whitespace-nowrap"
+                    data-testid="cfg-open-wall-builder"
+                    onClick={onOpenInWallBuilder}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-algarrobo/40 bg-alabaster hover:bg-linen hover:border-algarrobo text-algarrobo text-[11.5px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    Comprar ahora
+                    <span>Combinar en Armá tu pared</span>
+                    <span aria-hidden="true">→</span>
                   </button>
-
-                  {/* Botón secundario */}
-                  <button
-                    type="button"
-                    data-testid="cfg-add-to-cart"
-                    aria-label="Agregar al carrito"
-                    onClick={() => onAddToCart(1)}
-                    className="shrink-0 h-12 px-5 rounded-full border border-hairline bg-alabaster text-[#1C1917] text-sm font-semibold hover:bg-linen hover:border-[#1C1917]/30 transition-colors whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
-                  >
-                    Agregar al carrito
-                  </button>
-                </div>
-
-                {/* Pie informativo debajo de los botones */}
-                <p className="text-sm text-muted pt-0.5">
-                  Fabricación artesanal bajo demanda · 5 a 7 días hábiles
-                </p>
-              </div>
-
-              {/* 6. Dossier organizado en 3 pestañas limpias (Envíos · Obra y Materiales · Medios de Pago) */}
-              <div className="pt-2 border-t border-hairline">
-                <div
-                  role="tablist"
-                  aria-label="Información de entrega, materiales y pago"
-                  className="flex items-center gap-4 sm:gap-5 border-b border-hairline text-sm overflow-x-auto no-scrollbar"
-                >
-                  {(
-                    [
-                      { key: 'envios', label: 'Envíos' },
-                      { key: 'obra', label: 'Obra y Materiales' },
-                      { key: 'pagos', label: 'Medios de Pago' },
-                    ] as const
-                  ).map((tab) => {
-                    const active = infoTab === tab.key;
-                    return (
-                      <button
-                        key={tab.key}
-                        id={`cfg-info-tab-${tab.key}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        aria-controls={`cfg-panel-${tab.key}`}
-                        data-testid={`cfg-info-tab-${tab.key}`}
-                        onClick={() => setInfoTab(tab.key)}
-                        className={`pb-2.5 font-semibold whitespace-nowrap border-b-2 -mb-px cursor-pointer ${
-                          active
-                            ? 'border-ink text-ink'
-                            : 'border-transparent text-muted hover:text-ink'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* PESTAÑA 1: Resumen conciso de envíos + cotizador rápido */}
-                {infoTab === 'envios' && (
-                  <div
-                    key={`${art.id}-envios`}
-                    id="cfg-panel-envios"
-                    role="tabpanel"
-                    aria-labelledby="cfg-info-tab-envios"
-                    data-testid="cfg-panel-envios"
-                    className="pt-4 space-y-3.5 text-sm"
-                  >
-                    <div className="rounded-xl border border-hairline bg-white/80 p-3.5 space-y-2 text-xs sm:text-sm text-muted leading-relaxed">
-                      <p>
-                        <strong className="font-semibold text-ink">Plazo de taller:</strong>{' '}
-                        5 a 7 días hábiles de armado artesanal en Santiago del Estero antes del despacho.
-                      </p>
-                      <p>
-                        <strong className="font-semibold text-ink">Embalaje y gran formato:</strong>{' '}
-                        despacho rígido asegurado a todo el país (en 50×70 y 60×80 cm al interior se envía armado sin vidrio para evitar roturas, o por transporte especial).
-                      </p>
-                      <p>
-                        <strong className="font-semibold text-ink">Cotizador rápido:</strong>{' '}
-                        elegí tu provincia abajo para estimar tiempos y modalidad, o enviá tu consulta directa.
-                      </p>
-                      {onNavigateTab && (
-                        <div className="pt-1">
-                          <button
-                            type="button"
-                            data-testid="cfg-shipping-taller-link"
-                            onClick={() => onNavigateTab('taller')}
-                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-algarrobo hover:text-ink underline underline-offset-4 decoration-algarrobo/40 hover:decoration-ink transition-colors cursor-pointer"
-                          >
-                            <span>Ver detalle completo en El Taller</span>
-                            <span aria-hidden="true">→</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <ShippingQuickQuote
-                      artwork={art}
-                      sizeKey={size}
-                      finishId={finish}
-                      compact
-                    />
-                  </div>
                 )}
 
-                {/* PESTAÑA 2: Contexto de la obra + Especificaciones del cuadro + Certificado de origen */}
-                {infoTab === 'obra' && (
-                  <div
-                    key={`${art.id}-obra`}
-                    id="cfg-panel-obra"
-                    role="tabpanel"
-                    aria-labelledby="cfg-info-tab-obra"
-                    data-testid="cfg-panel-obra"
-                    className="pt-4 space-y-4 text-sm text-ink leading-relaxed"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold text-ink">
-                        Fotografía documental de autor por José Pavoni (@formatojp)
-                      </p>
-                      <span
-                        data-testid="cfg-edition-badge"
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold leading-none border ${
-                          editionInfo.isLimited
-                            ? 'bg-algarrobo/10 border-algarrobo/30 text-algarrobo'
-                            : 'bg-linen border-hairline text-muted'
-                        }`}
-                      >
-                        {editionInfo.label}
-                      </span>
-                    </div>
+                <a
+                  href={consultUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="cfg-own-wall-whatsapp"
+                  className="inline-flex items-center gap-1 text-[11.5px] sm:text-xs font-medium text-muted hover:text-algarrobo underline underline-offset-4 decoration-hairline hover:decoration-algarrobo transition-colors whitespace-nowrap"
+                >
+                  <span>¿Dudas? Consultar por WhatsApp</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
 
-                    {/* Bloque A: Contexto de la obra */}
-                    <div className="rounded-xl border border-hairline bg-white/80 p-4 space-y-2.5">
-                      <p className="text-xs uppercase tracking-[0.14em] text-algarrobo font-semibold">
-                        Contexto de la obra
-                      </p>
-                      {art.location && (
-                        <p className="text-sm text-ink font-medium leading-snug">
-                          {art.location}
-                        </p>
-                      )}
+              {/* 3. Franja limpia de precio: en móvil el precio+10% OFF viven en la barra fija inferior; en escritorio todo va junto acá */}
+              <div
+                data-testid="cfg-unified-price-card"
+                className="pt-2.5 border-t border-hairline/80 space-y-1"
+              >
+                <div className="hidden lg:flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <p
+                    id="cfg-price"
+                    className="font-serif text-3xl font-semibold text-[#1C1917] leading-none tabular-nums"
+                  >
+                    {formatARS(finalTotalPrice)}
+                  </p>
+                  <p
+                    id="cfg-transfer-price"
+                    className="text-sm font-semibold text-[#7C4A2D] leading-snug tabular-nums"
+                  >
+                    {formatARS(transferTotalPrice)} contado / transferencia (10% OFF)
+                  </p>
+                </div>
+
+                <p className="text-xs sm:text-[13px] text-muted leading-snug tabular-nums">
+                  <span id="cfg-installments" className="font-medium text-ink/90">
+                    3 cuotas sin interés de {formatARS(installmentPrice)}
+                  </span>
+                  <span aria-hidden="true" className="mx-1.5 text-muted/60">·</span>
+                  <span>Armado artesanal en 5 a 7 días hábiles · Listo para colgar</span>
+                </p>
+              </div>
+
+              {/* 4. Botones de compra solo en escritorio (en móvil se usa la barra fija inferior) */}
+              <div className="hidden lg:flex items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  data-testid="cfg-buy-now"
+                  onClick={() => onBuyNow(1)}
+                  className="flex-1 min-w-0 h-12 px-5 rounded-full bg-[#1C1917] text-alabaster text-[15px] font-semibold hover:bg-[#7C4A2D] transition-colors shadow-xs whitespace-nowrap cursor-pointer"
+                >
+                  Comprar ahora
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="cfg-add-to-cart"
+                  aria-label="Agregar al carrito"
+                  onClick={() => onAddToCart(1)}
+                  className="shrink-0 h-12 px-5 rounded-full border border-hairline bg-alabaster text-[#1C1917] text-sm font-semibold hover:bg-linen hover:border-[#1C1917]/30 transition-colors whitespace-nowrap inline-flex items-center justify-center cursor-pointer"
+                >
+                  Agregar al carrito
+                </button>
+              </div>
+
+              {/* 5. Dos acordeones editoriales cerrados por defecto */}
+              <div className="pt-1 border-t border-hairline divide-y divide-hairline">
+                {/* Acordeón 1: Sobre la obra y el algarrobo */}
+                <div>
+                  <button
+                    type="button"
+                    id="cfg-accordion-obra"
+                    data-testid="cfg-accordion-obra"
+                    aria-expanded={openAccordion === 'obra'}
+                    aria-controls="cfg-panel-obra"
+                    onClick={() =>
+                      setOpenAccordion((prev) => (prev === 'obra' ? null : 'obra'))
+                    }
+                    className="w-full py-3.5 flex items-center justify-between gap-3 text-left text-sm font-semibold text-ink hover:text-algarrobo transition-colors cursor-pointer"
+                  >
+                    <span>Sobre la obra y el algarrobo</span>
+                    <svg
+                      className={`w-4 h-4 text-muted shrink-0 transition-transform duration-200 ${
+                        openAccordion === 'obra' ? 'rotate-180 text-algarrobo' : ''
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+
+                  {openAccordion === 'obra' && (
+                    <div
+                      id="cfg-panel-obra"
+                      data-testid="cfg-panel-obra"
+                      className="pb-4 space-y-3 text-xs sm:text-sm text-muted leading-relaxed"
+                    >
                       {art.story?.trim() && (
-                        <p className="text-sm text-muted leading-relaxed">
-                          {art.story.trim()}
-                        </p>
+                        <p className="text-muted leading-relaxed">{art.story.trim()}</p>
                       )}
+
                       <ArtworkLocationMap
                         artwork={art}
                         apiKey={mapsApiKey}
                         onCopySuccess={onShowToast}
                       />
-                    </div>
 
-                    {/* Bloque B: Especificaciones del cuadro y certificado de origen */}
-                    <div className="rounded-xl border border-hairline bg-white/80 p-4 space-y-3">
-                      <div className="space-y-1.5">
-                        <p className="text-xs uppercase tracking-[0.14em] text-algarrobo font-semibold">
-                          Especificaciones del cuadro
-                        </p>
-                        <ul className="space-y-1.5 text-sm text-muted leading-relaxed">
-                          <li>
-                            <strong className="font-semibold text-ink">Marco de algarrobo:</strong>{' '}
-                            madera maciza de algarrobo del monte lijada y sellada a mano (frente/profundidad de 2 cm en 20×30 y 30×40 cm; 2,5 cm en 40×60 cm y formatos mayores).
-                          </li>
-                          <li>
-                            <strong className="font-semibold text-ink">Impresión y conservación:</strong>{' '}
-                            {PRINT_SPEC_TEXT}. Paspartú libre de ácido en versiones con margen.
-                          </li>
-                          <li>
-                            <strong className="font-semibold text-ink">Vidrio y respaldo:</strong>{' '}
-                            vidrio protector (en 50×70 y 60×80 cm al interior del país se despacha armado en algarrobo sin vidrio para evitar roturas, o por transporte especial a coordinar) y contratapa rígida de fibrofácil de 3 mm lista para colgar.
-                          </li>
-                        </ul>
-                      </div>
+                      <ul className="space-y-1.5 pt-1 text-xs sm:text-[13px]">
+                        <li>
+                          <strong className="font-semibold text-ink">Algarrobo macizo:</strong>{' '}
+                          madera del monte lijada y sellada a mano (2 cm hasta 30×40; 2,5 cm desde 40×60 cm).
+                        </li>
+                        <li>
+                          <strong className="font-semibold text-ink">Impresión de archivo:</strong>{' '}
+                          {PRINT_SPEC_TEXT}. Paspartú libre de ácido en versiones con margen.
+                        </li>
+                        <li>
+                          <strong className="font-semibold text-ink">Certificado de origen al dorso:</strong>{' '}
+                          firmado por José Pavoni con título, paraje y coordenadas GPS de la toma.
+                        </li>
+                      </ul>
 
-                      <div className="pt-2.5 border-t border-hairline/75 space-y-1">
-                        <p className="text-xs uppercase tracking-[0.14em] text-algarrobo font-semibold">
-                          Certificado de origen al dorso
-                        </p>
-                        <p className="text-sm text-muted leading-relaxed">
-                          Incluye certificado de origen firmado al dorso por José Pavoni con título de la obra, paraje, coordenadas GPS exactas de la toma y detalle del algarrobo.
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-muted leading-relaxed">
-                      Todos nuestros cuadros enmarcados se entregan{' '}
-                      <strong className="font-semibold text-ink">listos para colgar</strong>.{' '}
-                      {art.productionTime}.
-                    </p>
-                  </div>
-                )}
-
-                {/* PESTAÑA 3: Medios de Pago y Financiación */}
-                {infoTab === 'pagos' && (
-                  <div
-                    key={`${art.id}-pagos`}
-                    id="cfg-panel-pagos"
-                    role="tabpanel"
-                    aria-labelledby="cfg-info-tab-pagos"
-                    data-testid="cfg-panel-pagos"
-                    className="pt-4 space-y-3.5 text-sm text-ink"
-                  >
-                    <div className="p-4 rounded-xl bg-linen/70 border border-hairline flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-ink">
-                          Transferencia o depósito bancario · 10% OFF
-                        </p>
-                        <p className="text-sm text-muted mt-1 tabular-nums">
-                          Total: <strong className="font-semibold text-algarrobo">{formatARS(transferTotalPrice)}</strong>{' '}
-                          · Alias <span className="font-mono font-semibold text-ink">{BANK_ALIAS}</span>
-                        </p>
-                      </div>
-                      {onCopyAlias && (
+                      {onNavigateTab && (
                         <button
                           type="button"
-                          onClick={onCopyAlias}
-                          className="px-3.5 py-2 rounded-full bg-alabaster border border-hairline text-xs sm:text-sm font-semibold text-ink hover:bg-ink hover:text-alabaster transition-colors shrink-0"
+                          data-testid="cfg-obra-taller-link"
+                          onClick={() => onNavigateTab('taller')}
+                          className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-semibold text-algarrobo hover:text-ink underline underline-offset-4 decoration-algarrobo/40 hover:decoration-ink transition-colors cursor-pointer"
                         >
-                          Copiar alias
+                          <span>Conocer El Taller</span>
+                          <span aria-hidden="true">→</span>
                         </button>
                       )}
                     </div>
+                  )}
+                </div>
 
-                    <div className="divide-y divide-hairline/80 border-y border-hairline/80">
-                      <div className="py-3 flex items-baseline justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-ink">3 cuotas sin interés</p>
-                          <p className="text-sm text-muted mt-0.5">
-                            Visa, Mastercard, American Express y débito vía Mercado Pago
-                          </p>
-                        </div>
-                        <span className="font-semibold text-ink tabular-nums shrink-0">
-                          3 × {formatARS(installmentPrice)}
-                        </span>
-                      </div>
+                {/* Acordeón 2: Envíos y retiro */}
+                <div>
+                  <button
+                    type="button"
+                    id="cfg-accordion-envios"
+                    data-testid="cfg-accordion-envios"
+                    aria-expanded={openAccordion === 'envios'}
+                    aria-controls="cfg-panel-envios"
+                    onClick={() =>
+                      setOpenAccordion((prev) => (prev === 'envios' ? null : 'envios'))
+                    }
+                    className="w-full py-3.5 flex items-center justify-between gap-3 text-left text-sm font-semibold text-ink hover:text-algarrobo transition-colors cursor-pointer"
+                  >
+                    <span>Envíos y retiro</span>
+                    <svg
+                      className={`w-4 h-4 text-muted shrink-0 transition-transform duration-200 ${
+                        openAccordion === 'envios' ? 'rotate-180 text-algarrobo' : ''
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+
+                  {openAccordion === 'envios' && (
+                    <div
+                      id="cfg-panel-envios"
+                      data-testid="cfg-panel-envios"
+                      className="pb-4 space-y-2.5 text-xs sm:text-sm text-muted leading-snug"
+                    >
+                      <label className="block">
+                        <span className="sr-only">Provincia o zona de destino</span>
+                        <select
+                          data-testid="shipping-province-select"
+                          value={destinationId}
+                          onChange={(e) => setDestinationId(e.target.value)}
+                          aria-label="Provincia o zona de destino"
+                          className="w-full h-10 pl-3 pr-8 rounded-lg border border-hairline bg-white text-xs sm:text-sm font-medium text-ink focus:outline-none focus:border-algarrobo transition-colors"
+                        >
+                          {SHIPPING_DESTINATIONS.map((dest) => (
+                            <option key={dest.id} value={dest.id}>
+                              {dest.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <p data-testid="shipping-transit-estimate" className="text-muted leading-snug">
+                        {isLocalDestination ? (
+                          <span>Retiro en taller o entrega local coordinada sin costo en Capital y La Banda.</span>
+                        ) : isExteriorDestination ? (
+                          <span>Courier internacional según país · recomendamos lámina en tubo rígido.</span>
+                        ) : (
+                          <span>
+                            <strong className="font-semibold text-ink">{selectedDestination.transitEstimate}</strong>{' '}
+                            · despacho rígido asegurado desde Santiago del Estero.
+                          </span>
+                        )}
+                      </p>
+
+                      {showNoGlassInteriorNotice && (
+                        <p
+                          data-testid="shipping-safety-advisory"
+                          className="text-xs font-medium text-algarrobo bg-linen/70 border border-hairline rounded-lg px-3 py-2 leading-snug"
+                        >
+                          En {activeDims.innerLabel} se despacha armado en algarrobo sin vidrio al interior para evitar roturas (o por transporte especial a coordinar).
+                        </p>
+                      )}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
             </div>
           </div>
 
-          {/* 7. EXPLORACIÓN EDITORIAL (carrusel rotativo de 6 obras que se renueva en cada actualización) */}
+          {/* 6. Carrusel editorial con padding horizontal prolijo y espacio inferior para barra fija */}
           <section
             aria-label="Otras obras que dialogan con esta pieza"
             data-testid="cfg-similar-works"
@@ -1483,15 +1359,15 @@ export function ConfiguratorModal({
             onMouseLeave={() => setIsCarouselPaused(false)}
             onTouchStart={() => setIsCarouselPaused(true)}
             onTouchEnd={() => setIsCarouselPaused(false)}
-            className="border-t border-hairline bg-linen/45 px-4 sm:px-6 lg:px-8 py-8"
+            className="border-t border-hairline bg-linen/45 pt-6 pb-24 lg:pb-8"
           >
-            <div className="mb-5 space-y-1">
-              <h4 className="font-serif text-2xl sm:text-[26px] text-ink font-medium leading-tight tracking-normal">
+            <div className="px-4 sm:px-6 lg:px-8 mb-4 space-y-1">
+              <h4 className="font-serif text-xl sm:text-[24px] text-ink font-medium leading-tight tracking-normal">
                 Otras obras que dialogan con esta pieza
               </h4>
               {SET_DISCOUNT_PCT > 0 && (
                 <p className="text-xs sm:text-sm text-muted">
-                  Armá una dupla o tríptico en <span className="font-medium text-ink">{activeDims.innerLabel}</span> con {setDiscountPctLabel}% OFF en conjunto (no acumulable con otros descuentos).
+                  Armá una dupla en <span className="font-medium text-ink">{activeDims.innerLabel}</span> con {setDiscountPctLabel}% OFF en conjunto.
                 </p>
               )}
             </div>
@@ -1501,7 +1377,7 @@ export function ConfiguratorModal({
                 type="button"
                 onClick={() => scrollSimilarRail(-1, true)}
                 aria-label="Obra anterior del carrusel"
-                className="absolute left-1.5 sm:-left-3.5 top-[122px] sm:top-[138px] -translate-y-1/2 z-10 w-9 h-9 rounded-full border border-hairline bg-alabaster/92 hover:bg-ink hover:text-alabaster hover:border-ink text-ink shadow-md backdrop-blur-xs flex items-center justify-center transition-colors"
+                className="hidden sm:flex absolute left-2 lg:left-3 top-[122px] sm:top-[136px] -translate-y-1/2 z-10 w-9 h-9 rounded-full border border-hairline bg-alabaster/92 hover:bg-ink hover:text-alabaster hover:border-ink text-ink shadow-md backdrop-blur-xs items-center justify-center transition-colors cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -1512,7 +1388,7 @@ export function ConfiguratorModal({
                 type="button"
                 onClick={() => scrollSimilarRail(1, true)}
                 aria-label="Obra siguiente del carrusel"
-                className="absolute right-1.5 sm:-right-3.5 top-[122px] sm:top-[138px] -translate-y-1/2 z-10 w-9 h-9 rounded-full border border-hairline bg-alabaster/92 hover:bg-ink hover:text-alabaster hover:border-ink text-ink shadow-md backdrop-blur-xs flex items-center justify-center transition-colors"
+                className="hidden sm:flex absolute right-2 lg:right-3 top-[122px] sm:top-[136px] -translate-y-1/2 z-10 w-9 h-9 rounded-full border border-hairline bg-alabaster/92 hover:bg-ink hover:text-alabaster hover:border-ink text-ink shadow-md backdrop-blur-xs items-center justify-center transition-colors cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -1522,7 +1398,7 @@ export function ConfiguratorModal({
               <div
                 ref={similarRailRef}
                 onScroll={handleSimilarScroll}
-                className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
+                className="flex gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-6 lg:px-8 scroll-px-4 sm:scroll-px-6 lg:scroll-px-8 pb-1"
               >
                 {loopedCarouselWorks.map((item, idx) => {
                   const isClone = idx >= similarWorks.length;
@@ -1532,39 +1408,39 @@ export function ConfiguratorModal({
                       key={`${item.id}-${isClone ? 'loop' : 'base'}`}
                       data-carousel-card={idx}
                       aria-hidden={isClone || undefined}
-                      className="snap-start shrink-0 w-[195px] sm:w-[220px] flex flex-col justify-between gap-2.5"
+                      className="snap-start shrink-0 w-[184px] sm:w-[214px] flex flex-col justify-between gap-2"
                     >
                       <button
                         type="button"
                         data-testid={!isClone ? `cfg-similar-card-${item.id}` : undefined}
                         tabIndex={isClone ? -1 : 0}
                         onClick={() => onSelectArtwork?.(item.id)}
-                        className="group w-full text-left space-y-2.5 cursor-pointer"
+                        className="group w-full text-left space-y-2 cursor-pointer"
                       >
                         <SimilarCardImage src={item.image} alt={item.title} />
                         <div className="space-y-0.5 px-0.5">
-                          <p className="font-serif font-medium text-lg text-ink group-hover:text-algarrobo transition-colors leading-tight tracking-normal line-clamp-1">
+                          <p className="font-serif font-medium text-base sm:text-lg text-ink group-hover:text-algarrobo transition-colors leading-tight tracking-normal line-clamp-1">
                             {item.title}
                           </p>
-                          <p className="pt-0.5 text-sm font-semibold text-ink tabular-nums">
+                          <p className="text-xs sm:text-sm font-semibold text-ink tabular-nums">
                             Desde {cardMeta.formattedMinPrice}
                           </p>
                         </div>
                       </button>
 
                       {(onAddPairToCart || onOpenPairInWallBuilder) && (
-                        <div className="space-y-1.5">
+                        <div className="space-y-1">
                           {onAddPairToCart && (
                             <button
                               type="button"
                               data-testid={!isClone ? `cfg-add-pair-${item.id}` : undefined}
                               tabIndex={isClone ? -1 : 0}
                               onClick={() => onAddPairToCart(item.id)}
-                              className="w-full py-2 px-2.5 rounded-lg border border-algarrobo/35 bg-alabaster hover:bg-ink hover:text-alabaster hover:border-ink text-algarrobo text-[11.5px] font-semibold leading-tight transition-colors cursor-pointer text-center"
+                              className="w-full py-1.5 px-2 rounded-lg border border-algarrobo/35 bg-alabaster hover:bg-ink hover:text-alabaster hover:border-ink text-algarrobo text-[11px] sm:text-[11.5px] font-semibold leading-tight transition-colors cursor-pointer text-center whitespace-nowrap truncate"
                             >
                               {SET_DISCOUNT_PCT > 0
-                                ? `Sumar dupla al carrito · ${setDiscountPctLabel}% OFF en conjunto`
-                                : 'Sumar dupla al carrito'}
+                                ? `Sumar dupla · ${setDiscountPctLabel}% OFF`
+                                : 'Sumar dupla'}
                             </button>
                           )}
                           {onOpenPairInWallBuilder && (
@@ -1573,9 +1449,9 @@ export function ConfiguratorModal({
                               data-testid={!isClone ? `cfg-view-pair-wall-${item.id}` : undefined}
                               tabIndex={isClone ? -1 : 0}
                               onClick={() => onOpenPairInWallBuilder(item.id)}
-                              className="w-full min-h-[34px] py-1.5 text-[11.5px] font-medium text-muted hover:text-algarrobo underline underline-offset-2 decoration-hairline hover:decoration-algarrobo transition-colors cursor-pointer flex items-center justify-center text-center"
+                              className="w-full py-1 text-[11px] sm:text-xs font-medium text-muted hover:text-algarrobo underline underline-offset-2 decoration-hairline hover:decoration-algarrobo transition-colors cursor-pointer text-center whitespace-nowrap"
                             >
-                              Ver esta dupla en mi pared
+                              Ver juntas
                             </button>
                           )}
                         </div>
@@ -1588,7 +1464,7 @@ export function ConfiguratorModal({
 
             {/* Indicadores discretos de las 6 obras del carrusel */}
             <div
-              className="mt-4 flex items-center justify-center gap-1.5"
+              className="mt-4 px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5"
               role="tablist"
               aria-label="Posición del carrusel de obras"
             >
@@ -1610,56 +1486,38 @@ export function ConfiguratorModal({
               })}
             </div>
           </section>
-
-          {/* 8. Pie sobrio de taller Formato JP */}
-          <footer className="border-t border-hairline bg-alabaster px-4 sm:px-6 lg:px-8 py-5 pb-8 sm:pb-5 flex flex-wrap items-center justify-between gap-4 text-sm text-muted">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium text-ink">
-              <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola José, te consulto por los cuadros de Formato JP.')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-algarrobo transition-colors tabular-nums"
-              >
-                +54 9 385 579-9313
-              </a>
-              <a
-                href="https://instagram.com/formatojp"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-algarrobo transition-colors"
-              >
-                @formatojp
-              </a>
-              <span className="text-muted font-normal">Santiago del Estero</span>
-            </div>
-          </footer>
         </div>
 
-        {/* Barra fija inferior de compra solo en celular */}
+        {/* Barra fija inferior de compra en móvil y tablet con precio + 10% OFF unificados */}
         <div
           data-testid="cfg-mobile-sticky-bar"
-          className="sm:hidden shrink-0 border-t border-hairline bg-alabaster/98 backdrop-blur-sm px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-4px_16px_rgba(24,24,22,0.06)] z-30"
+          className="lg:hidden shrink-0 border-t border-hairline bg-alabaster/98 backdrop-blur-sm px-2.5 sm:px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1.5 sm:gap-3 shadow-[0_-4px_16px_rgba(24,24,22,0.06)] z-30"
         >
-          <div className="min-w-0">
-            <span className="block text-[11px] font-medium text-muted leading-none tabular-nums truncate">
-              {activeDims.innerLabel}
-            </span>
-            <span className="block font-serif text-lg font-semibold text-ink leading-tight mt-0.5 tabular-nums">
-              {formatARS(finalTotalPrice)}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-1 sm:gap-1.5 min-w-0">
+              <span className="font-serif text-[16px] sm:text-lg font-semibold text-ink leading-none tabular-nums whitespace-nowrap">
+                {formatARS(finalTotalPrice)}
+              </span>
+              <span className="text-[10px] sm:text-[11px] font-medium text-muted leading-none tabular-nums whitespace-nowrap">
+                {activeDims.innerLabel.replace(/\s*×\s*/g, '×')}
+              </span>
+            </div>
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#7C4A2D] leading-tight tracking-[-0.015em] sm:tracking-normal mt-0.5 tabular-nums whitespace-nowrap">
+              {formatARS(transferTotalPrice)} transf. · 10% OFF
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onAddToCart(1)}
-              className="h-10 px-3 rounded-full border border-hairline bg-white text-ink text-xs font-semibold hover:bg-linen transition-colors whitespace-nowrap cursor-pointer"
+              className="h-9 sm:h-10 px-2 sm:px-3.5 rounded-full border border-hairline bg-white text-ink text-[10.5px] sm:text-xs font-semibold tracking-[-0.01em] sm:tracking-normal hover:bg-linen transition-colors whitespace-nowrap cursor-pointer"
             >
               Agregar al carrito
             </button>
             <button
               type="button"
               onClick={() => onBuyNow(1)}
-              className="h-10 px-4 rounded-full bg-[#1C1917] text-alabaster text-xs font-semibold hover:bg-[#7C4A2D] transition-colors shadow-xs whitespace-nowrap"
+              className="h-9 sm:h-10 px-2.5 sm:px-4 rounded-full bg-[#1C1917] text-alabaster text-[10.5px] sm:text-xs font-semibold hover:bg-[#7C4A2D] transition-colors shadow-xs whitespace-nowrap cursor-pointer"
             >
               Comprar
             </button>

@@ -237,7 +237,7 @@ export function HomeView({
           <div className="mt-10 sm:mt-12 rounded-2xl border border-hairline bg-linen/70 p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
             <div className="max-w-2xl space-y-2.5">
               <p className="text-xs sm:text-sm uppercase tracking-[0.16em] text-algarrobo font-semibold">
-                Nuevo · Simulador a Escala Real
+                Simulador a Escala Real
               </p>
               <h3 className="font-serif text-2xl sm:text-3xl font-medium text-ink leading-tight text-balance">
                 Armá tu pared antes de encargar

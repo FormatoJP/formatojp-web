@@ -37,7 +37,6 @@ interface WallBuilderViewProps {
 
 const MAX_WALL_FRAMES = 12;
 const FURNITURE_CLEARANCE_CM = 18; // Margen automático de 15–20 cm sobre el respaldo del mueble
-const NUDGE_STEP_CM = 2;
 const SNAP_THRESHOLD_CM = 2.5;
 
 const WALL_LIMITS = {
@@ -48,30 +47,23 @@ const WALL_LIMITS = {
 } as const;
 
 type BuilderLayoutMode = 'auto' | 'free';
-type BuilderAutoLayout = 'row' | 'grid';
+type BuilderAutoLayout = 'row' | 'grid' | 'balanced' | 'custom-mix';
+type CustomSizeChoice = SizeKey | 'mix';
 type BuilderPanelTab = 'diseno' | 'pared';
 type PickerSeriesFilter = 'todas' | SeriesKey;
 type PickerOrientationFilter = 'todas' | 'portrait' | 'landscape';
 
 type GalleryGeometryKind =
-  | 'diptico-espejo'
-  | 'triptico-clasico'
-  | 'grilla-2x2'
-  | 'grilla-museo-3x2'
-  | 'friso-lineal'
-  | 'eje-central'
-  | 'horizonte-base'
-  | 'linea-superior'
-  | 'contraste-1-2'
-  | 'escuadra-l'
-  | 'repisa-flotante'
-  | 'bloque-organico'
-  | 'equilibrio-en-cruz'
-  | 'piramide-inversa'
-  | 'muro-de-autor'
-  | 'columna-vertical'
-  | 'doble-horizonte'
-  | 'ritmo-alterno';
+  | 'diptico-conversacion'
+  | 'silencio-japones-ma'
+  | 'terceto-piramide'
+  | 'linea-horizonte'
+  | 'molino-modernista'
+  | 'constelacion-bauhaus'
+  | 'grilla-becher-3x2'
+  | 'friso-cinematografico'
+  | 'bloque-curatorial-3x3'
+  | 'gran-salon-parisiense';
 
 interface TemplateSlotSpec {
   size: SizeKey;
@@ -105,238 +97,247 @@ const DEFAULT_SCENARIO = {
 };
 
 /**
- * 10 plantillas curadas oficiales de FORMATO JP (Forma 01 a Forma 10).
+ * 10 plantillas curadas oficiales de FORMATO JP.
  * Usan exclusivamente las 5 medidas reales (20×30, 30×40, 40×60, 50×70, 60×80 cm)
- * y respetan orientación vertical (V) / horizontal (H) con separación dinámica en cm reales.
+ * con separación uniforme de 5–6 cm (salvo "Apoyado en estantes", que permite solapamiento real).
  */
 export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
   {
-    id: 'diptico-espejo',
-    name: 'Forma 01 · Díptico Espejo',
-    shortName: 'Díptico Espejo',
-    concept: 'Simetría pura de gran presencia',
-    idealFor: 'Sofás, cabeceras, comedores',
+    id: 'diptico-conversacion',
+    name: '01 · Díptico Conversación',
+    shortName: 'Díptico Conversación',
+    concept: '50×70 vertical a la izquierda y 30×40 horizontal a la derecha',
+    idealFor: 'Living, dormitorio, aparador',
     environment: 'living-claro',
     showFurniture: true,
-    wallWidthCm: 260,
+    wallWidthCm: 240,
     wallHeightCm: 250,
-    hangingHeightCm: 145,
-    gapCm: 5,
+    hangingHeightCm: 148,
+    gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'diptico-espejo',
+    geometry: 'diptico-conversacion',
     slots: [
       { size: '50x70', preferredOrientation: 'portrait' },
-      { size: '50x70', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'landscape' },
     ],
     catalogOffset: 0,
   },
   {
-    id: 'triptico-clasico',
-    name: 'Forma 02 · Tríptico Clásico',
-    shortName: 'Tríptico Clásico',
-    concept: 'Secuencia armónica de tres piezas',
-    idealFor: 'Living amplio, respaldo de cama',
+    id: 'silencio-japones-ma',
+    name: '02 · Silencio Japonés Ma',
+    shortName: 'Silencio Japonés Ma',
+    concept: 'Dos 50×70 verticales con pausa amplia de 30 cm',
+    idealFor: 'Living sereno, pared limpia, comedor',
     environment: 'living-claro',
     showFurniture: true,
-    wallWidthCm: 280,
+    wallWidthCm: 260,
     wallHeightCm: 250,
-    hangingHeightCm: 145,
-    gapCm: 5,
+    hangingHeightCm: 148,
+    gapCm: 30,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'triptico-clasico',
+    geometry: 'silencio-japones-ma',
     slots: [
-      { size: '40x60', preferredOrientation: 'portrait' },
-      { size: '40x60', preferredOrientation: 'portrait' },
-      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '50x70', preferredOrientation: 'portrait' },
+      { size: '50x70', preferredOrientation: 'portrait' },
     ],
     catalogOffset: 2,
   },
   {
-    id: 'grilla-2x2',
-    name: 'Forma 03 · Grilla 2×2',
-    shortName: 'Grilla 2×2',
-    concept: 'Equilibrio compacto en cuatro',
-    idealFor: 'Estudios, rincones, pasillos',
-    environment: 'estudio',
+    id: 'terceto-piramide',
+    name: '03 · Terceto Pirámide',
+    shortName: 'Terceto Pirámide',
+    concept: '50×70 central protagonista flanqueado por dos 20×30',
+    idealFor: 'Sobre sofá, cabecera, recibidor',
+    environment: 'living-claro',
     showFurniture: true,
-    wallWidthCm: 220,
+    wallWidthCm: 240,
     wallHeightCm: 250,
-    hangingHeightCm: 145,
-    gapCm: 5,
+    hangingHeightCm: 148,
+    gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'grilla-2x2',
+    geometry: 'terceto-piramide',
     slots: [
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '50x70', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
     ],
     catalogOffset: 4,
   },
   {
-    id: 'grilla-museo-3x2',
-    name: 'Forma 04 · Grilla Museo 3×2',
-    shortName: 'Grilla Museo',
-    concept: 'Rigor curatorial de galería',
-    idealFor: 'Comedores modernos, oficinas',
-    environment: 'estudio',
+    id: 'linea-horizonte',
+    name: '04 · Línea de Horizonte',
+    shortName: 'Línea de Horizonte',
+    concept: 'Cuatro formatos alineados por el mismo eje central',
+    idealFor: 'Sofás amplios, pasillos, aparadores',
+    environment: 'living-claro',
     showFurniture: true,
-    wallWidthCm: 260,
-    wallHeightCm: 260,
-    hangingHeightCm: 150,
-    gapCm: 5,
+    wallWidthCm: 280,
+    wallHeightCm: 250,
+    hangingHeightCm: 148,
+    gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'grilla-museo-3x2',
+    geometry: 'linea-horizonte',
     slots: [
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'landscape' },
+      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'landscape' },
     ],
     catalogOffset: 6,
   },
   {
-    id: 'eje-central',
-    name: 'Forma 05 · Eje Central',
-    shortName: 'Eje Central',
-    concept: 'Pieza ancla flanqueada en pares',
-    idealFor: 'Sofás, credenzas, chimeneas',
-    environment: 'living-oscuro',
+    id: 'molino-modernista',
+    name: '05 · Molino Modernista',
+    shortName: 'Molino Modernista',
+    concept: 'Cuatro 30×40 en equilibrio rotacional alrededor del centro vacío',
+    idealFor: 'Estudio, living contemporáneo, pared libre',
+    environment: 'estudio',
     showFurniture: true,
-    wallWidthCm: 280,
+    wallWidthCm: 240,
     wallHeightCm: 250,
-    hangingHeightCm: 145,
-    gapCm: 5,
+    hangingHeightCm: 148,
+    gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'eje-central',
+    geometry: 'molino-modernista',
     slots: [
-      { size: '20x30', preferredOrientation: 'portrait' },
-      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'landscape' },
+      { size: '30x40', preferredOrientation: 'landscape' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+    ],
+    catalogOffset: 8,
+  },
+  {
+    id: 'constelacion-bauhaus',
+    name: '06 · Constelación Bauhaus',
+    shortName: 'Constelación Bauhaus',
+    concept: 'Ancla 50×70 rodeada por cuatro 20×30 en equilibrio asimétrico',
+    idealFor: 'Living moderno, rincón de lectura, estudio',
+    environment: 'estudio',
+    showFurniture: true,
+    wallWidthCm: 260,
+    wallHeightCm: 260,
+    hangingHeightCm: 148,
+    gapCm: 7,
+    defaultFinish: 'algarrobo-paspartu',
+    geometry: 'constelacion-bauhaus',
+    slots: [
       { size: '50x70', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'landscape' },
       { size: '20x30', preferredOrientation: 'portrait' },
       { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'landscape' },
     ],
     catalogOffset: 10,
   },
   {
-    id: 'horizonte-base',
-    name: 'Forma 06 · Horizonte Base',
-    shortName: 'Horizonte Base',
-    concept: 'Base alineada con escala central',
-    idealFor: 'Sobre sillones y muebles bajos',
+    id: 'grilla-becher-3x2',
+    name: '07 · Grilla Becher 3×2',
+    shortName: 'Grilla Becher 3×2',
+    concept: 'Seis 40×60 verticales en matriz estricta de 3×2',
+    idealFor: 'Series fotográficas, estudio, comedor',
     environment: 'living-claro',
     showFurniture: true,
-    wallWidthCm: 300,
-    wallHeightCm: 250,
-    hangingHeightCm: 145,
-    gapCm: 5,
+    wallWidthCm: 270,
+    wallHeightCm: 260,
+    hangingHeightCm: 148,
+    gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'horizonte-base',
-    alignBottomToFurniture: true,
+    geometry: 'grilla-becher-3x2',
     slots: [
-      { size: '30x40', preferredOrientation: 'portrait' },
       { size: '40x60', preferredOrientation: 'portrait' },
       { size: '40x60', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '40x60', preferredOrientation: 'portrait' },
     ],
     catalogOffset: 12,
   },
   {
-    id: 'escuadra-l',
-    name: 'Forma 07 · Escuadra L',
-    shortName: 'Escuadra L',
-    concept: 'Envolvente en L sobre pieza ancla',
-    idealFor: 'Paredes amplias y livings modernos',
-    environment: 'living-claro',
-    showFurniture: true,
-    wallWidthCm: 300,
-    wallHeightCm: 270,
-    hangingHeightCm: 155,
-    gapCm: 5,
-    defaultFinish: 'algarrobo-paspartu',
-    geometry: 'escuadra-l',
-    slots: [
-      { size: '20x30', preferredOrientation: 'portrait' },
-      { size: '60x80', preferredOrientation: 'landscape' },
-      { size: '20x30', preferredOrientation: 'landscape' },
-      { size: '20x30', preferredOrientation: 'landscape' },
-    ],
-    catalogOffset: 18,
-  },
-  {
-    id: 'repisa-flotante',
-    name: 'Forma 08 · Repisa Flotante',
-    shortName: 'Repisa Flotante',
-    concept: 'Apoyo visual sobre listón de madera',
-    idealFor: 'Estudios, livings cálidos, pasillos',
-    environment: 'living-claro',
-    showFurniture: true,
-    wallWidthCm: 280,
-    wallHeightCm: 250,
-    hangingHeightCm: 145,
-    gapCm: 5,
-    defaultFinish: 'algarrobo-paspartu',
-    geometry: 'repisa-flotante',
-    alignBottomToFurniture: true,
-    slots: [
-      { size: '50x70', preferredOrientation: 'portrait' },
-      { size: '20x30', preferredOrientation: 'portrait' },
-      { size: '40x60', preferredOrientation: 'portrait' },
-      { size: '20x30', preferredOrientation: 'landscape' },
-    ],
-    catalogOffset: 20,
-  },
-  {
-    id: 'bloque-organico',
-    name: 'Forma 09 · Bloque Orgánico',
-    shortName: 'Bloque Orgánico',
-    concept: 'Dos bandas equilibradas de salón',
-    idealFor: 'Paredes protagonistas de living',
+    id: 'friso-cinematografico',
+    name: '08 · Friso Cinematográfico',
+    shortName: 'Friso Cinematográfico',
+    concept: 'Siete alturas distintas sobre una misma línea base inferior',
+    idealFor: 'Sofás largos, comedores, pasillos amplios',
     environment: 'living-claro',
     showFurniture: true,
     wallWidthCm: 320,
-    wallHeightCm: 270,
-    hangingHeightCm: 155,
-    gapCm: 5,
+    wallHeightCm: 250,
+    hangingHeightCm: 148,
+    gapCm: 4.5,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'bloque-organico',
+    geometry: 'friso-cinematografico',
     slots: [
-      { size: '40x60', preferredOrientation: 'landscape' },
+      { size: '20x30', preferredOrientation: 'landscape' },
       { size: '30x40', preferredOrientation: 'portrait' },
       { size: '20x30', preferredOrientation: 'landscape' },
-      { size: '20x30', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'landscape' },
       { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'landscape' },
     ],
-    catalogOffset: 1,
+    catalogOffset: 14,
   },
   {
-    id: 'muro-de-autor',
-    name: 'Forma 10 · Muro de Autor',
-    shortName: 'Muro de Autor',
-    concept: 'Composición curada de ocho obras',
-    idealFor: 'Paredes grandes de salón o galería',
+    id: 'bloque-curatorial-3x3',
+    name: '09 · Bloque Curatorial 3×3',
+    shortName: 'Bloque Curatorial 3×3',
+    concept: 'Nueve 30×40 verticales en grilla cuadrada estricta de 3×3',
+    idealFor: 'Pared protagonista, estudio, living',
     environment: 'living-claro',
     showFurniture: true,
-    wallWidthCm: 360,
-    wallHeightCm: 300,
-    hangingHeightCm: 170,
-    gapCm: 5,
+    wallWidthCm: 260,
+    wallHeightCm: 270,
+    hangingHeightCm: 148,
+    gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
-    geometry: 'muro-de-autor',
+    geometry: 'bloque-curatorial-3x3',
     slots: [
-      { size: '20x30', preferredOrientation: 'portrait' },
       { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '40x60', preferredOrientation: 'landscape' },
       { size: '30x40', preferredOrientation: 'portrait' },
-      { size: '30x40', preferredOrientation: 'landscape' },
-      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+    ],
+    catalogOffset: 16,
+  },
+  {
+    id: 'gran-salon-parisiense',
+    name: '10 · Gran Salón Parisiense',
+    shortName: 'Gran Salón Parisiense',
+    concept: 'Doce obras variadas dentro de un rectángulo equilibrado',
+    idealFor: 'Pared amplia de living, colección principal',
+    environment: 'living-claro',
+    showFurniture: true,
+    wallWidthCm: 340,
+    wallHeightCm: 270,
+    hangingHeightCm: 148,
+    gapCm: 6,
+    defaultFinish: 'algarrobo-paspartu',
+    geometry: 'gran-salon-parisiense',
+    // 0: centro 60x80 V | 1,2: arriba 20x30 V x2 | 3,4: abajo 20x30 V x2
+    // 5: izq arriba 50x70 V | 6: izq abajo 40x60 V | 7: extremo izq inf 20x30 V
+    // 8: der arriba 50x70 V | 9: der abajo 40x60 V | 10,11: extremo der 30x40 V apilados
+    slots: [
       { size: '60x80', preferredOrientation: 'portrait' },
       { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '50x70', preferredOrientation: 'portrait' },
+      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '20x30', preferredOrientation: 'portrait' },
+      { size: '50x70', preferredOrientation: 'portrait' },
+      { size: '40x60', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
+      { size: '30x40', preferredOrientation: 'portrait' },
     ],
-    catalogOffset: 7,
+    catalogOffset: 18,
   },
 ];
 
@@ -472,9 +473,28 @@ interface WallPhotoSceneSpec {
   /** Sombra proyectada realista detrás de cada cuadro según la luz natural de la foto */
   frameShadowLight: string;
   frameShadowDark: string;
+  /** Aire mínimo recomendado entre la propuesta y la zona segura del ambiente (cm reales) */
+  bottomAirCm: number;
+  topAirCm: number;
+  sideAirCm: number;
+  /** Porcentaje máximo del ancho del escenario que debe ocupar la propuesta */
+  maxFillWidthRatio: number;
+  /** Si la foto incluye franja de techo superior para difuminar al ampliar hacia arriba */
+  hasCeilingBand: boolean;
+  /** Degradado base del muro para extender con continuidad al ampliar la vista */
+  wallExtensionGradient: string;
+  /** Ancho visible en cm en vista móvil (plano abierto 4:3 estilo gran angular) */
+  mobileBaseWidthCm: number;
+  /** Fracción inferior de la foto original ocupada por el piso (0..1) */
+  floorHeightRatio: number;
+  /** Degradado del piso para extenderlo de borde a borde sin recibir el tinte de pared */
+  floorExtensionGradient: string;
 }
 
 const PHOTO_NATIVE_ASPECT = 1200 / 896;
+const STAGE_ASPECT = 1;
+const STAGE_HEIGHT_BOOST = PHOTO_NATIVE_ASPECT / STAGE_ASPECT;
+const MOBILE_WIDE_ASPECT = 4 / 3;
 
 const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
   sofa: {
@@ -496,6 +516,15 @@ const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
       '7px 13px 26px rgba(24, 19, 14, 0.34), 2px 5px 10px rgba(24, 19, 14, 0.20)',
     frameShadowDark:
       '0 16px 32px rgba(0, 0, 0, 0.60), 0 4px 10px rgba(0, 0, 0, 0.38)',
+    bottomAirCm: 4,
+    topAirCm: 22,
+    sideAirCm: 12,
+    maxFillWidthRatio: 0.9,
+    hasCeilingBand: true,
+    wallExtensionGradient: 'linear-gradient(90deg, #E6E0D5 0%, #D9CFC1 42%, #C4B8A6 100%)',
+    mobileBaseWidthCm: 340,
+    floorHeightRatio: 0.045,
+    floorExtensionGradient: 'linear-gradient(180deg, #524030 0%, #3E3023 100%)',
   },
   cama: {
     id: 'cama',
@@ -516,6 +545,15 @@ const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
       '6px 12px 24px rgba(28, 22, 16, 0.34), 2px 4px 10px rgba(28, 22, 16, 0.20)',
     frameShadowDark:
       '0 16px 32px rgba(0, 0, 0, 0.60), 0 4px 10px rgba(0, 0, 0, 0.38)',
+    bottomAirCm: 8,
+    topAirCm: 22,
+    sideAirCm: 14,
+    maxFillWidthRatio: 0.88,
+    hasCeilingBand: false,
+    wallExtensionGradient: 'linear-gradient(90deg, #CCB89B 0%, #BFA98C 50%, #AB967B 100%)',
+    mobileBaseWidthCm: 320,
+    floorHeightRatio: 0.17,
+    floorExtensionGradient: 'linear-gradient(180deg, #B89B75 0%, #9E825E 100%)',
   },
   aparador: {
     id: 'aparador',
@@ -536,6 +574,15 @@ const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
       '6px 12px 24px rgba(24, 20, 16, 0.32), 2px 4px 10px rgba(24, 20, 16, 0.18)',
     frameShadowDark:
       '0 16px 32px rgba(0, 0, 0, 0.58), 0 4px 10px rgba(0, 0, 0, 0.36)',
+    bottomAirCm: 2,
+    topAirCm: 22,
+    sideAirCm: 12,
+    maxFillWidthRatio: 0.9,
+    hasCeilingBand: true,
+    wallExtensionGradient: 'linear-gradient(90deg, #E7E2D8 0%, #DCD5C8 48%, #CFC7B9 100%)',
+    mobileBaseWidthCm: 278,
+    floorHeightRatio: 0.175,
+    floorExtensionGradient: 'linear-gradient(180deg, #D8C7AE 0%, #C2AE92 100%)',
   },
   pared: {
     id: 'pared',
@@ -555,6 +602,15 @@ const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
       '7px 14px 28px rgba(24, 19, 14, 0.36), 2px 5px 10px rgba(24, 19, 14, 0.22)',
     frameShadowDark:
       '0 16px 34px rgba(0, 0, 0, 0.62), 0 4px 10px rgba(0, 0, 0, 0.40)',
+    bottomAirCm: 24,
+    topAirCm: 24,
+    sideAirCm: 16,
+    maxFillWidthRatio: 0.86,
+    hasCeilingBand: false,
+    wallExtensionGradient: 'linear-gradient(90deg, #CBB492 0%, #C9B290 50%, #D4BF9F 100%)',
+    mobileBaseWidthCm: 300,
+    floorHeightRatio: 0.17,
+    floorExtensionGradient: 'linear-gradient(180deg, #C0A27E 0%, #A88B68 100%)',
   },
 };
 
@@ -689,6 +745,7 @@ interface PlacedRectCm {
   cy: number;
   w: number;
   h: number;
+  zIndex?: number;
 }
 
 interface Mixed3DObjectRef {
@@ -709,12 +766,13 @@ interface RectBoxCm {
 interface LayoutComputationResult {
   frames: PlacedRectCm[];
   objects3d: Mixed3DObjectRef[];
-  floatingShelf?: PlacedRectCm | null;
+  floatingShelves?: PlacedRectCm[];
 }
 
 interface ExtendedWallMetrics extends WallCompositionMetrics {
   objects3d: Mixed3DObjectRef[];
-  floatingShelf: PlacedRectCm | null;
+  floatingShelves: PlacedRectCm[];
+  frameZIndexes: number[];
 }
 
 function clamp(val: number, min: number, max: number): number {
@@ -749,10 +807,7 @@ function createInitialConfig(template: GalleryTemplateSpec): WallConfigState {
     gapCm: template.gapCm,
     environment: DEFAULT_SCENARIO.environment,
     showFurniture: DEFAULT_SCENARIO.showFurniture,
-    autoLayout:
-      template.geometry === 'grilla-2x2' || template.geometry === 'grilla-museo-3x2'
-        ? 'grid'
-        : 'row',
+    autoLayout: 'row',
   };
 }
 
@@ -775,19 +830,20 @@ function getMinimumWallForTemplate(
     null,
     Boolean(template.alignBottomToFurniture),
   );
+  const shelves = computed.floatingShelves ?? [];
   const allL = [
     ...computed.frames.map((f) => f.cx - f.w / 2),
     ...computed.objects3d.map((o) => o.cx - o.w / 2),
-    ...(computed.floatingShelf ? [computed.floatingShelf.cx - computed.floatingShelf.w / 2] : []),
+    ...shelves.map((s) => s.cx - s.w / 2),
   ];
   const allR = [
     ...computed.frames.map((f) => f.cx + f.w / 2),
     ...computed.objects3d.map((o) => o.cx + o.w / 2),
-    ...(computed.floatingShelf ? [computed.floatingShelf.cx + computed.floatingShelf.w / 2] : []),
+    ...shelves.map((s) => s.cx + s.w / 2),
   ];
   const allB = [
     ...computed.frames.map((f) => f.cy - f.h / 2),
-    ...(computed.floatingShelf ? [computed.floatingShelf.cy - computed.floatingShelf.h / 2] : []),
+    ...shelves.map((s) => s.cy - s.h / 2),
   ];
   const allT = computed.frames.map((f) => f.cy + f.h / 2);
   const compW = Math.max(...allR) - Math.min(...allL);
@@ -861,7 +917,7 @@ function computeGalleryGeometry(
   const placeGroup = (
     raw: PlacedRectCm[],
     rawObjects: Mixed3DObjectRef[] = [],
-    rawShelf: PlacedRectCm | null = null,
+    rawShelves: PlacedRectCm[] = [],
   ): LayoutComputationResult => {
     const allRects = [
       ...raw.map((r) => ({
@@ -876,22 +932,18 @@ function computeGalleryGeometry(
         b: o.cy - o.h / 2,
         t: o.cy + o.h / 2,
       })),
-      ...(rawShelf
-        ? [
-            {
-              l: rawShelf.cx - rawShelf.w / 2,
-              r: rawShelf.cx + rawShelf.w / 2,
-              b: rawShelf.cy - rawShelf.h / 2,
-              t: rawShelf.cy + rawShelf.h / 2,
-            },
-          ]
-        : []),
+      ...rawShelves.map((s) => ({
+        l: s.cx - s.w / 2,
+        r: s.cx + s.w / 2,
+        b: s.cy - s.h / 2,
+        t: s.cy + s.h / 2,
+      })),
     ];
 
     const minL = Math.min(...allRects.map((x) => x.l));
     const maxR = Math.max(...allRects.map((x) => x.r));
-    const minB = Math.min(...raw.map((r) => r.cy - r.h / 2));
-    const maxT = Math.max(...raw.map((r) => r.cy + r.h / 2));
+    const minB = Math.min(...allRects.map((x) => x.b));
+    const maxT = Math.max(...allRects.map((x) => x.t));
     const groupCenterX = (minL + maxR) / 2;
     const groupCenterY = (minB + maxT) / 2;
 
@@ -905,20 +957,19 @@ function computeGalleryGeometry(
         cy: roundHalfCm(r.cy + dy),
         w: r.w,
         h: r.h,
+        zIndex: r.zIndex,
       })),
       objects3d: rawObjects.map((o) => ({
         ...o,
         cx: roundHalfCm(o.cx + dx),
         cy: roundHalfCm(o.cy + dy),
       })),
-      floatingShelf: rawShelf
-        ? {
-            cx: roundHalfCm(rawShelf.cx + dx),
-            cy: roundHalfCm(rawShelf.cy + dy),
-            w: roundHalfCm(rawShelf.w),
-            h: rawShelf.h,
-          }
-        : null,
+      floatingShelves: rawShelves.map((s) => ({
+        cx: roundHalfCm(s.cx + dx),
+        cy: roundHalfCm(s.cy + dy),
+        w: roundHalfCm(s.w),
+        h: s.h,
+      })),
     };
   };
 
@@ -939,155 +990,330 @@ function computeGalleryGeometry(
     });
   };
 
-  // 16. Columna Vertical (3x 30x40 H)
-  if (geometry === 'columna-vertical') {
-    const totalH = boxes.reduce((s, b) => s + b.h, 0) + gapCm * Math.max(0, n - 1);
-    let topCursor = totalH / 2;
-    const raw: PlacedRectCm[] = boxes.map((b) => {
-      const placed = { cx: 0, cy: topCursor - b.h / 2, w: b.w, h: b.h };
-      topCursor -= b.h + gapCm;
-      return placed;
-    });
-    return placeGroup(raw);
+  // 01. Díptico Conversación (50×70 V izq + 30×40 H der, centrados)
+  if (geometry === 'diptico-conversacion' && n === 2) {
+    return placeGroup(buildRow(boxes, gapCm, 'center', 0));
   }
 
-  // 6. Eje Central & 13. Equilibrio en Cruz ([lTop, lBot, center, rTop, rBot])
-  if (geometry === 'eje-central' && n === 5) {
-    const [lTop, lBot, center, rTop, rBot] = boxes;
-    const leftColW = Math.max(lTop.w, lBot.w);
-    const leftColH = lTop.h + gapCm + lBot.h;
-    const rightColW = Math.max(rTop.w, rBot.w);
-    const rightColH = rTop.h + gapCm + rBot.h;
-    const leftCx = -center.w / 2 - gapCm - leftColW / 2;
-    const rightCx = center.w / 2 + gapCm + rightColW / 2;
+  // 02. Silencio Japonés Ma (2 × 50×70 V centrados con separación amplia)
+  if (geometry === 'silencio-japones-ma' && n === 2) {
+    return placeGroup(buildRow(boxes, gapCm, 'center', 0));
+  }
 
+  // 03. Terceto Pirámide (20×30 V + 50×70 V + 20×30 V, alineados por centro visual)
+  if (geometry === 'terceto-piramide' && n === 3) {
+    return placeGroup(buildRow(boxes, gapCm, 'center', 0));
+  }
+
+  // 04. Línea de Horizonte (4 cuadros estrictamente sobre eje horizontal central)
+  if (geometry === 'linea-horizonte' && n === 4) {
+    return placeGroup(buildRow(boxes, gapCm, 'center', 0));
+  }
+
+  // 05. Molino Modernista (4 cuadros rodeando un pequeño centro vacío con brecha exacta gapCm)
+  if (geometry === 'molino-modernista' && n === 4) {
+    const [tl, tr, bl, br] = boxes;
+    const g = gapCm;
+    const halfVoid = Math.max(
+      g / 2 + 1,
+      (Math.max(tl.h, br.h) - Math.max(tr.h, bl.h) + g) / 2,
+    );
+
+    const pTL: PlacedRectCm = {
+      cx: -halfVoid - tl.w / 2,
+      cy: -halfVoid + g + tl.h / 2,
+      w: tl.w,
+      h: tl.h,
+    };
+    const pTR: PlacedRectCm = {
+      cx: -halfVoid + g + tr.w / 2,
+      cy: halfVoid + tr.h / 2,
+      w: tr.w,
+      h: tr.h,
+    };
+    const pBR: PlacedRectCm = {
+      cx: halfVoid + br.w / 2,
+      cy: halfVoid - g - br.h / 2,
+      w: br.w,
+      h: br.h,
+    };
+    const pBL: PlacedRectCm = {
+      cx: halfVoid - g - bl.w / 2,
+      cy: -halfVoid - bl.h / 2,
+      w: bl.w,
+      h: bl.h,
+    };
+
+    return placeGroup([pTL, pTR, pBL, pBR]);
+  }
+
+  // 06. Constelación Bauhaus (5 cuadros: ancla 50×70 V + 4 × 20×30 asimétricos)
+  if (geometry === 'constelacion-bauhaus' && n === 5) {
+    const [anchor, top, leftLow, rightMid, botRight] = boxes;
+    const g = gapCm;
+
+    const pAnchor: PlacedRectCm = { cx: 0, cy: 0, w: anchor.w, h: anchor.h };
+    const pTop: PlacedRectCm = {
+      cx: -anchor.w / 2 + top.w / 2 + 6,
+      cy: anchor.h / 2 + g + top.h / 2,
+      w: top.w,
+      h: top.h,
+    };
+    const pLeftLow: PlacedRectCm = {
+      cx: -anchor.w / 2 - g - leftLow.w / 2,
+      cy: -anchor.h / 2 + leftLow.h / 2 - 6,
+      w: leftLow.w,
+      h: leftLow.h,
+    };
+    const pRightMid: PlacedRectCm = {
+      cx: anchor.w / 2 + g + rightMid.w / 2,
+      cy: 14,
+      w: rightMid.w,
+      h: rightMid.h,
+    };
+    const pBotRight: PlacedRectCm = {
+      cx: anchor.w / 2 + g + botRight.w / 2,
+      cy: pRightMid.cy - rightMid.h / 2 - g - botRight.h / 2,
+      w: botRight.w,
+      h: botRight.h,
+    };
+
+    return placeGroup([pAnchor, pTop, pLeftLow, pRightMid, pBotRight]);
+  }
+
+  // 07. Grilla Becher 3×2 (6 × 40×60 V estrictos, gapCm exacto en ambos ejes)
+  if (geometry === 'grilla-becher-3x2' && n === 6) {
+    const topRow = boxes.slice(0, 3);
+    const botRow = boxes.slice(3, 6);
+    const topH = Math.max(...topRow.map((b) => b.h));
+    const botH = Math.max(...botRow.map((b) => b.h));
+    const totalH = topH + gapCm + botH;
     return placeGroup([
-      { cx: leftCx, cy: leftColH / 2 - lTop.h / 2, w: lTop.w, h: lTop.h },
-      { cx: leftCx, cy: -leftColH / 2 + lBot.h / 2, w: lBot.w, h: lBot.h },
-      { cx: 0, cy: 0, w: center.w, h: center.h },
-      { cx: rightCx, cy: rightColH / 2 - rTop.h / 2, w: rTop.w, h: rTop.h },
-      { cx: rightCx, cy: -rightColH / 2 + rBot.h / 2, w: rBot.w, h: rBot.h },
+      ...buildRow(topRow, gapCm, 'center', totalH / 2 - topH / 2),
+      ...buildRow(botRow, gapCm, 'center', -totalH / 2 + botH / 2),
     ]);
   }
 
-  if (geometry === 'equilibrio-en-cruz' && n === 5) {
-    const [lTop, lBot, center, rTop, rBot] = boxes;
-    const leftColW = Math.max(lTop.w, lBot.w);
-    const rightColW = Math.max(rTop.w, rBot.w);
-    const leftCx = -center.w / 2 - gapCm - leftColW / 2;
-    const rightCx = center.w / 2 + gapCm + rightColW / 2;
-
-    return placeGroup([
-      { cx: leftCx, cy: center.h / 2 - lTop.h / 2, w: lTop.w, h: lTop.h },
-      { cx: leftCx, cy: -center.h / 2 + lBot.h / 2, w: lBot.w, h: lBot.h },
-      { cx: 0, cy: 0, w: center.w, h: center.h },
-      { cx: rightCx, cy: center.h / 2 - rTop.h / 2, w: rTop.w, h: rTop.h },
-      { cx: rightCx, cy: -center.h / 2 + rBot.h / 2, w: rBot.w, h: rBot.h },
-    ]);
-  }
-
-  // 7. Horizonte Base (alineado por borde inferior)
-  if (geometry === 'horizonte-base') {
+  // 08. Friso Cinematográfico (7 cuadros alineados estrictamente por el borde inferior)
+  if (geometry === 'friso-cinematografico' && n === 7) {
     return placeGroup(buildRow(boxes, gapCm, 'bottom', 0));
   }
 
-  // 8. Línea Superior (alineado por borde superior)
-  if (geometry === 'linea-superior') {
-    return placeGroup(buildRow(boxes, gapCm, 'top', 0));
+  // 09. Bloque Curatorial 3×3 (9 × 30×40 V estrictos, gapCm exacto en ambos ejes)
+  if (geometry === 'bloque-curatorial-3x3' && n === 9) {
+    const rows = [boxes.slice(0, 3), boxes.slice(3, 6), boxes.slice(6, 9)];
+    const rowHs = rows.map((r) => Math.max(...r.map((b) => b.h)));
+    const totalH = rowHs.reduce((s, h) => s + h, 0) + gapCm * 2;
+    const placed: PlacedRectCm[] = [];
+    let topEdge = totalH / 2;
+    for (let i = 0; i < 3; i += 1) {
+      placed.push(...buildRow(rows[i], gapCm, 'center', topEdge - rowHs[i] / 2));
+      topEdge -= rowHs[i] + gapCm;
+    }
+    return placeGroup(placed);
   }
 
-  // 9. Contraste 1+2 (50x70 V izq + 2x 20x30 V apilados der centrados)
-  if (geometry === 'contraste-1-2' && n === 3) {
-    const [main, rTop, rBot] = boxes;
-    const rightW = Math.max(rTop.w, rBot.w);
-    const rightH = rTop.h + gapCm + rBot.h;
-    const rightCx = main.w / 2 + gapCm + rightW / 2;
+  // 10. Gran Salón Parisiense (12 cuadros dentro de rectángulo imaginario equilibrado)
+  if (geometry === 'gran-salon-parisiense' && n === 12) {
+    const [cMain, cTopL, cTopR, cBotL, cBotR, lTop, lBot, lFarBot, rTop, rBot, rFarTop, rFarBot] =
+      boxes;
+    const g = gapCm;
+
+    const topPairW = cTopL.w + g + cTopR.w;
+    const topPairY = cMain.h / 2 + g + Math.max(cTopL.h, cTopR.h) / 2;
+    const botPairW = cBotL.w + g + cBotR.w;
+    const botPairY = -cMain.h / 2 - g - Math.max(cBotL.h, cBotR.h) / 2;
+
+    const leftWingRightEdge = -cMain.w / 2 - g;
+    const leftWingTotalH = lTop.h + g + lBot.h;
+    const lTopCy = leftWingTotalH / 2 - lTop.h / 2;
+    const lBotCy = -leftWingTotalH / 2 + lBot.h / 2;
+    const lFarBotCx = leftWingRightEdge - lBot.w - g - lFarBot.w / 2;
+    const lFarBotCy = -leftWingTotalH / 2 + lFarBot.h / 2;
+
+    const rightWingLeftEdge = cMain.w / 2 + g;
+    const rightWingTotalH = rTop.h + g + rBot.h;
+    const rTopCy = rightWingTotalH / 2 - rTop.h / 2;
+    const rBotCy = -rightWingTotalH / 2 + rBot.h / 2;
+    const rightInnerRightEdge = rightWingLeftEdge + Math.max(rTop.w, rBot.w);
+    const farRightStackH = rFarTop.h + g + rFarBot.h;
+    const rFarCx = rightInnerRightEdge + g + Math.max(rFarTop.w, rFarBot.w) / 2;
+    const rFarTopCy = farRightStackH / 2 - rFarTop.h / 2;
+    const rFarBotCy = -farRightStackH / 2 + rFarBot.h / 2;
 
     return placeGroup([
-      { cx: 0, cy: 0, w: main.w, h: main.h },
-      { cx: rightCx, cy: rightH / 2 - rTop.h / 2, w: rTop.w, h: rTop.h },
-      { cx: rightCx, cy: -rightH / 2 + rBot.h / 2, w: rBot.w, h: rBot.h },
+      { cx: 0, cy: 0, w: cMain.w, h: cMain.h },
+      { cx: -topPairW / 2 + cTopL.w / 2, cy: topPairY, w: cTopL.w, h: cTopL.h },
+      { cx: topPairW / 2 - cTopR.w / 2, cy: topPairY, w: cTopR.w, h: cTopR.h },
+      { cx: -botPairW / 2 + cBotL.w / 2, cy: botPairY, w: cBotL.w, h: cBotL.h },
+      { cx: botPairW / 2 - cBotR.w / 2, cy: botPairY, w: cBotR.w, h: cBotR.h },
+      { cx: leftWingRightEdge - lTop.w / 2, cy: lTopCy, w: lTop.w, h: lTop.h },
+      { cx: leftWingRightEdge - lBot.w / 2, cy: lBotCy, w: lBot.w, h: lBot.h },
+      { cx: lFarBotCx, cy: lFarBotCy, w: lFarBot.w, h: lFarBot.h },
+      { cx: rightWingLeftEdge + rTop.w / 2, cy: rTopCy, w: rTop.w, h: rTop.h },
+      { cx: rightWingLeftEdge + rBot.w / 2, cy: rBotCy, w: rBot.w, h: rBot.h },
+      { cx: rFarCx, cy: rFarTopCy, w: rFarTop.w, h: rFarTop.h },
+      { cx: rFarCx, cy: rFarBotCy, w: rFarBot.w, h: rFarBot.h },
     ]);
   }
 
-  // 10. Escuadra L ([leftVert 20x30 V, mainHoriz 60x80 H, botLeft 20x30 H, botRight 20x30 H])
-  if (geometry === 'escuadra-l' && n === 4) {
-    const [leftVert, mainHoriz, botLeft, botRight] = boxes;
-    const outerLeft = -gapCm - leftVert.w;
-    const botTopY = -mainHoriz.h - gapCm;
+  // Composición automática equilibrada "Armar a tu medida" (1 a 12 cuadros en medidas estándar)
+  if (geometry === 'balanced') {
+    const usableRowWidthCm = Math.max(160, Math.min(wallWidthCm - 36, 250));
+    const singleRowWidth =
+      boxes.reduce((sum, b) => sum + b.w, 0) + Math.max(0, n - 1) * gapCm;
 
-    return placeGroup([
-      { cx: -gapCm - leftVert.w / 2, cy: -leftVert.h / 2, w: leftVert.w, h: leftVert.h },
-      { cx: mainHoriz.w / 2, cy: -mainHoriz.h / 2, w: mainHoriz.w, h: mainHoriz.h },
-      { cx: outerLeft + botLeft.w / 2, cy: botTopY - botLeft.h / 2, w: botLeft.w, h: botLeft.h },
-      {
-        cx: outerLeft + botLeft.w + gapCm + botRight.w / 2,
-        cy: botTopY - botRight.h / 2,
-        w: botRight.w,
-        h: botRight.h,
-      },
-    ]);
-  }
-
-  // 11. Repisa Flotante (alineado abajo, separación compacta + listón de madera)
-  if (geometry === 'repisa-flotante') {
-    const compactGap = Math.max(2, gapCm * 0.5);
-    const raw = buildRow(boxes, compactGap, 'bottom', 0);
-    const minL = Math.min(...raw.map((r) => r.cx - r.w / 2));
-    const maxR = Math.max(...raw.map((r) => r.cx + r.w / 2));
-    const shelfH = 3.5;
-    const shelfOverhang = 8;
-    const shelf: PlacedRectCm = {
-      cx: (minL + maxR) / 2,
-      cy: -shelfH / 2,
-      w: maxR - minL + shelfOverhang * 2,
-      h: shelfH,
+    const getRowSizes = (): number[] => {
+      if (n === 1) return [1];
+      if (n >= 2 && n <= 4 && singleRowWidth <= usableRowWidthCm) return [n];
+      switch (n) {
+        case 2:
+          return [1, 1];
+        case 3:
+          return [2, 1];
+        case 4:
+          return [2, 2];
+        case 5:
+          return [3, 2];
+        case 6:
+          return [3, 3];
+        case 7:
+          return [4, 3];
+        case 8:
+          return [4, 4];
+        case 9:
+          return [3, 3, 3];
+        case 10:
+          return [3, 4, 3];
+        case 11:
+          return [4, 3, 4];
+        case 12:
+          return [4, 4, 4];
+        default: {
+          const rows: number[] = [];
+          let rem = n;
+          while (rem > 0) {
+            const take = rem > 6 ? 4 : Math.ceil(rem / 2);
+            rows.push(take);
+            rem -= take;
+          }
+          return rows;
+        }
+      }
     };
-    return placeGroup(raw, [], shelf);
+
+    const rowSizes = getRowSizes();
+    const rows: RectBoxCm[][] = [];
+    let cursor = 0;
+    for (const count of rowSizes) {
+      rows.push(boxes.slice(cursor, cursor + count));
+      cursor += count;
+    }
+
+    const rowHeights = rows.map((row) => Math.max(...row.map((b) => b.h)));
+    const totalH =
+      rowHeights.reduce((sum, h) => sum + h, 0) + Math.max(0, rows.length - 1) * gapCm;
+
+    const placed: PlacedRectCm[] = [];
+    let topEdge = totalH / 2;
+    for (let r = 0; r < rows.length; r += 1) {
+      const rowH = rowHeights[r];
+      const rowCy = topEdge - rowH / 2;
+      placed.push(...buildRow(rows[r], gapCm, 'center', rowCy));
+      topEdge -= rowH + gapCm;
+    }
+
+    return placeGroup(placed);
   }
 
-  // 12. Bloque Orgánico (6 cuadros en 2 bandas horizontales alrededor del eje y=0)
-  if (geometry === 'bloque-organico' && n === 6) {
-    const topBand = buildRow(boxes.slice(0, 3), gapCm, 'bottom', gapCm / 2);
-    const bottomBand = buildRow(boxes.slice(3, 6), gapCm, 'top', -gapCm / 2);
-    return placeGroup([...topBand, ...bottomBand]);
+  // Composición orgánica "Armar a tu medida · Mix" (pieza ancla protagonista + satélites medianos/chicos)
+  if (geometry === 'custom-mix') {
+    if (n === 1) {
+      return placeGroup([{ cx: 0, cy: 0, w: boxes[0].w, h: boxes[0].h }]);
+    }
+    if (n === 2) {
+      return placeGroup(buildRow(boxes, gapCm, 'center', 0));
+    }
+
+    const buildWingColumns = (
+      items: Array<{ idx: number; box: RectBoxCm }>,
+      side: 'left' | 'right',
+      anchorEdgeX: number,
+    ): Array<{ idx: number; rect: PlacedRectCm }> => {
+      if (items.length === 0) return [];
+      const columns: Array<Array<{ idx: number; box: RectBoxCm }>> = [];
+      let i = 0;
+      while (i < items.length) {
+        const remaining = items.length - i;
+        // Columnas equilibradas de 2 cuadros (o 3 si quedan 3/6) para no superar la altura del ancla
+        const take = remaining === 3 || remaining >= 6 ? 3 : Math.min(2, remaining);
+        columns.push(items.slice(i, i + take));
+        i += take;
+      }
+
+      const result: Array<{ idx: number; rect: PlacedRectCm }> = [];
+      let cursorX = anchorEdgeX;
+
+      for (const col of columns) {
+        const colW = Math.max(...col.map((entry) => entry.box.w));
+        const colH =
+          col.reduce((sum, entry) => sum + entry.box.h, 0) +
+          Math.max(0, col.length - 1) * gapCm;
+        const innerEdgeX = side === 'right' ? cursorX + gapCm : cursorX - gapCm;
+
+        let topY = colH / 2;
+        for (const entry of col) {
+          const cx =
+            side === 'right'
+              ? innerEdgeX + entry.box.w / 2
+              : innerEdgeX - entry.box.w / 2;
+          const cy = topY - entry.box.h / 2;
+          result.push({
+            idx: entry.idx,
+            rect: { cx, cy, w: entry.box.w, h: entry.box.h },
+          });
+          topY -= entry.box.h + gapCm;
+        }
+
+        cursorX = side === 'right' ? innerEdgeX + colW : innerEdgeX - colW;
+      }
+
+      return result;
+    };
+
+    const placedByIdx: PlacedRectCm[] = new Array(n);
+    const anchor = boxes[0];
+    placedByIdx[0] = { cx: 0, cy: 0, w: anchor.w, h: anchor.h };
+
+    const leftItems: Array<{ idx: number; box: RectBoxCm }> = [];
+    const rightItems: Array<{ idx: number; box: RectBoxCm }> = [];
+
+    if (n <= 4) {
+      for (let i = 1; i < n; i += 1) {
+        rightItems.push({ idx: i, box: boxes[i] });
+      }
+    } else {
+      for (let i = 1; i < n; i += 1) {
+        if (i % 2 === 1) {
+          rightItems.push({ idx: i, box: boxes[i] });
+        } else {
+          leftItems.push({ idx: i, box: boxes[i] });
+        }
+      }
+    }
+
+    for (const item of buildWingColumns(leftItems, 'left', -anchor.w / 2)) {
+      placedByIdx[item.idx] = item.rect;
+    }
+    for (const item of buildWingColumns(rightItems, 'right', anchor.w / 2)) {
+      placedByIdx[item.idx] = item.rect;
+    }
+
+    return placeGroup(placedByIdx);
   }
 
-  // 14. Pirámide Inversa (3x arriba + 2x abajo centrados)
-  if (geometry === 'piramide-inversa' && n === 5) {
-    const topBand = buildRow(boxes.slice(0, 3), gapCm, 'bottom', gapCm / 2);
-    const bottomBand = buildRow(boxes.slice(3, 5), gapCm, 'top', -gapCm / 2);
-    return placeGroup([...topBand, ...bottomBand]);
-  }
-
-  // 15. Muro de Autor (8 cuadros en 2 bandas equilibradas alrededor de y=0)
-  if (geometry === 'muro-de-autor' && n === 8) {
-    const topBand = buildRow(boxes.slice(0, 4), gapCm, 'bottom', gapCm / 2);
-    const bottomBand = buildRow(boxes.slice(4, 8), gapCm, 'top', -gapCm / 2);
-    return placeGroup([...topBand, ...bottomBand]);
-  }
-
-  // 17. Doble Horizonte (2x arriba + 3x abajo centrados)
-  if (geometry === 'doble-horizonte' && n === 5) {
-    const topBand = buildRow(boxes.slice(0, 2), gapCm, 'bottom', gapCm / 2);
-    const bottomBand = buildRow(boxes.slice(2, 5), gapCm, 'top', -gapCm / 2);
-    return placeGroup([...topBand, ...bottomBand]);
-  }
-
-  // 18. Ritmo Alterno (1 fila horizontal con onda vertical +6 / -6 cm)
-  if (geometry === 'ritmo-alterno') {
-    const row = buildRow(boxes, gapCm, 'center', 0).map((r, idx) => ({
-      ...r,
-      cy: idx % 2 === 0 ? 6 : -6,
-    }));
-    return placeGroup(row);
-  }
-
-  // 3. Grilla 2×2, 4. Grilla Museo 3×2 o grilla automática con 4+ cuadros
-  if (
-    (geometry === 'grid' || geometry === 'grilla-2x2' || geometry === 'grilla-museo-3x2') &&
-    n >= 4
-  ) {
+  // Fallback genérico para cuando el usuario agrega o quita cuadros manualmente
+  if (geometry === 'grid' && n >= 4) {
     const topCount = Math.ceil(n / 2);
     const topRow = boxes.slice(0, topCount);
     const botRow = boxes.slice(topCount);
@@ -1103,7 +1329,6 @@ function computeGalleryGeometry(
     ]);
   }
 
-  // 1. Díptico Espejo, 2. Tríptico Clásico, 5. Friso Lineal y filas automáticas
   return placeGroup(buildRow(boxes, gapCm, alignBottomEdges ? 'bottom' : 'center', 0));
 }
 
@@ -1118,7 +1343,8 @@ function computeCompositionMetrics(
     return {
       placedFrames: [],
       objects3d: [],
-      floatingShelf: null,
+      floatingShelves: [],
+      frameZIndexes: [],
       compositionWidthCm: 0,
       compositionHeightCm: 0,
       minLeftCm: 0,
@@ -1161,10 +1387,9 @@ function computeCompositionMetrics(
     hasFurniture &&
     !userAdjustedHeight &&
     (activeTemplate?.alignBottomToFurniture === true ||
-      geometryMode === 'grilla-museo-3x2' ||
-      geometryMode === 'bloque-organico' ||
-      geometryMode === 'muro-de-autor' ||
-      geometryMode === 'piramide-inversa');
+      geometryMode === 'gran-salon-parisiense' ||
+      geometryMode === 'bloque-curatorial-3x3' ||
+      geometryMode === 'grilla-becher-3x2');
 
   let autoAnchorBottomCm: number | null = forceFurnitureAnchor
     ? roomSpec.heightCm + FURNITURE_CLEARANCE_CM
@@ -1263,10 +1488,19 @@ function computeCompositionMetrics(
     : null;
   const overlapsFurniture = hasFurniture && minBottomCm < roomSpec.heightCm;
 
+  const showShelves =
+    layoutMode === 'auto' &&
+    isExactTemplate &&
+    activeTemplate?.id === 'apoyado-estantes';
+
   return {
     placedFrames,
     objects3d: layoutMode === 'auto' ? autoResult.objects3d : [],
-    floatingShelf: layoutMode === 'auto' ? autoResult.floatingShelf ?? null : null,
+    floatingShelves: showShelves ? autoResult.floatingShelves ?? [] : [],
+    frameZIndexes:
+      layoutMode === 'auto' && isExactTemplate
+        ? autoResult.frames.map((f) => f.zIndex ?? 10)
+        : autoResult.frames.map(() => 10),
     compositionWidthCm,
     compositionHeightCm,
     minLeftCm,
@@ -1401,6 +1635,7 @@ function TemplateSchematicSvg({
       Boolean(template.alignBottomToFurniture),
     );
 
+    const shelves = computed.floatingShelves ?? [];
     const allBounds = [
       ...computed.frames.map((p) => ({
         l: p.cx - p.w / 2,
@@ -1414,16 +1649,12 @@ function TemplateSchematicSvg({
         b: o.cy - o.h / 2,
         t: o.cy + o.h / 2,
       })),
-      ...(computed.floatingShelf
-        ? [
-            {
-              l: computed.floatingShelf.cx - computed.floatingShelf.w / 2,
-              r: computed.floatingShelf.cx + computed.floatingShelf.w / 2,
-              b: computed.floatingShelf.cy - computed.floatingShelf.h / 2,
-              t: computed.floatingShelf.cy + computed.floatingShelf.h / 2,
-            },
-          ]
-        : []),
+      ...shelves.map((s) => ({
+        l: s.cx - s.w / 2,
+        r: s.cx + s.w / 2,
+        b: s.cy - s.h / 2,
+        t: s.cy + s.h / 2,
+      })),
     ];
 
     const minL = Math.min(...allBounds.map((x) => x.l));
@@ -1433,8 +1664,8 @@ function TemplateSchematicSvg({
     const compW = Math.max(1, maxR - minL);
     const compH = Math.max(1, maxT - minB);
 
-    const padX = 12;
-    const padY = 9;
+    const padX = 11;
+    const padY = 7;
     const scale = Math.min((viewW - padX * 2) / compW, (viewH - padY * 2) / compH);
     const offsetX = (viewW - compW * scale) / 2;
     const offsetY = (viewH - compH * scale) / 2;
@@ -1442,13 +1673,16 @@ function TemplateSchematicSvg({
     const mapX = (cm: number) => offsetX + (cm - minL) * scale;
     const mapY = (cm: number) => offsetY + (maxT - cm) * scale;
 
-    const rects = computed.frames.map((p, idx) => ({
-      idx,
-      x: mapX(p.cx - p.w / 2),
-      y: mapY(p.cy + p.h / 2),
-      w: p.w * scale,
-      h: p.h * scale,
-    }));
+    const rects = computed.frames
+      .map((p, idx) => ({
+        idx,
+        x: mapX(p.cx - p.w / 2),
+        y: mapY(p.cy + p.h / 2),
+        w: p.w * scale,
+        h: p.h * scale,
+        zIndex: p.zIndex ?? 10,
+      }))
+      .sort((a, b) => a.zIndex - b.zIndex);
 
     const objects3d = computed.objects3d.map((o) => ({
       id: o.id,
@@ -1459,16 +1693,42 @@ function TemplateSchematicSvg({
       h: o.h * scale,
     }));
 
-    const shelfRect = computed.floatingShelf
-      ? {
-          x: mapX(computed.floatingShelf.cx - computed.floatingShelf.w / 2),
-          y: mapY(computed.floatingShelf.cy + computed.floatingShelf.h / 2),
-          w: computed.floatingShelf.w * scale,
-          h: Math.max(2, computed.floatingShelf.h * scale),
-        }
-      : null;
+    const shelfRects = shelves.map((s, sIdx) => ({
+      sIdx,
+      x: mapX(s.cx - s.w / 2),
+      y: mapY(s.cy + s.h / 2),
+      w: s.w * scale,
+      h: Math.max(2, s.h * scale),
+    }));
 
-    return { rects, objects3d, shelfRect };
+    const midY = mapY((minB + maxT) / 2);
+    const centerCornerX = mapX((minL + maxR) / 2);
+    const firstFrame = computed.frames[0];
+    const lastFrame = computed.frames[computed.frames.length - 1];
+    const diagLine =
+      firstFrame && lastFrame
+        ? {
+            x1: mapX(firstFrame.cx - firstFrame.w / 2) - 4,
+            y1: mapY(firstFrame.cy - firstFrame.h / 2) + 3.5,
+            x2: mapX(lastFrame.cx + lastFrame.w / 2) + 4,
+            y2: mapY(lastFrame.cy - lastFrame.h / 2) + 3.5,
+          }
+        : null;
+
+    return {
+      rects,
+      objects3d,
+      shelfRects,
+      midY,
+      centerCornerX,
+      diagLine,
+      bounds: {
+        x1: mapX(minL),
+        y1: mapY(minB),
+        x2: mapX(maxR),
+        y2: mapY(maxT),
+      },
+    };
   }, [template]);
 
   const frameColor = isActive ? '#7A4B2A' : '#3B2313';
@@ -1487,6 +1747,32 @@ function TemplateSchematicSvg({
         role="img"
         aria-label={`Diagrama de ${template.name}`}
       >
+        {/* Guías visuales sutiles SOLO en la miniatura */}
+        {template.geometry === 'linea-horizonte' && (
+          <line
+            x1={Math.max(4, schematic.bounds.x1 - 5)}
+            y1={schematic.midY}
+            x2={Math.min(viewW - 4, schematic.bounds.x2 + 5)}
+            y2={schematic.midY}
+            stroke="#8A5A3B"
+            strokeOpacity={isActive ? 0.55 : 0.35}
+            strokeWidth="0.9"
+            strokeDasharray="3 2.5"
+          />
+        )}
+        {template.geometry === 'friso-cinematografico' && (
+          <line
+            x1={Math.max(4, schematic.bounds.x1 - 5)}
+            y1={Math.min(viewH - 3, schematic.bounds.y1 + 2)}
+            x2={Math.min(viewW - 4, schematic.bounds.x2 + 5)}
+            y2={Math.min(viewH - 3, schematic.bounds.y1 + 2)}
+            stroke="#8A5A3B"
+            strokeOpacity={isActive ? 0.55 : 0.35}
+            strokeWidth="0.9"
+            strokeDasharray="3 2.5"
+          />
+        )}
+
         {schematic.objects3d.map((o) =>
           o.shape === 'circle' ? (
             <circle
@@ -1525,36 +1811,37 @@ function TemplateSchematicSvg({
               height={r.h}
               rx="1"
               fill={frameColor}
-              fillOpacity={isActive ? 0.94 : 0.85}
+              fillOpacity={isActive ? 0.96 : 0.88}
             />
             <rect
-              x={r.x + 1.2}
-              y={r.y + 1.2}
-              width={Math.max(1, r.w - 2.4)}
-              height={Math.max(1, r.h - 2.4)}
+              x={r.x + 1.1}
+              y={r.y + 1.1}
+              width={Math.max(1, r.w - 2.2)}
+              height={Math.max(1, r.h - 2.2)}
               fill="#F8F6F1"
             />
             <rect
-              x={r.x + 2.2}
-              y={r.y + 2.2}
-              width={Math.max(0.5, r.w - 4.4)}
-              height={Math.max(0.5, r.h - 4.4)}
+              x={r.x + 2.0}
+              y={r.y + 2.0}
+              width={Math.max(0.5, r.w - 4.0)}
+              height={Math.max(0.5, r.h - 4.0)}
               fill={isActive ? '#7A4B2A' : '#44403C'}
-              fillOpacity={isActive ? 0.24 : 0.16}
+              fillOpacity={isActive ? 0.26 : 0.17}
             />
           </g>
         ))}
-        {schematic.shelfRect && (
+        {schematic.shelfRects.map((s) => (
           <rect
-            x={schematic.shelfRect.x}
-            y={schematic.shelfRect.y}
-            width={schematic.shelfRect.w}
-            height={schematic.shelfRect.h}
+            key={`shelf-${s.sIdx}`}
+            x={s.x}
+            y={s.y}
+            width={s.w}
+            height={s.h}
             rx="1"
             fill="#8F633E"
-            fillOpacity={isActive ? 0.95 : 0.8}
+            fillOpacity={isActive ? 0.98 : 0.85}
           />
-        )}
+        ))}
       </svg>
     </div>
   );
@@ -1679,7 +1966,7 @@ function CompactFinishSwatch({ finishId }: { finishId: FinishId }) {
     return (
       <span
         aria-hidden="true"
-        className="w-6 h-7 rounded-[2px] border border-dashed border-ink/45 bg-white flex items-center justify-center shrink-0 p-[2px]"
+        className="w-6 h-6 rounded-[2px] border border-dashed border-black/40 bg-white flex items-center justify-center shrink-0 p-[2px]"
       >
         <span className="w-full h-full rounded-[1px] bg-gradient-to-br from-[#C8B9A6] via-[#8F7A65] to-[#5C4B3B] block" />
       </span>
@@ -1694,13 +1981,13 @@ function CompactFinishSwatch({ finishId }: { finishId: FinishId }) {
   return (
     <span
       aria-hidden="true"
-      className={`w-6 h-7 rounded-[2px] p-[2.5px] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.18)] ${
+      className={`w-6 h-6 rounded-[2px] p-[2px] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.18)] ${
         isSmoked ? 'wood-smoked' : 'wood-natural'
       }`}
     >
       <span
         className={`w-full h-full flex items-center justify-center overflow-hidden ${
-          hasPaspartu ? 'bg-[#F8F6F1] p-[2px]' : 'bg-transparent'
+          hasPaspartu ? 'bg-[#F8F6F1] p-[1.5px]' : 'bg-transparent'
         }`}
       >
         <span className="w-full h-full block bg-gradient-to-br from-[#C8B9A6] via-[#8F7A65] to-[#5C4B3B]" />
@@ -1723,7 +2010,7 @@ function CompactFinishRow({
   ).filter((f): f is NonNullable<typeof f> => Boolean(f));
 
   return (
-    <div className="grid grid-cols-5 gap-1">
+    <div className="grid grid-cols-5 gap-1.5">
       {ordered.map((fin) => {
         const active = selectedFinish === fin.id;
         return (
@@ -1737,14 +2024,14 @@ function CompactFinishRow({
             onClick={() => onSelect(fin.id)}
             className={`min-w-0 px-0.5 py-1.5 rounded-lg flex flex-col items-center justify-start gap-1 transition-all cursor-pointer ${
               active
-                ? 'border-[1.5px] border-ink bg-linen text-ink shadow-2xs'
-                : 'border border-hairline bg-alabaster hover:border-ink/40 hover:bg-linen/40 text-ink/85'
+                ? 'border-[1.5px] border-[#141413] bg-[#F4F0E8] text-[#141413]'
+                : 'border border-black/10 bg-white hover:border-black/30 text-ink/85'
             }`}
           >
             <CompactFinishSwatch finishId={fin.id} />
             <span
-              className={`text-[9.5px] sm:text-[10px] leading-[1.15] text-center tracking-[-0.01em] line-clamp-2 ${
-                active ? 'font-semibold text-ink' : 'font-medium text-muted'
+              className={`text-[10px] leading-tight text-center tracking-[-0.015em] ${
+                active ? 'font-semibold text-[#141413]' : 'font-medium text-muted'
               }`}
             >
               {COMPACT_FINISH_LABELS[fin.id]}
@@ -1854,6 +2141,10 @@ export function WallBuilderView({
 
   const [activeTab, setActiveTab] = useState<BuilderPanelTab>('diseno');
   const [finishScope, setFinishScope] = useState<'all' | 'single'>('all');
+  const [customCount, setCustomCount] = useState<number>(() =>
+    Math.min(MAX_WALL_FRAMES, Math.max(1, initialTemplate.slots.length)),
+  );
+  const [customSize, setCustomSize] = useState<CustomSizeChoice>('mix');
 
   const [pickerState, setPickerState] = useState<PickerModalState | null>(null);
   const [pickerSeries, setPickerSeries] = useState<PickerSeriesFilter>('todas');
@@ -1874,6 +2165,7 @@ export function WallBuilderView({
   const fullscreenCanvasRef = useRef<HTMLDivElement | null>(null);
   const fullscreenContainerRef = useRef<HTMLDivElement | null>(null);
   const inlineEditorRef = useRef<HTMLDivElement | null>(null);
+  const bottomPanelScrollRef = useRef<HTMLDivElement | null>(null);
   const templatesStripRef = useRef<HTMLDivElement | null>(null);
   const stripDragRef = useRef<{
     pointerId: number;
@@ -1888,6 +2180,20 @@ export function WallBuilderView({
     progress: number;
     thumbPct: number;
   }>({ canLeft: false, canRight: true, progress: 0, thumbPct: 35 });
+  const framesStripRef = useRef<HTMLDivElement | null>(null);
+  const framesStripDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startScrollLeft: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressFramesStripClickRef = useRef<boolean>(false);
+  const [framesStripScroll, setFramesStripScroll] = useState<{
+    canLeft: boolean;
+    canRight: boolean;
+    progress: number;
+    thumbPct: number;
+  }>({ canLeft: false, canRight: false, progress: 0, thumbPct: 100 });
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
     width: 840,
     height: 540,
@@ -2112,58 +2418,172 @@ export function WallBuilderView({
     ? activePhotoScene.frameShadowDark
     : activePhotoScene.frameShadowLight;
 
-  const lastAutoOffsetRef = useRef<{ sceneId: WallPhotoSceneId; offsetYCm: number }>({
+  const lastAutoOffsetRef = useRef<{
+    sceneId: WallPhotoSceneId;
+    offsetYCm: number;
+    fitFactor: number;
+    centerXCm: number;
+  }>({
     sceneId: activePhotoSceneId,
     offsetYCm: 0,
+    fitFactor: 1,
+    centerXCm: config.widthCm / 2,
   });
 
-  // Escala real 1:1 acoplada exactamente al encuadre 4:3 de la foto real del ambiente
+  // Escala real acoplada al encuadre 4:3 de la foto real del ambiente,
+  // con ajuste suave automático solo cuando una plantilla excede la zona segura del ambiente
   const computeWallView = (targetW: number, targetH: number) => {
     const rawW = Math.max(200, targetW);
     const rawH = Math.max(150, targetH);
-    const fitScale = Math.min(rawW / PHOTO_NATIVE_ASPECT, rawH);
-    const boxWidthPx = fitScale * PHOTO_NATIVE_ASPECT;
+    const useMobileWide = isNarrowViewport;
+    const effectiveStageAspect = useMobileWide ? MOBILE_WIDE_ASPECT : STAGE_ASPECT;
+    const fitScale = Math.min(rawW / effectiveStageAspect, rawH);
+    const boxWidthPx = fitScale * effectiveStageAspect;
     const boxHeightPx = fitScale;
 
-    const viewWidthCm = activePhotoScene.frameWidthCm;
-    const viewHeightCm = activePhotoScene.frameHeightCm;
-    const scalePxPerCm = boxWidthPx / viewWidthCm;
+    const rawFrameWidthCm = useMobileWide
+      ? activePhotoScene.mobileBaseWidthCm
+      : activePhotoScene.frameWidthCm / STAGE_HEIGHT_BOOST;
+    const rawFrameHeightCm = useMobileWide
+      ? rawFrameWidthCm / effectiveStageAspect
+      : activePhotoScene.frameHeightCm;
+    const stageCenterXPct = useMobileWide
+      ? 50
+      : 50 + (activePhotoScene.centerXPct - 50) * STAGE_HEIGHT_BOOST;
 
-    const safeTopCm = viewHeightCm * (1 - activePhotoScene.safeTopPct / 100);
-    const safeBottomCm = viewHeightCm * (1 - activePhotoScene.safeBottomPct / 100);
-    const safeCenterYCm = (safeTopCm + safeBottomCm) / 2;
+    // Bounding box completo de la composición visible (incluye ambas repisas en "En estantes")
+    let compMinLeftCm = metrics.minLeftCm;
+    let compMaxRightCm = metrics.maxRightCm;
+    let compMinBottomCm = metrics.minBottomCm;
+    let compMaxTopCm = metrics.maxTopCm;
+    if (layoutMode === 'auto' && metrics.floatingShelves.length > 0) {
+      for (const shelf of metrics.floatingShelves) {
+        compMinLeftCm = Math.min(compMinLeftCm, shelf.cx - shelf.w / 2);
+        compMaxRightCm = Math.max(compMaxRightCm, shelf.cx + shelf.w / 2);
+        compMinBottomCm = Math.min(compMinBottomCm, shelf.cy - shelf.h / 2);
+        compMaxTopCm = Math.max(compMaxTopCm, shelf.cy + shelf.h / 2);
+      }
+    }
+    const compWidthCm = Math.max(1, compMaxRightCm - compMinLeftCm);
+    const compHeightCm = Math.max(1, compMaxTopCm - compMinBottomCm);
+
+    // Anclaje vertical real: el borde inferior de la composición siempre queda por encima
+    // del borde superior visual del mueble (con 17 cm libres en muebles y 28 cm sobre zócalo)
+    const furnitureVisualTopPctMap: Record<WallPhotoSceneId, number> = {
+      sofa: 69.2,
+      cama: 49.5,
+      aparador: 69.2,
+      pared: 83.0,
+    };
+    const furnitureVisualTopPct = furnitureVisualTopPctMap[activePhotoSceneId];
+    const marginAboveFurnitureCm = activePhotoSceneId === 'pared' ? 28 : 17;
+    const effectiveTopAirCm = useMobileWide
+      ? activePhotoSceneId === 'cama'
+        ? 24
+        : activePhotoSceneId === 'aparador'
+          ? 26
+          : 28
+      : activePhotoSceneId === 'pared'
+        ? 22
+        : 18;
+    const anchorBottomPct =
+      furnitureVisualTopPct - (marginAboveFurnitureCm / rawFrameHeightCm) * 100;
+    const minTopPct = (effectiveTopAirCm / rawFrameHeightCm) * 100;
+    const usableWallHeightCm = Math.max(
+      24,
+      ((anchorBottomPct - minTopPct) / 100) * rawFrameHeightCm,
+    );
+
+    // Margen de seguridad horizontal: la composición y su cota nunca superan el 84%
+    // del ancho útil de la pared (dejando aire limpio respecto a ventana, cortina y bordes)
+    const wallSafeBoundsPctMap: Record<WallPhotoSceneId, [number, number]> = {
+      sofa: useMobileWide ? [8.2, 98.0] : [3.0, 97.0],
+      cama: useMobileWide ? [10.0, 94.0] : [3.0, 97.0],
+      aparador: useMobileWide ? [7.4, 95.3] : [3.0, 97.0],
+      pared: useMobileWide ? [6.0, 94.0] : [3.0, 97.0],
+    };
+    const [wallLeftSafePct, wallRightSafePct] = wallSafeBoundsPctMap[activePhotoSceneId];
+    const maxHalfSpanPct = Math.max(
+      12,
+      Math.min(stageCenterXPct - wallLeftSafePct, wallRightSafePct - stageCenterXPct),
+    );
+    const usefulWallWidthCm = ((maxHalfSpanPct * 2) / 100) * rawFrameWidthCm;
+    const maxAllowedCompWidthCm = usefulWallWidthCm * 0.84;
+
+    let fitFactor = 1;
+    if (layoutMode === 'auto' && metrics.placedFrames.length > 0) {
+      const zoomOutScale = Math.max(
+        1,
+        compWidthCm / maxAllowedCompWidthCm,
+        compHeightCm / usableWallHeightCm,
+      );
+      fitFactor = clamp(1 / zoomOutScale, 0.42, 1);
+    } else if (lastAutoOffsetRef.current.sceneId === activePhotoSceneId) {
+      fitFactor = lastAutoOffsetRef.current.fitFactor;
+    }
+
+    const viewWidthCm = rawFrameWidthCm / fitFactor;
+    const viewHeightCm = rawFrameHeightCm / fitFactor;
+    const scalePxPerCm = boxWidthPx / viewWidthCm;
 
     const baseHangingY = activeTemplate?.hangingHeightCm ?? 145;
     const userHeightDelta = userAdjustedHeight ? config.hangingHeightCm - baseHangingY : 0;
 
     let originOffsetYCm: number;
+    let centerXCm: number;
+    let topCm: number;
     if (layoutMode === 'auto' && metrics.placedFrames.length > 0) {
-      const compCenterY = (metrics.minBottomCm + metrics.maxTopCm) / 2;
-      originOffsetYCm = safeCenterYCm - compCenterY + userHeightDelta;
-      // Garantizar aire limpio sobre el respaldo del mueble cuando la plantilla es muy alta
-      if (metrics.minBottomCm + originOffsetYCm < safeBottomCm + 2) {
-        originOffsetYCm = safeBottomCm + 2 - metrics.minBottomCm;
-      }
-      if (metrics.maxTopCm + originOffsetYCm > viewHeightCm - 3) {
-        originOffsetYCm = viewHeightCm - 3 - metrics.maxTopCm;
-      }
+      // Anclar el borde inferior sobre el mueble y respetar el aire mínimo superior
+      const desiredBottomPct =
+        anchorBottomPct - (userHeightDelta / viewHeightCm) * 100;
+      const compHeightPct = (compHeightCm / viewHeightCm) * 100;
+      const maxAllowedBottomPct = anchorBottomPct;
+      const minAllowedBottomPct = Math.min(
+        maxAllowedBottomPct,
+        minTopPct + compHeightPct,
+      );
+      const clampedBottomPct = clamp(
+        desiredBottomPct,
+        minAllowedBottomPct,
+        maxAllowedBottomPct,
+      );
+      topCm = compMinBottomCm + (clampedBottomPct / 100) * viewHeightCm;
+      originOffsetYCm = viewHeightCm - topCm;
+      centerXCm = (compMinLeftCm + compMaxRightCm) / 2;
       lastAutoOffsetRef.current = {
         sceneId: activePhotoSceneId,
         offsetYCm: originOffsetYCm,
+        fitFactor,
+        centerXCm,
       };
     } else if (lastAutoOffsetRef.current.sceneId === activePhotoSceneId) {
       originOffsetYCm = lastAutoOffsetRef.current.offsetYCm;
+      centerXCm = lastAutoOffsetRef.current.centerXCm;
+      topCm = viewHeightCm - originOffsetYCm;
     } else {
-      originOffsetYCm = safeCenterYCm - baseHangingY + userHeightDelta;
+      topCm = baseHangingY + (anchorBottomPct / 100) * viewHeightCm - userHeightDelta;
+      originOffsetYCm = viewHeightCm - topCm;
+      centerXCm = config.widthCm / 2;
       lastAutoOffsetRef.current = {
         sceneId: activePhotoSceneId,
         offsetYCm: originOffsetYCm,
+        fitFactor,
+        centerXCm,
       };
     }
 
-    const leftCm =
-      config.widthCm / 2 - viewWidthCm * (activePhotoScene.centerXPct / 100);
-    const topCm = viewHeightCm - originOffsetYCm;
+    const leftCm = centerXCm - viewWidthCm * (stageCenterXPct / 100);
+    const photoWidthCm = activePhotoScene.frameWidthCm;
+    const photoHeightCm = activePhotoScene.frameHeightCm;
+
+    // Coordenadas exactas de la foto real acopladas al mismo sistema en cm que los cuadros
+    // (anclada al borde inferior para que el mueble nunca quede flotando)
+    const photoLeftStageCm =
+      centerXCm - photoWidthCm * (activePhotoScene.centerXPct / 100);
+    const photoLeftPct = ((photoLeftStageCm - leftCm) / viewWidthCm) * 100;
+    const photoWidthPct = (photoWidthCm / viewWidthCm) * 100;
+    const photoHeightPct = (photoHeightCm / viewHeightCm) * 100;
+    const photoTopPct = 100 - photoHeightPct;
 
     return {
       scalePxPerCm,
@@ -2174,6 +2594,11 @@ export function WallBuilderView({
       topCm,
       boxWidthPx,
       boxHeightPx,
+      fitFactor,
+      photoLeftPct,
+      photoTopPct,
+      photoWidthPct,
+      photoHeightPct,
     };
   };
 
@@ -2190,8 +2615,12 @@ export function WallBuilderView({
       userAdjustedHeight,
       layoutMode,
       metrics.placedFrames.length,
+      metrics.floatingShelves,
+      metrics.minLeftCm,
+      metrics.maxRightCm,
       metrics.minBottomCm,
       metrics.maxTopCm,
+      isNarrowViewport,
     ],
   );
 
@@ -2212,6 +2641,121 @@ export function WallBuilderView({
       null,
     [metrics.placedFrames, selectedUid],
   );
+
+  const explicitSelectedFrame: PlacedWallFrame | null = useMemo(
+    () =>
+      selectedUid
+        ? metrics.placedFrames.find((pf) => pf.item.uid === selectedUid) ?? null
+        : null,
+    [metrics.placedFrames, selectedUid],
+  );
+
+  const explicitSelectedFrameNumber = useMemo(
+    () =>
+      explicitSelectedFrame
+        ? metrics.placedFrames.findIndex((pf) => pf.item.uid === explicitSelectedFrame.item.uid) + 1
+        : 0,
+    [metrics.placedFrames, explicitSelectedFrame],
+  );
+
+  // Sincronizar flechas, barra de posición y desplazamiento lateral de la tira "Cuadro 1..N"
+  const updateFramesStripScrollState = () => {
+    const el = framesStripRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const thumbPct =
+      el.scrollWidth > 0 ? Math.min(100, Math.max(20, (el.clientWidth / el.scrollWidth) * 100)) : 100;
+    setFramesStripScroll({
+      canLeft: el.scrollLeft > 4,
+      canRight: maxScroll - el.scrollLeft > 4,
+      progress: maxScroll > 0 ? Math.min(1, Math.max(0, el.scrollLeft / maxScroll)) : 0,
+      thumbPct,
+    });
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'diseno' || metrics.placedFrames.length < 2) return;
+    const el = framesStripRef.current;
+    if (!el) return;
+
+    updateFramesStripScrollState();
+    const rafId = requestAnimationFrame(updateFramesStripScrollState);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateFramesStripScrollState) : null;
+    observer?.observe(el);
+    el.addEventListener('scroll', updateFramesStripScrollState, { passive: true });
+    window.addEventListener('resize', updateFramesStripScrollState);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      el.removeEventListener('scroll', updateFramesStripScrollState);
+      window.removeEventListener('resize', updateFramesStripScrollState);
+    };
+  }, [activeTab, metrics.placedFrames.length]);
+
+  useEffect(() => {
+    if (activeTab !== 'diseno' || !selectedPlacedFrame) return;
+    const el = framesStripRef.current;
+    if (!el) return;
+    const idx = metrics.placedFrames.findIndex((p) => p.item.uid === selectedPlacedFrame.item.uid);
+    if (idx < 0) return;
+    const btn = el.querySelector<HTMLButtonElement>(`[data-testid="wall-editor-select-${idx}"]`);
+    if (btn) {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [activeTab, selectedPlacedFrame?.item.uid, metrics.placedFrames.length]);
+
+  const scrollFramesStripBy = (deltaPx: number) => {
+    const el = framesStripRef.current;
+    if (!el) return;
+    el.scrollBy({ left: deltaPx, behavior: 'smooth' });
+  };
+
+  const handleFramesStripPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = framesStripRef.current;
+    if (!el) return;
+    suppressFramesStripClickRef.current = false;
+    framesStripDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handleFramesStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const drag = framesStripDragRef.current;
+    const el = framesStripRef.current;
+    if (!drag || !el || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) > 6) {
+      drag.moved = true;
+      suppressFramesStripClickRef.current = true;
+      el.setPointerCapture?.(e.pointerId);
+    }
+    if (drag.moved) {
+      e.preventDefault();
+      el.scrollLeft = drag.startScrollLeft - dx;
+    }
+  };
+
+  const handleFramesStripPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = framesStripDragRef.current;
+    const el = framesStripRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (el?.hasPointerCapture?.(e.pointerId)) {
+      el.releasePointerCapture(e.pointerId);
+    }
+    framesStripDragRef.current = null;
+    if (drag.moved) {
+      window.setTimeout(() => {
+        suppressFramesStripClickRef.current = false;
+      }, 0);
+    }
+  };
 
   const handleSetLayoutMode = (nextMode: BuilderLayoutMode) => {
     if (nextMode === layoutMode) return;
@@ -2252,6 +2796,7 @@ export function WallBuilderView({
   const handleApplyTemplate = (template: GalleryTemplateSpec) => {
     const chosenFinish = preferredFinish || template.defaultFinish;
     setFrames(buildFramesFromTemplate(template, chosenFinish));
+    setCustomCount(Math.min(MAX_WALL_FRAMES, Math.max(1, template.slots.length)));
     setActiveTemplateId(template.id);
     setLayoutMode('auto');
     setUserAdjustedHeight(false);
@@ -2278,12 +2823,92 @@ export function WallBuilderView({
         heightCm: Math.max(prev.heightCm, minHeightCm),
         hangingHeightCm: template.hangingHeightCm,
         gapCm: template.gapCm,
-        autoLayout:
-          template.geometry === 'grilla-2x2' || template.geometry === 'grilla-museo-3x2'
-            ? 'grid'
-            : 'row',
+        autoLayout: 'row',
       };
     });
+  };
+
+  const applyCustomBuild = (
+    nextCount: number,
+    nextSize: CustomSizeChoice,
+  ) => {
+    const targetCount = clamp(nextCount, 1, MAX_WALL_FRAMES);
+    const stamp = Date.now();
+    const globalFinish: FinishId =
+      preferredFinish || frames[0]?.finish || 'algarrobo-paspartu';
+
+    const kept = frames.slice(0, targetCount);
+    const usedIds = new Set(kept.map((item) => item.artworkId));
+    const unusedPool = CATALOG.filter((art) => !usedIds.has(art.id));
+
+    const getMixSizeForSlot = (idx: number): SizeKey => {
+      if (idx === 0) return targetCount >= 5 ? '60x80' : '50x70';
+      const cycle: SizeKey[] =
+        targetCount >= 7
+          ? ['30x40', '20x30', '40x60', '20x30', '30x40']
+          : ['30x40', '20x30'];
+      return cycle[(idx - 1) % cycle.length];
+    };
+
+    const nextFrames: BuilderFrameItem[] = [];
+    for (let idx = 0; idx < targetCount; idx += 1) {
+      const existing = kept[idx];
+      let artwork: Artwork;
+      if (existing) {
+        artwork = CATALOG.find((a) => a.id === existing.artworkId) || CATALOG[0];
+      } else {
+        const poolIdx = idx - kept.length;
+        artwork =
+          poolIdx < unusedPool.length
+            ? unusedPool[poolIdx]
+            : CATALOG[poolIdx % CATALOG.length];
+      }
+
+      const desiredSize: SizeKey =
+        nextSize === 'mix' ? getMixSizeForSlot(idx) : nextSize;
+      const resolvedSize = getPreferredSizeForArtwork(artwork, desiredSize);
+
+      if (existing) {
+        const { xCm: _x, yFromFloorCm: _y, ...rest } = existing;
+        nextFrames.push({
+          ...rest,
+          size: resolvedSize,
+          finish: preferredFinish ?? existing.finish,
+          ...(nextSize === 'mix' && idx === 0
+            ? { orientationOverride: 'portrait' as const }
+            : {}),
+        });
+      } else {
+        nextFrames.push({
+          uid: `custom-${stamp}-${idx}`,
+          artworkId: artwork.id,
+          size: resolvedSize,
+          finish: globalFinish,
+          ...(nextSize === 'mix' && idx === 0
+            ? { orientationOverride: 'portrait' as const }
+            : {}),
+        });
+      }
+    }
+
+    setFrames(nextFrames);
+    setActiveTemplateId(null);
+    setLayoutMode('auto');
+    setUserAdjustedHeight(false);
+    setHasChanges(true);
+    setSelectedUid((prevUid) =>
+      prevUid && nextFrames.some((f) => f.uid === prevUid) ? prevUid : null,
+    );
+    setSnapGuides({ xCm: [], yCm: [] });
+    setDraggingUid(null);
+    setSwapSourceUid(null);
+    setSwapHoverUid(null);
+    swapHoverUidRef.current = null;
+    dragRef.current = null;
+    setConfig((prev) => ({
+      ...prev,
+      autoLayout: nextSize === 'mix' ? 'custom-mix' : 'balanced',
+    }));
   };
 
   const handleApplyFinishToAll = (finishId: FinishId) => {
@@ -2316,14 +2941,12 @@ export function WallBuilderView({
         heightCm: Math.max(DEFAULT_SCENARIO.wallHeightCm, minHeightCm),
         hangingHeightCm: target.hangingHeightCm,
         gapCm: target.gapCm,
-        autoLayout:
-          target.geometry === 'grilla-2x2' || target.geometry === 'grilla-museo-3x2'
-            ? 'grid'
-            : 'row',
+        autoLayout: 'row',
       };
     });
     setActiveTemplateId(target.id);
     setFrames(buildFramesFromTemplate(target, chosenFinish));
+    setCustomCount(Math.min(MAX_WALL_FRAMES, Math.max(1, target.slots.length)));
     setSelectedUid(null);
     setSwapSourceUid(null);
     setSwapHoverUid(null);
@@ -2361,12 +2984,9 @@ export function WallBuilderView({
     setSelectedUid(uid);
     if (scrollToEditor) {
       setActiveTab('diseno');
-      if (isNarrowViewport && inlineEditorRef.current) {
+      if (isNarrowViewport && bottomPanelScrollRef.current) {
         window.requestAnimationFrame(() => {
-          inlineEditorRef.current?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-          });
+          bottomPanelScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
         });
       }
     }
@@ -2586,74 +3206,6 @@ export function WallBuilderView({
       fsEl?.removeEventListener('touchmove', preventNativeTouchScroll);
     };
   }, [isFullscreenOpen, layoutMode]);
-
-  // Ajuste fino en pasos de 2 cm y centrado rápido
-  const handleNudgeSelectedFrame = (dxCm: number, dyCm: number) => {
-    if (!selectedPlacedFrame) return;
-    const halfW = selectedPlacedFrame.outerWidthCm / 2;
-    const halfH = selectedPlacedFrame.outerHeightCm / 2;
-    const minCx = Math.min(halfW, config.widthCm / 2);
-    const maxCx = Math.max(config.widthCm - halfW, config.widthCm / 2);
-    const minCy = Math.min(halfH, config.heightCm / 2);
-    const maxCy = Math.max(config.heightCm - halfH, config.heightCm / 2);
-
-    const nextCx = roundHalfCm(clamp(selectedPlacedFrame.centerXCm + dxCm, minCx, maxCx));
-    const nextCy = roundHalfCm(clamp(selectedPlacedFrame.centerYFromFloorCm + dyCm, minCy, maxCy));
-
-    if (layoutMode !== 'free') {
-      const posByUid = new Map(
-        metrics.placedFrames.map((pf) => [
-          pf.item.uid,
-          { xCm: pf.centerXCm, yFromFloorCm: pf.centerYFromFloorCm },
-        ]),
-      );
-      setLayoutMode('free');
-      setHasChanges(true);
-      setFrames((prev) =>
-        prev.map((item) => {
-          if (item.uid === selectedPlacedFrame.item.uid) {
-            return { ...item, xCm: nextCx, yFromFloorCm: nextCy };
-          }
-          const pos = posByUid.get(item.uid);
-          return pos ? { ...item, xCm: pos.xCm, yFromFloorCm: pos.yFromFloorCm } : item;
-        }),
-      );
-      return;
-    }
-
-    setHasChanges(true);
-    setFrames((prev) =>
-      prev.map((item) =>
-        item.uid === selectedPlacedFrame.item.uid
-          ? { ...item, xCm: nextCx, yFromFloorCm: nextCy }
-          : item,
-      ),
-    );
-  };
-
-  const handleCenterSelectedFrame = () => {
-    if (!selectedPlacedFrame) return;
-    const roomSpec = NATIVE_ROOM_SPECS[config.environment];
-    const targetCx = roundHalfCm(config.widthCm / 2);
-    const targetCy = roundHalfCm(
-      config.showFurniture
-        ? Math.min(
-            config.heightCm - selectedPlacedFrame.outerHeightCm / 2,
-            roomSpec.heightCm + FURNITURE_CLEARANCE_CM + selectedPlacedFrame.outerHeightCm / 2,
-          )
-        : config.hangingHeightCm,
-    );
-
-    setHasChanges(true);
-    setFrames((prev) =>
-      prev.map((item) =>
-        item.uid === selectedPlacedFrame.item.uid
-          ? { ...item, xCm: targetCx, yFromFloorCm: targetCy }
-          : item,
-      ),
-    );
-    onShowToast?.('Cuadro centrado en la pared');
-  };
 
   const openAddPicker = () => {
     if (frames.length >= MAX_WALL_FRAMES) {
@@ -2884,68 +3436,148 @@ export function WallBuilderView({
     const isSwappingThis = swapSourceUid === pf.item.uid;
 
     return (
-      <div className="space-y-3">
-        {/* Selector rápido de cuadros cuando hay 2 o más en la pared */}
-        {metrics.placedFrames.length >= 2 && (
-          <div
-            role="tablist"
-            aria-label="Elegir cuadro para editar"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
-          >
-            {metrics.placedFrames.map((itemPf, idx) => {
-              const isCurrent = itemPf.item.uid === pf.item.uid;
-              return (
-                <button
-                  key={itemPf.item.uid}
-                  type="button"
-                  role="tab"
-                  aria-selected={isCurrent}
-                  data-testid={`wall-editor-select-${idx}`}
-                  onClick={() => handleSelectFrame(itemPf.item.uid, false)}
-                  className={`h-7 px-2.5 rounded-full text-[11.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    isCurrent
-                      ? 'bg-ink text-alabaster font-semibold'
-                      : 'border border-hairline bg-alabaster text-ink hover:border-ink/40 font-medium'
-                  }`}
-                >
-                  Cuadro {idx + 1}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className="space-y-2.5">
+        {/* Selector rápido deslizable de cuadros con flechas laterales solo en escritorio (en móvil se toca directo en la pared) */}
+        {metrics.placedFrames.length >= 2 && (() => {
+          const canScrollStrip = framesStripScroll.canLeft || framesStripScroll.canRight;
+          return (
+            <div className="hidden lg:block space-y-1">
+              <div className="flex items-center gap-1">
+                {canScrollStrip && (
+                  <button
+                    type="button"
+                    aria-label="Ver cuadros anteriores"
+                    data-testid="wall-frames-strip-prev"
+                    disabled={!framesStripScroll.canLeft}
+                    onClick={() => scrollFramesStripBy(-180)}
+                    className="w-6 h-7 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-default"
+                  >
+                    <span aria-hidden="true" className="text-sm leading-none">‹</span>
+                  </button>
+                )}
 
-        {/* Encabezado limpio en dos filas: obra/medida/precio arriba + acciones compactas en 1 fila */}
-        <div className="space-y-2">
-          {/* Fila 1: Miniatura + nombre completo (sin recortar), medida exterior en 1 línea y precio */}
-          <div className="flex items-start gap-2.5">
-            <img
-              src={pf.artwork.pureImage || pf.artwork.image}
-              alt={pf.artwork.title}
-              className="w-12 h-14 rounded-lg object-cover border border-hairline shrink-0"
-            />
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-[14px] sm:text-[15px] font-semibold text-ink leading-snug">
-                {pf.artwork.title}
-              </p>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <p className="text-[11.5px] text-muted tabular-nums whitespace-nowrap">
-                  Exterior: {pf.outerLabel}
-                </p>
-                <p className="text-[14.5px] font-serif font-semibold text-ink tabular-nums leading-tight">
-                  {formatARS(pf.unitPrice)}
-                </p>
+                <div className="relative flex-1 min-w-0">
+                  {framesStripScroll.canLeft && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-4 z-10 bg-gradient-to-r from-[#f3efe9] to-transparent"
+                    />
+                  )}
+                  {framesStripScroll.canRight && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 w-5 z-10 bg-gradient-to-l from-[#f3efe9] to-transparent"
+                    />
+                  )}
+
+                  <div
+                    ref={framesStripRef}
+                    role="tablist"
+                    aria-label="Elegir cuadro para editar"
+                    onPointerDown={handleFramesStripPointerDown}
+                    onPointerMove={handleFramesStripPointerMove}
+                    onPointerUp={handleFramesStripPointerUp}
+                    onPointerCancel={handleFramesStripPointerUp}
+                    style={{ touchAction: 'pan-x pan-y', overscrollBehaviorY: 'auto' }}
+                    className="flex items-center gap-1.5 overflow-x-auto overscroll-y-auto no-scrollbar pb-0.5 cursor-grab active:cursor-grabbing select-none"
+                  >
+                    {metrics.placedFrames.map((itemPf, idx) => {
+                      const isCurrent = itemPf.item.uid === pf.item.uid;
+                      return (
+                        <button
+                          key={itemPf.item.uid}
+                          type="button"
+                          role="tab"
+                          aria-selected={isCurrent}
+                          data-testid={`wall-editor-select-${idx}`}
+                          style={{ touchAction: 'pan-x pan-y', overscrollBehaviorY: 'auto' }}
+                          onClick={(e) => {
+                            if (suppressFramesStripClickRef.current) {
+                              e.preventDefault();
+                              return;
+                            }
+                            handleSelectFrame(itemPf.item.uid, false);
+                            e.currentTarget.scrollIntoView({
+                              behavior: 'smooth',
+                              inline: 'nearest',
+                              block: 'nearest',
+                            });
+                          }}
+                          className={`h-7 px-2.5 rounded-full text-[11.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                            isCurrent
+                              ? 'bg-ink text-alabaster font-semibold'
+                              : 'border border-hairline bg-alabaster text-ink hover:border-ink/40 font-medium'
+                          }`}
+                        >
+                          Cuadro {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {canScrollStrip && (
+                  <button
+                    type="button"
+                    aria-label="Ver más cuadros"
+                    data-testid="wall-frames-strip-next"
+                    disabled={!framesStripScroll.canRight}
+                    onClick={() => scrollFramesStripBy(180)}
+                    className="w-6 h-7 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-default"
+                  >
+                    <span aria-hidden="true" className="text-sm leading-none">›</span>
+                  </button>
+                )}
               </div>
-            </div>
-          </div>
 
-          {/* Fila 2: Cambiar obra + Intercambiar + Duplicar + Eliminar en una sola fila compacta */}
+              {canScrollStrip && (
+                <div
+                  aria-hidden="true"
+                  className="h-0.5 w-full rounded-full bg-hairline/70 overflow-hidden relative"
+                >
+                  <div
+                    className="h-full rounded-full bg-algarrobo/75 transition-[left] duration-150 absolute top-0"
+                    style={{
+                      width: `${framesStripScroll.thumbPct}%`,
+                      left: `${framesStripScroll.progress * (100 - framesStripScroll.thumbPct)}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Fila 1: Miniatura cuadrada + título + exterior + precio (+ cerrar en móvil para volver a plantillas) */}
+        <div className="flex items-center gap-2.5">
+          <img
+            src={pf.artwork.pureImage || pf.artwork.image}
+            alt={pf.artwork.title}
+            className="w-11 h-11 rounded-lg object-cover border border-black/10 shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink leading-tight truncate">
+              {pf.artwork.title}
+            </p>
+            <p className="text-xs text-muted tabular-nums leading-tight mt-0.5 truncate">
+              Exterior: {pf.outerLabel}
+            </p>
+          </div>
+          <div className="flex items-center shrink-0">
+            <p className="text-sm font-bold text-ink tabular-nums whitespace-nowrap">
+              {formatARS(pf.unitPrice)}
+            </p>
+          </div>
+        </div>
+
+        {/* Fila 2: Cambiar obra + Intercambiar + Duplicar + Eliminar en una sola línea */}
+        <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => openReplacePicker(pf)}
               data-testid="wall-edit-change-artwork"
-              className="flex-1 min-w-0 h-9 px-2.5 rounded-lg border border-hairline bg-linen/80 hover:bg-linen text-xs font-semibold text-ink transition-colors whitespace-nowrap truncate cursor-pointer"
+              className="flex-1 min-w-0 h-8 px-2 rounded-lg border border-black/10 bg-[#EFEAE2] hover:bg-[#E6DFD4] text-xs font-medium text-ink transition-colors whitespace-nowrap truncate cursor-pointer"
             >
               Cambiar obra
             </button>
@@ -2957,10 +3589,10 @@ export function WallBuilderView({
                   setSwapSourceUid(isSwappingThis ? null : pf.item.uid);
                 }}
                 aria-pressed={isSwappingThis}
-                className={`h-9 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 h-8 px-2 rounded-lg text-xs font-medium whitespace-nowrap truncate transition-colors cursor-pointer ${
                   isSwappingThis
-                    ? 'bg-ink text-alabaster'
-                    : 'border border-algarrobo/45 bg-alabaster text-algarrobo hover:bg-algarrobo hover:text-alabaster'
+                    ? 'bg-[#141413] text-white border border-[#141413]'
+                    : 'border border-[#6E472B]/40 bg-white text-[#6E472B] hover:bg-[#6E472B] hover:text-white'
                 }`}
               >
                 {isSwappingThis ? 'Cancelar' : 'Intercambiar'}
@@ -2972,9 +3604,9 @@ export function WallBuilderView({
               disabled={frames.length >= MAX_WALL_FRAMES}
               aria-label="Duplicar cuadro seleccionado"
               title="Duplicar"
-              className="h-9 w-9 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-40 text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg border border-black/12 bg-white hover:bg-[#EFEAE2] disabled:opacity-40 text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
                 <rect x="9" y="9" width="11" height="11" rx="2" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
               </svg>
@@ -2984,40 +3616,37 @@ export function WallBuilderView({
               onClick={() => handleDeleteFrame(pf.item.uid)}
               aria-label="Eliminar cuadro seleccionado"
               title="Eliminar"
-              className="h-9 w-9 rounded-lg border border-hairline bg-alabaster hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-lg border border-black/12 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
           </div>
           {isSwappingThis && (
-            <p className="text-[11px] font-medium text-algarrobo leading-tight">
+            <p className="text-[11px] font-medium text-[#6E472B] leading-tight">
               Tocá otro cuadro en la pared para intercambiar las fotos.
             </p>
           )}
         </div>
 
-        {/* Selector único y compacto de marco (Toda la pared | Solo este cuadro) */}
-        <div className="space-y-1.5 pt-2 border-t border-hairline/75">
+        {/* Fila 3: Marco (SIN texto recortado) */}
+        <div className="space-y-2 pt-2.5 border-t border-black/5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11.5px] text-muted min-w-0 truncate">
-              Marco:{' '}
-              <span className="text-ink font-medium">{activeFinishLabel}</span>
-            </p>
+            <p className="text-xs font-medium text-ink shrink-0">Marco</p>
             <div
               role="group"
               aria-label="Aplicar marco a"
-              className="inline-flex items-center rounded-full border border-hairline bg-alabaster p-0.5 shrink-0"
+              className="inline-flex items-center h-7 rounded-full border border-black/12 bg-white p-0.5 shrink-0"
             >
               <button
                 type="button"
                 data-testid="wall-finish-scope-all"
                 aria-pressed={finishScope === 'all'}
                 onClick={() => setFinishScope('all')}
-                className={`h-6 px-2 rounded-full text-[10.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-6 px-2.5 rounded-full text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
                   finishScope === 'all'
-                    ? 'bg-ink text-alabaster font-semibold'
+                    ? 'bg-[#141413] text-white font-semibold'
                     : 'text-muted hover:text-ink font-medium'
                 }`}
               >
@@ -3028,13 +3657,13 @@ export function WallBuilderView({
                 data-testid="wall-finish-scope-single"
                 aria-pressed={finishScope === 'single'}
                 onClick={() => setFinishScope('single')}
-                className={`h-6 px-2 rounded-full text-[10.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-6 px-2.5 rounded-full text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
                   finishScope === 'single'
-                    ? 'bg-ink text-alabaster font-semibold'
+                    ? 'bg-[#141413] text-white font-semibold'
                     : 'text-muted hover:text-ink font-medium'
                 }`}
               >
-                Solo este cuadro
+                Este cuadro
               </button>
             </div>
           </div>
@@ -3051,22 +3680,22 @@ export function WallBuilderView({
           />
         </div>
 
-        {/* Selector compacto de las 5 medidas reales en una sola fila */}
-        <div className="space-y-1.5 pt-2 border-t border-hairline/75">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11.5px]">
-            <p className="text-muted tabular-nums">
-              Medida:{' '}
+        {/* Fila 4: Medida de este cuadro */}
+        <div className="space-y-1.5 pt-2.5 border-t border-black/5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <p className="text-muted tabular-nums whitespace-nowrap">
+              Este cuadro:{' '}
               <strong className="text-ink font-semibold">
                 {SIZE_PRICES[pf.item.size]?.label}
               </strong>
             </p>
             {limited && (
-              <span className="text-[10.5px] font-semibold text-algarrobo">
+              <span className="text-[11px] font-medium text-[#6E472B] tracking-[-0.015em] sm:tracking-normal whitespace-nowrap">
                 Edición limitada · 15 ejemplares
               </span>
             )}
           </div>
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-5 gap-1.5">
             {SIZE_KEYS.map((sizeKey) => {
               const available = isSizeAvailableForArtwork(pf.artwork, sizeKey);
               const active = pf.item.size === sizeKey;
@@ -3079,10 +3708,10 @@ export function WallBuilderView({
                   type="button"
                   disabled={!available}
                   onClick={() => handleUpdateSelectedFrame({ size: sizeKey })}
-                  className={`h-8 px-1 rounded-lg text-[11px] tabular-nums whitespace-nowrap transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                  className={`h-8 rounded-lg text-xs font-medium tabular-nums whitespace-nowrap transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                     active
-                      ? 'border-[1.5px] border-ink bg-linen text-ink font-semibold'
-                      : 'border border-hairline bg-alabaster hover:border-ink/45 text-ink font-normal'
+                      ? 'bg-[#141413] text-white border border-[#141413] font-semibold'
+                      : 'bg-white border border-black/12 hover:border-black/35 text-ink'
                   }`}
                 >
                   {shortLabel}
@@ -3206,9 +3835,8 @@ export function WallBuilderView({
               style={{ touchAction: 'pan-x pan-y', overscrollBehaviorY: 'auto' }}
               className="flex flex-nowrap overflow-x-auto overflow-y-visible overscroll-y-auto no-scrollbar snap-x snap-proximity gap-1.5 pb-1 px-0.5 cursor-grab active:cursor-grabbing select-none"
             >
-              {GALLERY_TEMPLATES.map((tpl, idx) => {
+              {GALLERY_TEMPLATES.map((tpl) => {
                 const isActive = activeTemplateId === tpl.id;
-                const formaLabel = `Forma ${String(idx + 1).padStart(2, '0')}`;
                 return (
                   <button
                     key={tpl.id}
@@ -3229,25 +3857,25 @@ export function WallBuilderView({
                         block: 'nearest',
                       });
                     }}
-                    className={`group shrink-0 snap-start w-[108px] sm:w-[118px] text-left rounded-lg border p-1 transition-all flex flex-col gap-0.5 cursor-pointer ${
+                    className={`group shrink-0 snap-start w-[108px] sm:w-[118px] text-center rounded-lg border px-1 pt-1 pb-0.5 transition-all flex flex-col gap-0.5 cursor-pointer ${
                       isActive
                         ? 'border-algarrobo bg-linen ring-1 ring-algarrobo/35'
                         : 'border-hairline bg-alabaster hover:border-ink/35 hover:bg-linen/45'
                     }`}
                   >
-                    <TemplateSchematicSvg template={tpl} isActive={isActive} />
-                    <div className="min-w-0 px-0.5">
-                      <p className="text-[9.5px] text-muted leading-none tabular-nums">
-                        {formaLabel}
+                    <div className="relative w-full">
+                      <TemplateSchematicSvg template={tpl} isActive={isActive} />
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1 right-1.5 text-[9.5px] font-medium text-neutral-500/90 tabular-nums leading-none pointer-events-none"
+                      >
+                        {tpl.slots.length}
+                      </span>
+                    </div>
+                    <div className="min-w-0 px-0.5 pt-0.5 pb-0">
+                      <p className="text-[9.5px] font-normal text-neutral-500 leading-[1.15] text-center whitespace-normal line-clamp-2">
+                        {tpl.shortName}
                       </p>
-                      <div className="flex items-baseline justify-between gap-1 mt-0.5">
-                        <p className="text-[10.5px] font-semibold text-ink leading-tight truncate">
-                          {tpl.shortName}
-                        </p>
-                        <span className="text-[9.5px] font-semibold text-algarrobo tabular-nums shrink-0">
-                          {tpl.slots.length}
-                        </span>
-                      </div>
                     </div>
                   </button>
                 );
@@ -3268,6 +3896,99 @@ export function WallBuilderView({
               />
             </div>
           </div>
+        </div>
+
+        {/* Tarjeta compacta en vivo: Armar a tu medida (toda la pared) */}
+        <div
+          data-testid="wall-custom-builder"
+          className="mt-2 pt-2.5 px-2.5 pb-2.5 rounded-xl border border-hairline bg-linen/45 space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-ink leading-tight">
+                Armar a tu medida
+              </p>
+              <p className="text-[10.5px] text-muted leading-tight mt-0.5">
+                Toda la pared
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] text-muted">Cantidad</span>
+              <div className="inline-flex items-center rounded-lg border border-hairline bg-alabaster overflow-hidden">
+                <button
+                  type="button"
+                  data-testid="wall-custom-qty-dec"
+                  aria-label="Quitar un cuadro"
+                  disabled={customCount <= 1}
+                  onClick={() => {
+                    const next = Math.max(1, customCount - 1);
+                    setCustomCount(next);
+                    applyCustomBuild(next, customSize);
+                  }}
+                  className="w-7 h-7 flex items-center justify-center text-sm font-medium text-ink hover:bg-linen disabled:opacity-35 disabled:hover:bg-alabaster transition-colors cursor-pointer disabled:cursor-default"
+                >
+                  −
+                </button>
+                <span
+                  data-testid="wall-custom-qty-value"
+                  className="min-w-[26px] text-center text-xs font-semibold text-ink tabular-nums select-none"
+                >
+                  {customCount}
+                </span>
+                <button
+                  type="button"
+                  data-testid="wall-custom-qty-inc"
+                  aria-label="Agregar un cuadro"
+                  disabled={customCount >= MAX_WALL_FRAMES}
+                  onClick={() => {
+                    const next = Math.min(MAX_WALL_FRAMES, customCount + 1);
+                    setCustomCount(next);
+                    applyCustomBuild(next, customSize);
+                  }}
+                  className="w-7 h-7 flex items-center justify-center text-sm font-medium text-ink hover:bg-linen disabled:opacity-35 disabled:hover:bg-alabaster transition-colors cursor-pointer disabled:cursor-default"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Medida para toda la pared"
+            className="grid grid-cols-6 gap-1"
+          >
+            {([...SIZE_KEYS, 'mix'] as CustomSizeChoice[]).map((choice) => {
+              const active = customSize === choice;
+              const label =
+                choice === 'mix' ? 'Mix' : choice.replace('x', '×');
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  data-testid={`wall-custom-size-${choice}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setCustomSize(choice);
+                    applyCustomBuild(customCount, choice);
+                  }}
+                  className={`h-8 px-0.5 rounded-lg text-[10.5px] sm:text-[11px] tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'border border-ink bg-ink text-alabaster font-semibold'
+                      : 'border border-hairline bg-alabaster hover:border-ink/45 text-ink font-medium'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {customSize !== 'mix' && isLimitedSize(customSize) && (
+            <p className="text-[10.5px] font-semibold text-algarrobo leading-tight">
+              Edición limitada · 15 ejemplares
+            </p>
+          )}
         </div>
       </div>
     );
@@ -3400,60 +4121,13 @@ export function WallBuilderView({
           </div>
         </div>
 
-        {/* Bloque B: Medidas de pared y separación */}
+        {/* Bloque B: Únicamente Separación entre cuadros + 3 atajos rápidos */}
         <div
           data-testid="wall-exact-dimensions-panel"
-          className="space-y-1.5 pt-2 border-t border-hairline"
+          className="space-y-2 pt-2 border-t border-hairline"
         >
-          <p className="text-xs font-semibold text-ink">Medidas de pared y separación</p>
           <DimensionStepper
-            label="Ancho"
-            value={config.widthCm}
-            min={WALL_LIMITS.width.min}
-            max={WALL_LIMITS.width.max}
-            step={WALL_LIMITS.width.step}
-            onChange={(widthCm) => {
-              setUserAdjustedWall(true);
-              setHasChanges(true);
-              setConfig((prev) => ({ ...prev, widthCm }));
-            }}
-          />
-          <DimensionStepper
-            label="Alto"
-            value={config.heightCm}
-            min={WALL_LIMITS.height.min}
-            max={WALL_LIMITS.height.max}
-            step={WALL_LIMITS.height.step}
-            onChange={(heightCm) => {
-              setUserAdjustedWall(true);
-              setHasChanges(true);
-              setConfig((prev) => ({ ...prev, heightCm }));
-            }}
-          />
-          <DimensionStepper
-            label="Altura al centro"
-            value={config.hangingHeightCm}
-            min={WALL_LIMITS.hangingHeight.min}
-            max={WALL_LIMITS.hangingHeight.max}
-            step={WALL_LIMITS.hangingHeight.step}
-            onChange={(hangingHeightCm) => {
-              const deltaY = hangingHeightCm - config.hangingHeightCm;
-              setUserAdjustedHeight(true);
-              setHasChanges(true);
-              if (layoutMode === 'free' && deltaY !== 0) {
-                setFrames((prev) =>
-                  prev.map((item) =>
-                    typeof item.yFromFloorCm === 'number'
-                      ? { ...item, yFromFloorCm: roundHalfCm(item.yFromFloorCm + deltaY) }
-                      : item,
-                  ),
-                );
-              }
-              setConfig((prev) => ({ ...prev, hangingHeightCm }));
-            }}
-          />
-          <DimensionStepper
-            label="Separación"
+            label="Separación entre cuadros"
             value={config.gapCm}
             min={WALL_LIMITS.gap.min}
             max={WALL_LIMITS.gap.max}
@@ -3467,6 +4141,114 @@ export function WallBuilderView({
               setConfig((prev) => ({ ...prev, gapCm }));
             }}
           />
+
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Atajos de separación entre cuadros"
+          >
+            {(
+              [
+                { label: 'Compacto 4 cm', value: 4 },
+                { label: 'Estándar 6 cm', value: 6 },
+                { label: 'Aireado 10 cm', value: 10 },
+              ] as const
+            ).map((preset) => {
+              const active = config.gapCm === preset.value;
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  data-testid={`wall-gap-preset-${preset.value}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setHasChanges(true);
+                    if (layoutMode === 'free') {
+                      setLayoutMode('auto');
+                      setFrames((prev) =>
+                        prev.map(({ xCm: _x, yFromFloorCm: _y, ...rest }) => rest),
+                      );
+                    }
+                    setConfig((prev) => ({ ...prev, gapCm: preset.value }));
+                  }}
+                  className={`h-7 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-ink text-alabaster font-semibold'
+                      : 'border border-hairline bg-alabaster text-muted hover:text-ink hover:border-ink/40'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bloque C: Lista compacta "Tus cuadros" aprovechando el espacio liberado */}
+        <div
+          data-testid="wall-frames-list"
+          className="space-y-1.5 pt-2.5 border-t border-hairline"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-ink">
+              Tus cuadros ({metrics.placedFrames.length})
+            </p>
+            <button
+              type="button"
+              data-testid="wall-tab-add-frame"
+              onClick={openAddPicker}
+              className="text-[11px] font-semibold text-algarrobo hover:text-ink underline underline-offset-4 decoration-algarrobo/40 hover:decoration-ink transition-colors whitespace-nowrap cursor-pointer"
+            >
+              + Agregar cuadro
+            </button>
+          </div>
+
+          {metrics.placedFrames.length === 0 ? (
+            <p className="text-xs text-muted py-1.5">
+              Todavía no sumaste cuadros a esta pared.
+            </p>
+          ) : (
+            <ul className="divide-y divide-hairline/75 max-h-[210px] overflow-y-auto pr-0.5">
+              {metrics.placedFrames.map((itemPf, idx) => {
+                const isCurrent = itemPf.item.uid === selectedPlacedFrame?.item.uid;
+                const sizeShort = SIZE_PRICES[itemPf.item.size].label
+                  .replace(/\s*cm$/i, '')
+                  .replace(/\s*x\s*/i, '×');
+                return (
+                  <li key={itemPf.item.uid}>
+                    <button
+                      type="button"
+                      data-testid={`wall-list-item-${idx}`}
+                      onClick={() => {
+                        handleSelectFrame(itemPf.item.uid, false);
+                        setActiveTab('diseno');
+                      }}
+                      className={`w-full py-1.5 px-1.5 rounded-lg flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                        isCurrent ? 'bg-linen/85' : 'hover:bg-linen/50'
+                      }`}
+                    >
+                      <img
+                        src={itemPf.artwork.pureImage || itemPf.artwork.image}
+                        alt={itemPf.artwork.title}
+                        className="w-8 h-10 rounded object-cover border border-hairline shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-ink truncate leading-tight">
+                          {idx + 1}. {itemPf.artwork.title}
+                        </p>
+                        <p className="text-[11px] text-muted truncate tabular-nums leading-tight mt-0.5">
+                          {sizeShort} cm · {COMPACT_FINISH_LABELS[itemPf.item.finish]}
+                        </p>
+                      </div>
+                      <span className="text-[11.5px] font-semibold text-ink tabular-nums shrink-0">
+                        {formatARS(itemPf.unitPrice)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
     );
@@ -3496,7 +4278,7 @@ export function WallBuilderView({
 
     return (
       <div
-        className="w-full h-full flex items-center justify-center bg-[#ECE8E0]"
+        className="relative w-full h-full flex items-center justify-center overflow-hidden"
       >
         <div
           ref={isFullscreen ? fullscreenCanvasRef : stageCanvasRef}
@@ -3513,40 +4295,58 @@ export function WallBuilderView({
             height: `${activeView.boxHeightPx}px`,
             touchAction: layoutMode === 'free' ? 'none' : undefined,
           }}
-          className={`relative shrink-0 overflow-hidden select-none bg-[#E8E2D8] ${
+          className={`relative shrink-0 overflow-hidden select-none ${
             layoutMode === 'free' ? 'touch-none overscroll-none' : ''
           }`}
         >
-          {/* Fotografía real del ambiente + teñido multiply solo sobre la pared */}
+          {/* Fotografía real del ambiente ocupando el 100% del contenedor de borde a borde */}
           <div
             aria-hidden="true"
-            style={{
-              transform:
-                activePhotoScene.imgScale !== 1
-                  ? `scale(${activePhotoScene.imgScale})`
-                  : undefined,
-              transformOrigin: activePhotoScene.imgOrigin,
-            }}
-            className="absolute inset-0 pointer-events-none"
+            style={
+              isNarrowViewport
+                ? undefined
+                : {
+                    width: `${STAGE_HEIGHT_BOOST * 100}%`,
+                    left: `${-((STAGE_HEIGHT_BOOST - 1) * 50)}%`,
+                    top: 0,
+                    bottom: 0,
+                  }
+            }
+            className={
+              isNarrowViewport
+                ? 'absolute inset-0 w-full h-full pointer-events-none overflow-hidden'
+                : 'absolute pointer-events-none overflow-hidden'
+            }
           >
-            <img
-              src={activePhotoScene.image}
-              alt={activePhotoScene.alt}
-              draggable={false}
-              className="w-full h-full object-fill select-none block"
-            />
-            {photoWallTint && (
-              <div
-                data-testid="wall-color-tint-overlay"
-                style={{
-                  backgroundColor: photoWallTint.backgroundColor,
-                  opacity: photoWallTint.opacity,
-                  mixBlendMode: photoWallTint.mixBlendMode,
-                  clipPath: activePhotoScene.wallMaskClipPath,
-                }}
-                className="absolute inset-0 transition-[background-color,opacity] duration-300 pointer-events-none"
+            <div
+              style={{
+                transform:
+                  activePhotoScene.imgScale !== 1
+                    ? `scale(${activePhotoScene.imgScale})`
+                    : undefined,
+                transformOrigin: activePhotoScene.imgOrigin,
+              }}
+              className="relative w-full h-full"
+            >
+              <img
+                src={activePhotoScene.image}
+                alt={activePhotoScene.alt}
+                draggable={false}
+                className="w-full h-full object-cover object-bottom select-none block"
               />
-            )}
+              {photoWallTint && (
+                <div
+                  data-testid="wall-color-tint-overlay"
+                  style={{
+                    backgroundColor: photoWallTint.backgroundColor,
+                    opacity: photoWallTint.opacity,
+                    mixBlendMode: photoWallTint.mixBlendMode,
+                    clipPath: activePhotoScene.wallMaskClipPath,
+                  }}
+                  className="absolute inset-0 transition-[background-color,opacity] duration-300 pointer-events-none"
+                />
+              )}
+            </div>
           </div>
 
           {/* Guías magnéticas al centrar/alinear en modo Mover libre */}
@@ -3611,13 +4411,19 @@ export function WallBuilderView({
               data-testid="wall-scene-reference-label"
               className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/78 backdrop-blur-xs border border-black/10 text-[10px] sm:text-[10.5px] font-medium text-ink/85 whitespace-nowrap tabular-nums shadow-2xs"
             >
-              {activePhotoScene.badgeLabel}
+              {activeView.fitFactor < 0.985
+                ? `${activePhotoScene.badgeLabel} · Vista ampliada`
+                : activePhotoScene.badgeLabel}
             </span>
           </div>
 
         {/* Cuadros renderizados según medidas exteriores reales */}
         {metrics.placedFrames.map((pf, idx) => {
-          const isSelected = pf.item.uid === selectedPlacedFrame?.item.uid;
+          const isSelected =
+            pf.item.uid ===
+            (isNarrowViewport
+              ? explicitSelectedFrame?.item.uid
+              : selectedPlacedFrame?.item.uid);
           const isSwapSource = swapSourceUid === pf.item.uid;
           const isSwapTarget = swapHoverUid === pf.item.uid;
           const isBeingDragged = draggingUid === pf.item.uid;
@@ -3677,7 +4483,13 @@ export function WallBuilderView({
                   ? '0 18px 34px rgba(18, 15, 12, 0.45)'
                   : effectiveFrameShadow,
                 touchAction: layoutMode === 'free' || canDragSwap ? 'none' : undefined,
-                zIndex: isBeingDragged ? 35 : isSwapTarget ? 30 : isSelected ? 25 : 10,
+                zIndex: isBeingDragged
+                  ? 35
+                  : isSwapTarget
+                    ? 30
+                    : isSelected
+                      ? 25
+                      : (metrics.frameZIndexes[idx] ?? 10),
               }}
               className={`absolute box-border ${
                 isBeingDragged
@@ -3731,11 +4543,11 @@ export function WallBuilderView({
                 </span>
               )}
 
-              {/* Badge discreto solo en el cuadro activo */}
+              {/* Badge numérico redondo oscuro en la esquina superior izquierda del cuadro seleccionado */}
               {isSelected && !isSwapTarget && (
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-algarrobo/92 text-alabaster text-[9px] font-semibold flex items-center justify-center shadow-xs tabular-nums pointer-events-none"
+                  className="absolute top-1 left-1 w-[18px] h-[18px] rounded-full bg-[#141413] text-white text-[10px] font-semibold flex items-center justify-center shadow-sm tabular-nums pointer-events-none"
                 >
                   {idx + 1}
                 </span>
@@ -3744,23 +4556,25 @@ export function WallBuilderView({
           );
         })}
 
-        {/* Repisa flotante de madera para la plantilla Repisa Flotante */}
-        {metrics.floatingShelf && (
-          <div
-            aria-hidden="true"
-            data-testid="wall-floating-shelf"
-            style={{
-              left: `${toLeftPct(metrics.floatingShelf.cx - metrics.floatingShelf.w / 2)}%`,
-              top: `${toTopPct(metrics.floatingShelf.cy + metrics.floatingShelf.h / 2)}%`,
-              width: `${toWidthPct(metrics.floatingShelf.w)}%`,
-              height: `${Math.max(5, metrics.floatingShelf.h * scalePxPerCm)}px`,
-              boxShadow: effectiveIsDark
-                ? '0 8px 16px rgba(0, 0, 0, 0.55)'
-                : '0 5px 10px rgba(24, 18, 12, 0.24), 0 1px 2px rgba(24, 18, 12, 0.16)',
-            }}
-            className="absolute wood-natural rounded-[2px] pointer-events-none z-[12]"
-          />
-        )}
+        {/* Repisas flotantes color algarrobo natural SOLO en "Apoyado en estantes" */}
+        {layoutMode === 'auto' &&
+          metrics.floatingShelves.map((shelf, sIdx) => (
+            <div
+              key={`floating-shelf-${sIdx}`}
+              aria-hidden="true"
+              data-testid={sIdx === 0 ? 'wall-floating-shelf' : `wall-floating-shelf-${sIdx}`}
+              style={{
+                left: `${toLeftPct(shelf.cx - shelf.w / 2)}%`,
+                top: `${toTopPct(shelf.cy + shelf.h / 2)}%`,
+                width: `${toWidthPct(shelf.w)}%`,
+                height: `${Math.max(4, shelf.h * scalePxPerCm)}px`,
+                boxShadow: effectiveIsDark
+                  ? '0 7px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 220, 0.25)'
+                  : '0 4px 10px rgba(24, 18, 12, 0.26), inset 0 1px 0 rgba(255, 244, 228, 0.45)',
+              }}
+              className="absolute wood-natural rounded-[1.5px] pointer-events-none z-[16]"
+            />
+          ))}
 
         {/* Banner liviano mientras el usuario elige el cuadro destino para intercambiar */}
         {swapSourceUid && (
@@ -3799,130 +4613,33 @@ export function WallBuilderView({
     );
   };
 
-  const showFreeControlsBar = layoutMode === 'free' && Boolean(selectedPlacedFrame);
   const showOverflowAlert =
     metrics.exceedsWidth || metrics.exceedsHeight || metrics.overlapsFurniture;
 
   const renderFreeControlsAndAlerts = () => {
-    if (!showFreeControlsBar && !showOverflowAlert) return null;
+    if (!showOverflowAlert) return null;
 
     return (
       <div className="space-y-2 lg:mt-2">
-        {/* Barra compacta de ajuste fino (paso 2 cm) en modo "Mover libre" */}
-        {showFreeControlsBar && selectedPlacedFrame && (
-          <div
-            data-testid="wall-free-controls-bar"
-            className="rounded-xl border border-algarrobo/35 bg-alabaster px-3 py-2 space-y-2"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-ink truncate">
-                  {selectedPlacedFrame.artwork.title}
-                </p>
-                <p className="text-[11px] text-muted tabular-nums">
-                  {Math.round(selectedPlacedFrame.centerXCm)} cm izq ·{' '}
-                  {Math.round(selectedPlacedFrame.centerYFromFloorCm)} cm piso
-                </p>
-              </div>
-              <div
-                className="flex items-center gap-1 shrink-0"
-                role="group"
-                aria-label="Mover cuadro seleccionado de a 2 cm"
-              >
-                <button
-                  type="button"
-                  data-testid="wall-nudge-left"
-                  aria-label="Mover 2 cm a la izquierda"
-                  onClick={() => handleNudgeSelectedFrame(-NUDGE_STEP_CM, 0)}
-                  className="w-8 h-8 rounded-lg border border-hairline bg-linen/70 hover:bg-ink hover:text-alabaster text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  data-testid="wall-nudge-up"
-                  aria-label="Subir 2 cm"
-                  onClick={() => handleNudgeSelectedFrame(0, NUDGE_STEP_CM)}
-                  className="w-8 h-8 rounded-lg border border-hairline bg-linen/70 hover:bg-ink hover:text-alabaster text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  data-testid="wall-nudge-down"
-                  aria-label="Bajar 2 cm"
-                  onClick={() => handleNudgeSelectedFrame(0, -NUDGE_STEP_CM)}
-                  className="w-8 h-8 rounded-lg border border-hairline bg-linen/70 hover:bg-ink hover:text-alabaster text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  data-testid="wall-nudge-right"
-                  aria-label="Mover 2 cm a la derecha"
-                  onClick={() => handleNudgeSelectedFrame(NUDGE_STEP_CM, 0)}
-                  className="w-8 h-8 rounded-lg border border-hairline bg-linen/70 hover:bg-ink hover:text-alabaster text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  →
-                </button>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-hairline/75">
-              <button
-                type="button"
-                onClick={() => openReplacePicker(selectedPlacedFrame)}
-                className="h-7 px-2.5 rounded-lg border border-hairline bg-linen/70 hover:bg-linen text-[11px] font-semibold text-ink cursor-pointer"
-              >
-                Cambiar obra
-              </button>
-              <button
-                type="button"
-                data-testid="wall-free-center-btn"
-                onClick={handleCenterSelectedFrame}
-                className="h-7 px-2.5 rounded-lg border border-hairline bg-alabaster hover:bg-linen text-[11px] font-semibold text-ink cursor-pointer"
-              >
-                Centrar
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDuplicateFrame(selectedPlacedFrame.item.uid)}
-                disabled={frames.length >= MAX_WALL_FRAMES}
-                className="h-7 px-2.5 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-40 text-[11px] font-semibold text-ink cursor-pointer"
-              >
-                Duplicar
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDeleteFrame(selectedPlacedFrame.item.uid)}
-                className="h-7 px-2.5 rounded-lg border border-hairline bg-alabaster hover:bg-red-50 hover:text-red-700 text-[11px] font-semibold text-muted cursor-pointer"
-              >
-                Quitar
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Aviso si la composición supera el ancho/alto o pisa el mueble */}
-        {showOverflowAlert && (
-          <div
-            role="alert"
-            data-testid="wall-overflow-alert"
-            className="rounded-xl border border-amber-700/30 bg-amber-50 px-3 py-2 text-xs text-amber-950 flex items-start gap-2"
-          >
-            <span className="font-semibold shrink-0">Aviso:</span>
-            <div className="space-y-0.5 tabular-nums">
-              {metrics.exceedsWidth && (
-                <p>Supera el ancho de tu pared por {metrics.widthOverflowCm} cm.</p>
-              )}
-              {metrics.exceedsHeight && (
-                <p>Supera el alto de tu pared por {metrics.heightOverflowCm} cm.</p>
-              )}
-              {metrics.overlapsFurniture && (
-                <p>Un cuadro toca el mueble. Subilo o volvé a "Plantilla".</p>
-              )}
-            </div>
+        <div
+          role="alert"
+          data-testid="wall-overflow-alert"
+          className="rounded-xl border border-amber-700/30 bg-amber-50 px-3 py-2 text-xs text-amber-950 flex items-start gap-2"
+        >
+          <span className="font-semibold shrink-0">Aviso:</span>
+          <div className="space-y-0.5 tabular-nums">
+            {metrics.exceedsWidth && (
+              <p>Supera el ancho de tu pared por {metrics.widthOverflowCm} cm.</p>
+            )}
+            {metrics.exceedsHeight && (
+              <p>Supera el alto de tu pared por {metrics.heightOverflowCm} cm.</p>
+            )}
+            {metrics.overlapsFurniture && (
+              <p>Un cuadro toca el mueble. Subilo o volvé a "Plantilla".</p>
+            )}
           </div>
-        )}
+        </div>
       </div>
     );
   };
@@ -3931,19 +4648,19 @@ export function WallBuilderView({
     <section
       id="view-arma-tu-pared"
       data-testid="view-arma-tu-pared"
-      className="view-section h-[calc(100dvh-65px)] mt-[65px] overflow-hidden flex flex-col bg-alabaster lg:h-auto lg:min-h-0 lg:mt-0 lg:pt-[76px] lg:pb-0 lg:block lg:overflow-x-clip"
+      className="view-section h-[100dvh] pt-14 overflow-hidden flex flex-col bg-alabaster lg:h-auto lg:min-h-0 lg:pt-[76px] lg:pb-0 lg:block lg:overflow-x-clip"
     >
       <div className="flex-1 min-h-0 flex flex-col w-full max-w-[1400px] mx-auto px-0 lg:px-6 lg:pb-6 lg:block">
-        {/* Cabecera móvil y escritorio con acceso discreto a "? Cómo funciona" */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-hairline/70 lg:border-b-0 lg:px-0 lg:py-0 lg:mb-2">
-          <h1 className="font-serif text-[17px] lg:text-2xl font-medium text-ink leading-tight">
+        {/* Cabecera solo en escritorio (en móvil vive en la cabecera oscura #141413 de Header.tsx) */}
+        <div className="hidden lg:flex shrink-0 items-center justify-between gap-2 mb-2">
+          <h1 className="font-serif text-2xl font-medium text-ink leading-tight">
             Armá tu pared
           </h1>
           <button
             type="button"
-            data-testid="wall-help-trigger"
+            data-testid="wall-help-trigger-desktop"
             onClick={() => setIsHelpOpen(true)}
-            className="h-6 lg:h-7 px-2.5 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 text-xs font-medium text-muted hover:text-ink inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="h-7 px-2.5 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 text-xs font-medium text-muted hover:text-ink inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <span aria-hidden="true" className="text-algarrobo font-semibold">?</span>
             <span>Cómo funciona</span>
@@ -3951,39 +4668,37 @@ export function WallBuilderView({
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:items-start">
-          {/* ZONA SUPERIOR FIJA (móvil/tablet) · COLUMNA STICKY IZQUIERDA (PC): SIMULADOR BORDE A BORDE */}
-          <div className="shrink-0 w-full bg-alabaster border-b border-hairline/80 lg:border-b-0 lg:sticky lg:top-20 lg:self-start lg:bg-transparent">
-            <div className="bg-linen/45 p-0 lg:p-2.5 lg:rounded-2xl lg:border lg:border-hairline/80">
-              {/* Barra fina pegada al lienzo */}
-              <div className="flex items-center justify-between gap-1.5 px-2 py-1.5 lg:px-0 lg:pt-0 lg:pb-1.5 text-xs tabular-nums">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={openAddPicker}
-                    disabled={frames.length >= MAX_WALL_FRAMES}
-                    data-testid="wall-add-frame-btn"
-                    className="h-6 px-2 rounded-md border border-hairline bg-alabaster hover:border-ink/40 hover:bg-linen disabled:opacity-45 text-[11px] font-medium text-ink transition-colors whitespace-nowrap inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
-                  >
-                    <span aria-hidden="true" className="text-xs leading-none">+</span>
-                    <span>Cuadro</span>
-                  </button>
-                </div>
+          {/* ZONA SUPERIOR FIJA (móvil/tablet) · COLUMNA STICKY IZQUIERDA (PC): TIRA FINA + SIMULADOR BORDE A BORDE */}
+          <div className="shrink-0 w-full bg-alabaster lg:sticky lg:top-20 lg:self-start lg:bg-transparent">
+            <div className="bg-transparent lg:bg-linen/45 p-0 lg:p-2.5 lg:rounded-2xl lg:border lg:border-hairline/80">
+              {/* Tira única ultra-fina de controles (h-10, una sola línea horizontal) */}
+              <div className="shrink-0 h-10 px-2.5 lg:px-0 lg:h-auto lg:pb-1.5 bg-[#F7F4EF] lg:bg-transparent border-b border-black/10 lg:border-b-0 flex items-center justify-between gap-1.5 flex-nowrap text-xs tabular-nums">
+                <button
+                  type="button"
+                  onClick={openAddPicker}
+                  disabled={frames.length >= MAX_WALL_FRAMES}
+                  data-testid="wall-add-frame-btn"
+                  className="h-7 px-2.5 rounded-lg border border-black/15 bg-white hover:bg-linen disabled:opacity-45 text-xs font-medium text-ink transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <span aria-hidden="true" className="text-sm leading-none">+</span>
+                  <span>Cuadro</span>
+                </button>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <div
                     role="group"
                     aria-label="Modo de ubicación de cuadros"
-                    className="inline-flex items-center p-0.5 rounded-lg bg-alabaster border border-hairline"
+                    className="inline-flex items-center h-7 p-0.5 rounded-lg bg-white border border-black/15"
                   >
                     <button
                       type="button"
                       data-testid="wall-mode-auto"
                       aria-pressed={layoutMode === 'auto'}
                       onClick={() => handleSetLayoutMode('auto')}
-                      className={`h-6 px-2 rounded-md text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-6 px-2 rounded-md text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
                         layoutMode === 'auto'
-                          ? 'bg-ink text-alabaster font-semibold'
-                          : 'text-muted hover:text-ink font-medium'
+                          ? 'bg-[#141413] text-white font-semibold'
+                          : 'text-ink/80 hover:text-ink font-medium'
                       }`}
                     >
                       Plantilla
@@ -3993,10 +4708,10 @@ export function WallBuilderView({
                       data-testid="wall-mode-free"
                       aria-pressed={layoutMode === 'free'}
                       onClick={() => handleSetLayoutMode('free')}
-                      className={`h-6 px-2 rounded-md text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-6 px-2 rounded-md text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
                         layoutMode === 'free'
-                          ? 'bg-algarrobo text-alabaster font-semibold'
-                          : 'text-muted hover:text-ink font-medium'
+                          ? 'bg-[#141413] text-white font-semibold'
+                          : 'text-ink/80 hover:text-ink font-medium'
                       }`}
                     >
                       Mover libre
@@ -4005,17 +4720,28 @@ export function WallBuilderView({
 
                   <button
                     type="button"
+                    data-testid="wall-help-trigger"
+                    onClick={() => setIsHelpOpen(true)}
+                    aria-label="Cómo funciona"
+                    title="Cómo funciona"
+                    className="w-7 h-7 rounded-lg border border-black/15 bg-white hover:bg-linen text-ink text-xs font-semibold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                  >
+                    ?
+                  </button>
+
+                  <button
+                    type="button"
                     data-testid="wall-fullscreen-btn"
                     onClick={() => setIsFullscreenOpen(true)}
                     aria-label="Ver en grande"
                     title="Ver en grande"
-                    className="w-7 h-7 rounded-lg border border-hairline bg-alabaster hover:bg-linen text-ink flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    className="w-7 h-7 rounded-lg border border-black/15 bg-white hover:bg-linen text-ink flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                   >
                     <svg
-                      className="w-3.5 h-3.5 text-algarrobo"
+                      className="w-3.5 h-3.5"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="2"
+                      strokeWidth="1.9"
                       viewBox="0 0 24 24"
                       aria-hidden="true"
                     >
@@ -4029,88 +4755,119 @@ export function WallBuilderView({
                 </div>
               </div>
 
-              {/* Simulador fotográfico real a proporción 4:3 (sin recorte ni deformación) */}
+              {/* Simulador de pared a ancho completo sin franjas blancas laterales */}
               <div
                 ref={stageContainerRef}
-                className="w-full aspect-[4/3] max-h-[43dvh] lg:max-h-none lg:max-w-[min(100%,calc((100dvh-230px)*1.3333))] mx-auto overflow-hidden border-y border-black/10 lg:border lg:border-black/15 lg:rounded-xl shadow-inner bg-[#ECE8E0]"
+                className="w-full aspect-[4/3] lg:h-auto lg:min-h-0 lg:aspect-square lg:max-w-[min(100%,calc(100dvh-230px))] mx-auto overflow-hidden border-b border-black/10 lg:border lg:border-black/15 lg:rounded-xl bg-[#ECE8E0]"
               >
                 {renderWallStageCanvas()}
               </div>
-
-              {/* Micro-barra informativa de 1 línea (una sola vez por sesión) */}
-              {showHintBar && (
-                <div
-                  data-testid="wall-hint-bar"
-                  className="flex items-center justify-between gap-2 px-2.5 py-1 bg-linen/70 border-b border-hairline/70 lg:border-b-0 lg:rounded-lg lg:mt-1.5 text-[10px] sm:text-[11px] tracking-[-0.01em] sm:tracking-normal text-muted"
-                >
-                  <p className="min-w-0 truncate">
-                    Tocá un cuadro para editarlo · Escala real según tu pared y mueble
-                  </p>
-                  <button
-                    type="button"
-                    data-testid="wall-hint-dismiss"
-                    onClick={dismissHintBar}
-                    aria-label="Cerrar sugerencia"
-                    className="w-5 h-5 rounded-full hover:bg-black/10 text-ink/70 hover:text-ink flex items-center justify-center shrink-0 cursor-pointer leading-none text-sm"
-                  >
-                    ×
-                  </button>
-                </div>
-              )}
 
               <div className="hidden lg:block">{renderFreeControlsAndAlerts()}</div>
             </div>
           </div>
 
-          {/* ZONA CENTRAL SCROLLEABLE (móvil/tablet) · COLUMNA DERECHA (PC): 2 PESTAÑAS [ Diseño | Tu pared ] */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-visible px-1.5 pt-1.5 pb-10 sm:pb-12 lg:p-0 lg:pb-4">
-            <div className="lg:hidden mb-1.5 empty:hidden">{renderFreeControlsAndAlerts()}</div>
+          {/* ZONA CENTRAL: Pestañas siempre visibles y fijas arriba en móvil */}
+          <div
+            ref={bottomPanelScrollRef}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-visible pb-3 lg:p-0 lg:pb-4"
+          >
+            {/* Barra principal independiente [ Diseño | Tu pared ] — siempre visible y discreta arriba en móvil */}
+            <div
+              className={`${
+                explicitSelectedFrame
+                  ? 'sticky top-0 z-10 px-2 pt-1.5 pb-1 bg-[#F7F4EF]/95 backdrop-blur-sm lg:static lg:p-0 lg:bg-transparent lg:backdrop-blur-none'
+                  : 'px-2 pt-2 lg:p-0'
+              }`}
+            >
+              <div className="rounded-xl lg:rounded-2xl border border-hairline bg-alabaster overflow-hidden lg:shadow-none">
+                <div
+                  role="tablist"
+                  aria-label="Opciones de Armá tu pared"
+                  className={`grid grid-cols-2 ${
+                    explicitSelectedFrame
+                      ? 'p-0.5 gap-0.5 lg:p-1 lg:gap-1 lg:border-b lg:border-hairline'
+                      : 'p-1 gap-1 border-b border-hairline'
+                  } bg-linen/50`}
+                >
+                  {(
+                    [
+                      { id: 'diseno', label: 'Diseño' },
+                      { id: 'pared', label: 'Tu pared' },
+                    ] as const
+                  ).map((tab) => {
+                    const desktopActive = activeTab === tab.id;
+                    const mobileActive = !explicitSelectedFrame && activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={desktopActive}
+                        data-testid={`wall-tab-${tab.id}`}
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          setSwapSourceUid(null);
+                          if (explicitSelectedFrame) {
+                            setSelectedUid(null);
+                          }
+                        }}
+                        className={`${
+                          explicitSelectedFrame
+                            ? 'min-h-[28px] text-[11.5px] font-medium lg:min-h-[34px] lg:text-sm lg:font-semibold'
+                            : 'min-h-[34px] text-xs sm:text-sm font-semibold'
+                        } px-2 sm:px-3 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                          mobileActive ? 'bg-[#141413] text-white shadow-xs' : 'text-muted hover:text-ink'
+                        } ${
+                          desktopActive
+                            ? 'lg:bg-[#141413] lg:text-white lg:shadow-xs'
+                            : 'lg:bg-transparent lg:text-muted lg:shadow-none lg:hover:text-ink'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <div className="rounded-xl lg:rounded-2xl border border-hairline bg-alabaster overflow-hidden">
-              <div
-                role="tablist"
-                aria-label="Opciones de Armá tu pared"
-                className="grid grid-cols-2 border-b border-hairline bg-linen/50 p-1 gap-1"
-              >
-                {(
-                  [
-                    { id: 'diseno', label: 'Diseño' },
-                    { id: 'pared', label: 'Tu pared' },
-                  ] as const
-                ).map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      data-testid={`wall-tab-${tab.id}`}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`min-h-[34px] px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        active
-                          ? 'bg-ink text-alabaster shadow-xs'
-                          : 'text-muted hover:text-ink'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="p-2.5 sm:p-3">
-                {activeTab === 'diseno' && renderDesignTab()}
-                {activeTab === 'pared' && renderWallTab()}
+                <div className={`${explicitSelectedFrame ? 'hidden lg:block' : 'block'} p-2.5 sm:p-3`}>
+                  {activeTab === 'diseno' && renderDesignTab()}
+                  {activeTab === 'pared' && renderWallTab()}
+                </div>
               </div>
             </div>
 
-            {/* Editor único de cuadro y marco, solo en "Diseño" (nunca repetido en "Tu pared") */}
+            <div className="lg:hidden px-2 pt-1.5 empty:hidden">{renderFreeControlsAndAlerts()}</div>
+
+            {/* MÓVIL: Tarjeta independiente del cuadro seleccionado con solo una guía sutil (Cuadro N de M) */}
+            {explicitSelectedFrame && (
+              <div className="lg:hidden px-2 pt-1">
+                <div
+                  ref={inlineEditorRef}
+                  data-testid="wall-selected-editor-mobile"
+                  className="rounded-2xl border border-black/10 bg-[#FCFBF8] shadow-[0_1px_4px_rgba(20,20,19,0.04)] overflow-hidden"
+                >
+                  <div
+                    data-testid="wall-selected-frame-guide"
+                    className="px-2.5 py-1 border-b border-black/5 bg-linen/35 flex items-center gap-1.5 text-[11px] font-medium text-muted tabular-nums"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-algarrobo/75 shrink-0" aria-hidden="true" />
+                    <span>
+                      Cuadro {explicitSelectedFrameNumber} de {frames.length}
+                    </span>
+                  </div>
+                  <div className="p-2.5 sm:p-3">
+                    {renderSelectedEditorBody(explicitSelectedFrame)}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ESCRITORIO: Editor único siempre visible debajo de las pestañas en "Diseño" */}
             {activeTab === 'diseno' && selectedPlacedFrame && (
               <div
-                ref={inlineEditorRef}
                 data-testid="wall-selected-editor"
-                className="mt-2 rounded-xl lg:rounded-2xl border border-algarrobo/35 bg-linen/45 p-2.5 sm:p-3"
+                className="hidden lg:block mt-2 rounded-2xl border border-black/10 bg-[#FCFBF8] p-3"
               >
                 {renderSelectedEditorBody(selectedPlacedFrame)}
               </div>
@@ -4119,24 +4876,24 @@ export function WallBuilderView({
         </div>
       </div>
 
-      {/* ZONA INFERIOR FIJA: BARRA DE COMPRA (sticky en escritorio para no tapar el footer) */}
+      {/* ZONA INFERIOR FIJA: BARRA DE COMPRA (una sola línea horizontal compacta en móvil) */}
       <div
         data-testid="wall-sticky-buy-bar"
-        className="shrink-0 z-30 bg-alabaster/98 backdrop-blur-md border-t border-hairline shadow-[0_-2px_14px_rgba(28,24,20,0.08)] py-2.5 px-3 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:inset-x-0"
+        className="shrink-0 z-30 bg-[#FCFBF8] border-t border-black/10 shadow-[0_-2px_12px_rgba(20,20,19,0.06)] px-3 py-2.5 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:inset-x-0"
       >
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2.5">
+        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1 tabular-nums">
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="font-serif text-lg sm:text-xl font-semibold text-ink leading-tight whitespace-nowrap">
+            <div className="flex items-center gap-1.5 flex-nowrap">
+              <span className="text-lg sm:text-xl font-bold text-[#141413] leading-none whitespace-nowrap">
                 {formatARS(pricing.finalTotal)}
               </span>
               {pricing.qualifiesForSet && pricing.setDiscount > 0 && (
-                <span className="text-[11px] font-semibold text-algarrobo leading-tight whitespace-nowrap">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#6E472B] text-white text-[10px] font-semibold leading-none whitespace-nowrap">
                   {pricing.setDiscountPctLabel}% OFF
                 </span>
               )}
             </div>
-            <p className="text-[11px] sm:text-xs text-muted leading-snug mt-0.5">
+            <p className="hidden sm:block text-xs text-muted leading-snug mt-0.5">
               {pricing.count > 0
                 ? `3 cuotas sin interés de ${formatARS(pricing.installmentAmount)}`
                 : 'Elegí una plantilla para calcular el total'}
@@ -4155,11 +4912,11 @@ export function WallBuilderView({
               onClick={(e) => {
                 if (pricing.count === 0) e.preventDefault();
               }}
-              className={`h-9 w-9 sm:h-10 sm:w-10 rounded-lg border border-hairline bg-linen/70 hover:bg-ink hover:text-alabaster text-ink flex items-center justify-center transition-colors shrink-0 ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-black/12 bg-white hover:bg-green-50 text-[#1E8E4A] flex items-center justify-center transition-colors shrink-0 ${
                 pricing.count === 0 ? 'opacity-40 pointer-events-none' : ''
               }`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
               </svg>
             </a>
@@ -4169,7 +4926,7 @@ export function WallBuilderView({
               onClick={handleAddAllToCart}
               disabled={pricing.count === 0}
               data-testid="wall-add-all-cart-btn"
-              className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg bg-algarrobo text-alabaster hover:bg-algarroboDark disabled:opacity-40 text-xs font-semibold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
+              className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-lg bg-[#6E472B] hover:bg-[#5A3922] text-white disabled:opacity-40 text-xs font-semibold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
             >
               <span className="sm:hidden">Agregar al carrito</span>
               <span className="hidden sm:inline">

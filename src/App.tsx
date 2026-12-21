@@ -96,6 +96,7 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const isPopStateRef = useRef(false);
+  const previousTabRef = useRef<TabKey>('inicio');
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -237,7 +238,12 @@ export default function App() {
   }, [activeTab]);
 
   const handleSwitchTab = useCallback((tabKey: TabKey) => {
-    setActiveTab(tabKey);
+    setActiveTab((prev) => {
+      if (tabKey === 'arma-tu-pared' && prev !== 'arma-tu-pared') {
+        previousTabRef.current = prev;
+      }
+      return tabKey;
+    });
     if (typeof window !== 'undefined') {
       const nextSearch = buildAppUrlSearch({ tab: tabKey });
       if (nextSearch !== window.location.search) {
@@ -550,6 +556,7 @@ export default function App() {
         cartCount={totalCount}
         onSwitchTab={handleSwitchTab}
         onOpenCart={() => setCartOpen(true)}
+        onBack={() => handleSwitchTab(previousTabRef.current)}
       />
 
       <main id="app-content" className="min-h-screen">
