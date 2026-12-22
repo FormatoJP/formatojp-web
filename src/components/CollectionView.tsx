@@ -58,14 +58,6 @@ export function CollectionView({
               <h1 className="font-serif text-3xl sm:text-5xl font-medium leading-tight tracking-normal text-ink">
                 {isAutoctono ? 'Autóctono' : 'Ciudad Secreta'}
               </h1>
-              {!isAutoctono && (
-                <span
-                  data-testid="collection-count-badge"
-                  className="text-sm sm:text-[15px] text-muted font-medium tabular-nums whitespace-nowrap"
-                >
-                  {works.length} {works.length === 1 ? 'obra' : 'obras'}
-                </span>
-              )}
             </div>
             <p className="text-[15px] sm:text-base text-muted font-normal leading-relaxed mt-2.5 max-w-2xl">
               {isAutoctono

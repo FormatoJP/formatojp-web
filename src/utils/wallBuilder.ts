@@ -90,7 +90,7 @@ export interface WallFurnitureSpec {
 export const WALL_LIMITS = {
   width: { min: 120, max: 500, default: 260, step: 10 },
   height: { min: 200, max: 350, default: 260, step: 5 },
-  hangingHeight: { min: 100, max: 200, default: 145, step: 5 },
+  hangingHeight: { min: 100, max: 200, default: 150, step: 5 },
   gap: { min: 4, max: 15, default: 7, step: 1 },
 } as const;
 

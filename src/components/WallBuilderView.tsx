@@ -112,7 +112,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 240,
     wallHeightCm: 250,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'diptico-conversacion',
@@ -132,7 +132,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 260,
     wallHeightCm: 250,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 30,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'silencio-japones-ma',
@@ -152,7 +152,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 240,
     wallHeightCm: 250,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'terceto-piramide',
@@ -173,7 +173,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 280,
     wallHeightCm: 250,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'linea-horizonte',
@@ -195,7 +195,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 240,
     wallHeightCm: 250,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'molino-modernista',
@@ -217,7 +217,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 260,
     wallHeightCm: 260,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 7,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'constelacion-bauhaus',
@@ -240,7 +240,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 270,
     wallHeightCm: 260,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'grilla-becher-3x2',
@@ -264,7 +264,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 320,
     wallHeightCm: 250,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 4.5,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'friso-cinematografico',
@@ -289,7 +289,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 260,
     wallHeightCm: 270,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'bloque-curatorial-3x3',
@@ -316,7 +316,7 @@ export const GALLERY_TEMPLATES: GalleryTemplateSpec[] = [
     showFurniture: true,
     wallWidthCm: 340,
     wallHeightCm: 270,
-    hangingHeightCm: 148,
+    hangingHeightCm: 150,
     gapCm: 6,
     defaultFinish: 'algarrobo-paspartu',
     geometry: 'gran-salon-parisiense',
@@ -2226,7 +2226,7 @@ export function WallBuilderView({
     setConfig({
       widthCm: 280,
       heightCm: 250,
-      hangingHeightCm: 145,
+      hangingHeightCm: 150,
       gapCm: 5,
       environment: 'living-claro',
       showFurniture: true,
@@ -2239,6 +2239,28 @@ export function WallBuilderView({
     });
     onConsumeSeed?.();
   }, [seed, onConsumeSeed]);
+
+  // Ocultar la cota de medida 6 s después de cada cambio en Diseño o Tu pared
+  const [showMeasureOverlay, setShowMeasureOverlay] = useState<boolean>(true);
+  const measureTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setShowMeasureOverlay(true);
+    if (measureTimerRef.current !== null) {
+      window.clearTimeout(measureTimerRef.current);
+    }
+    measureTimerRef.current = window.setTimeout(() => {
+      setShowMeasureOverlay(false);
+      measureTimerRef.current = null;
+    }, 6000);
+
+    return () => {
+      if (measureTimerRef.current !== null) {
+        window.clearTimeout(measureTimerRef.current);
+        measureTimerRef.current = null;
+      }
+    };
+  }, [frames, config, activeTemplateId, layoutMode, wallColorHex]);
 
   // Medir contenedor disponible (adaptativo móvil/tablet/PC) para mantener escala exacta en cm
   useLayoutEffect(() => {
@@ -2526,17 +2548,19 @@ export function WallBuilderView({
     const viewHeightCm = rawFrameHeightCm / fitFactor;
     const scalePxPerCm = boxWidthPx / viewWidthCm;
 
-    const baseHangingY = activeTemplate?.hangingHeightCm ?? 145;
+    const baseHangingY = activeTemplate?.hangingHeightCm ?? 150;
     const userHeightDelta = userAdjustedHeight ? config.hangingHeightCm - baseHangingY : 0;
 
     let originOffsetYCm: number;
     let centerXCm: number;
     let topCm: number;
     if (layoutMode === 'auto' && metrics.placedFrames.length > 0) {
-      // Anclar el borde inferior sobre el mueble y respetar el aire mínimo superior
-      const desiredBottomPct =
-        anchorBottomPct - (userHeightDelta / viewHeightCm) * 100;
+      // Centrar la composición verticalmente en el centro visual de la pared libre
+      // respetando siempre el aire superior y el margen libre sobre el mueble
+      const wallCenterPct = (minTopPct + anchorBottomPct) / 2;
       const compHeightPct = (compHeightCm / viewHeightCm) * 100;
+      const desiredBottomPct =
+        wallCenterPct + compHeightPct / 2 - (userHeightDelta / viewHeightCm) * 100;
       const maxAllowedBottomPct = anchorBottomPct;
       const minAllowedBottomPct = Math.min(
         maxAllowedBottomPct,
@@ -4380,9 +4404,15 @@ export function WallBuilderView({
                 width: `${clamp(toWidthPct(metrics.compositionWidthCm), 14, 96)}%`,
                 top: `${dimensionTopPx}px`,
               }}
-              className={`absolute flex items-center pointer-events-none z-[12] opacity-85 ${
+              className={`absolute flex items-center pointer-events-none z-[12] transition-opacity duration-500 ${
+                showMeasureOverlay
+                  ? metrics.exceedsWidth
+                    ? 'opacity-100'
+                    : 'opacity-85'
+                  : 'opacity-0'
+              } ${
                 metrics.exceedsWidth
-                  ? 'text-red-500 opacity-100'
+                  ? 'text-red-500'
                   : effectiveIsDark
                     ? 'text-amber-200'
                     : 'text-algarrobo'
