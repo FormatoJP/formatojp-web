@@ -494,7 +494,7 @@ interface WallPhotoSceneSpec {
 const PHOTO_NATIVE_ASPECT = 1200 / 896;
 const STAGE_ASPECT = 1;
 const STAGE_HEIGHT_BOOST = PHOTO_NATIVE_ASPECT / STAGE_ASPECT;
-const MOBILE_WIDE_ASPECT = 4 / 3;
+const MOBILE_WIDE_ASPECT = STAGE_ASPECT;
 
 const WALL_PHOTO_SCENES: Record<WallPhotoSceneId, WallPhotoSceneSpec> = {
   sofa: {
@@ -2457,7 +2457,7 @@ export function WallBuilderView({
   const computeWallView = (targetW: number, targetH: number) => {
     const rawW = Math.max(200, targetW);
     const rawH = Math.max(150, targetH);
-    const useMobileWide = isNarrowViewport;
+    const useMobileWide = false;
     const effectiveStageAspect = useMobileWide ? MOBILE_WIDE_ASPECT : STAGE_ASPECT;
     const fitScale = Math.min(rawW / effectiveStageAspect, rawH);
     const boxWidthPx = fitScale * effectiveStageAspect;
@@ -4326,21 +4326,13 @@ export function WallBuilderView({
           {/* Fotografía real del ambiente ocupando el 100% del contenedor de borde a borde */}
           <div
             aria-hidden="true"
-            style={
-              isNarrowViewport
-                ? undefined
-                : {
-                    width: `${STAGE_HEIGHT_BOOST * 100}%`,
-                    left: `${-((STAGE_HEIGHT_BOOST - 1) * 50)}%`,
-                    top: 0,
-                    bottom: 0,
-                  }
-            }
-            className={
-              isNarrowViewport
-                ? 'absolute inset-0 w-full h-full pointer-events-none overflow-hidden'
-                : 'absolute pointer-events-none overflow-hidden'
-            }
+            style={{
+              width: `${STAGE_HEIGHT_BOOST * 100}%`,
+              left: `${-((STAGE_HEIGHT_BOOST - 1) * 50)}%`,
+              top: 0,
+              bottom: 0,
+            }}
+            className="absolute pointer-events-none overflow-hidden"
           >
             <div
               style={{
@@ -4788,7 +4780,7 @@ export function WallBuilderView({
               {/* Simulador de pared a ancho completo sin franjas blancas laterales */}
               <div
                 ref={stageContainerRef}
-                className="w-full aspect-[4/3] lg:h-auto lg:min-h-0 lg:aspect-square lg:max-w-[min(100%,calc(100dvh-230px))] mx-auto overflow-hidden border-b border-black/10 lg:border lg:border-black/15 lg:rounded-xl bg-[#ECE8E0]"
+                className="w-full aspect-square lg:max-w-[min(100%,calc(100dvh-230px))] mx-auto overflow-hidden border-b border-black/10 lg:border lg:border-black/15 lg:rounded-xl bg-[#ECE8E0]"
               >
                 {renderWallStageCanvas()}
               </div>

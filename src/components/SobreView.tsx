@@ -26,10 +26,6 @@ export function SobreView({ onSwitchTab }: SobreViewProps) {
               <strong className="text-ink font-semibold">AUTÓCTONO</strong> —con su luz rasante, sus raíces, su algarrobo y su serenidad dura— y esa{' '}
               <strong className="text-ink font-semibold">CIUDAD SECRETA</strong> que late en los barrios, sus sombras y el andar de su gente.
             </p>
-            <p>
-              No busco la pose ni el artificio. Mi búsqueda es la armonía: esa composición precisa donde el paisaje, la luz y el sentimiento humano se encuentran sin forzarse, revelando la belleza real de lo que muchas veces pasamos de largo.
-            </p>
-            <p>Te invito a recorrer la galería de fotos y a mirar de nuevo lo que siempre estuvo ahí...</p>
           </div>
 
           <div className="pt-4 flex flex-wrap gap-3">
