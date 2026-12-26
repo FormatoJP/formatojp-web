@@ -3,8 +3,6 @@ import {
   FAQS,
   FEATURED_ARTWORKS,
   HERO_FALLBACK_URL,
-  HERO_IMAGE_URL,
-  HERO_JPG_URL,
 } from '../data/catalog';
 import { EDITORIAL_ASSETS, resolveArtworkImageUrl } from '../data/editorialAssets';
 import { CraftLayerShowcase } from './CraftLayerShowcase';
@@ -31,9 +29,9 @@ export function HomeView({
         {/* Contenedor de imagen despejada debajo del header fijo */}
         <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:h-[58vh] lg:min-h-[420px] lg:max-h-[580px] overflow-hidden bg-[#141413]">
           <picture className="block w-full h-full">
-            <source srcSet={HERO_IMAGE_URL} type="image/webp" />
+            <source srcSet={EDITORIAL_ASSETS.heroPortadaWebp} type="image/webp" />
             <img
-              src={HERO_JPG_URL}
+              src={EDITORIAL_ASSETS.heroPortadaJpg}
               width={1280}
               height={720}
               fetchPriority="high"

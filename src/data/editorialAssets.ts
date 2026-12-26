@@ -15,9 +15,13 @@ import roomDormitorio4x3Img from '../assets/images/room_dormitorio_1796916928005
 import ciudadSecretaPortalImg from '../assets/images/ciudad_secreta_puente_portal.jpg';
 import locomotora9090RoomImg from '../assets/images/locomotora_9090_room_v2.jpg';
 import locomotora9090PureImg from '../assets/images/locomotora_9090_pure_v2.jpg';
+import heroPortadaWebp from '../assets/images/hero_1_portada_v2.webp';
+import heroPortadaJpg from '../assets/images/hero_1_portada_v2.jpg';
 import type { RoomEnvKey } from '../types';
 
 const BUNDLED_CATALOG_IMAGE_MAP: Record<string, string> = {
+  '/assets/catalog/hero-1.webp': heroPortadaWebp,
+  '/assets/catalog/hero-1.jpg': heroPortadaJpg,
   '/assets/catalog/locomotora-9090-room.jpg': locomotora9090RoomImg,
   '/assets/catalog/locomotora-9090-pure.jpg': locomotora9090PureImg,
   '/assets/catalog/ciudad-secreta-portal.jpg': ciudadSecretaPortalImg,
@@ -153,6 +157,8 @@ export const EDITORIAL_ASSETS = {
   marcoDorsoSellado: marcoDorsoSelladoImg,
   autorRetratoSantiago: autorRetratoSantiagoImg,
   ciudadSecretaPortal: ciudadSecretaPortalImg,
+  heroPortadaWebp,
+  heroPortadaJpg,
 } as const;
 
 export const WALL_BUILDER_PHOTO_ASSETS = {
