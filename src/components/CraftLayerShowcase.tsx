@@ -98,8 +98,11 @@ export function CraftLayerShowcase({ layers = CRAFT_LAYERS }: CraftLayerShowcase
           <div className="relative w-full h-full translate-x-[6.95%] -translate-y-[1.2%] scale-[1.03]">
             <img
               src={CRAFT_EXPLODED_VIEW_URL}
+              width={1200}
+              height={896}
               alt="Fotografía de estudio en vista isométrica explotada de las capas constructivas de un cuadro artesanal Formato JP en madera maciza de algarrobo"
-              loading="eager"
+              loading="lazy"
+              decoding="async"
               draggable={false}
               data-layer-img="overview"
               className="w-full h-full object-cover [mask-image:linear-gradient(to_right,transparent_0%,black_4%)]"

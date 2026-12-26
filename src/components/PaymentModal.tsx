@@ -6,7 +6,7 @@ import {
   calculateCartTotals,
   formatARS,
 } from '../utils/pricing';
-import type { CartItem, GiftOptions, PaymentMode, ShippingMode } from '../types';
+import type { CartItem, CustomerInfo, GiftOptions, PaymentMode, ShippingMode } from '../types';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -15,6 +15,7 @@ interface PaymentModalProps {
   shipping: ShippingMode;
   payment: PaymentMode;
   gift?: GiftOptions;
+  customer?: CustomerInfo;
   onSelectPayment: (mode: PaymentMode) => void;
   onClose: () => void;
   onCopyAlias: () => void;
@@ -27,6 +28,7 @@ export function PaymentModal({
   shipping,
   payment,
   gift,
+  customer,
   onSelectPayment,
   onClose,
   onCopyAlias,
@@ -91,7 +93,7 @@ export function PaymentModal({
       ? Math.round((subtotal * (1 - SET_DISCOUNT_PCT)) / 100) * 100
       : subtotal;
   const installmentAmount = Math.round(total / 3);
-  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment, orderCode, gift);
+  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment, orderCode, gift, customer);
 
   return (
     <div
@@ -102,11 +104,11 @@ export function PaymentModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="bg-alabaster text-ink w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-hairline p-5 sm:p-7 shadow-2xl space-y-4 sm:space-y-5">
-        {/* Encabezado */}
-        <div className="flex items-start justify-between gap-3">
+      <div className="bg-alabaster text-ink w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-hairline shadow-2xl overflow-hidden">
+        {/* Encabezado fijo */}
+        <div className="shrink-0 px-5 sm:px-7 pt-5 pb-3 border-b border-hairline/70 flex items-start justify-between gap-3 bg-alabaster">
           <div>
             <span className="text-xs uppercase tracking-[0.16em] text-algarrobo font-semibold">
               {isExterior ? 'Orden Internacional' : 'Orden Generada'}
@@ -121,7 +123,7 @@ export function PaymentModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-black/5 text-ink"
+            className="w-9 h-9 rounded-full hover:bg-black/5 text-ink flex items-center justify-center cursor-pointer"
             aria-label="Cerrar modal de pago"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -129,6 +131,9 @@ export function PaymentModal({
             </svg>
           </button>
         </div>
+
+        {/* Cuerpo con scroll */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-7 py-4 space-y-4 sm:space-y-5">
 
         {/* Resumen compacto de la obra o selección */}
         {cart.length > 0 && (
@@ -158,6 +163,19 @@ export function PaymentModal({
               <div className="pt-2 border-t border-hairline/70 text-xs sm:text-sm text-algarrobo">
                 <span className="font-semibold">Para regalo:</span> tarjeta con dedicatoria escrita a mano
                 {gift.note?.trim() ? ` — “${gift.note.trim()}”` : ''}
+              </div>
+            )}
+            {customer && (customer.name.trim() || customer.phone.trim() || customer.province.trim() || customer.city.trim()) && (
+              <div
+                data-testid="pay-customer-summary"
+                className="pt-2 border-t border-hairline/70 text-xs sm:text-sm text-muted space-y-0.5"
+              >
+                <p className="font-semibold text-ink">Datos del comprador:</p>
+                {customer.name.trim() && <p>{customer.name.trim()}</p>}
+                {customer.phone.trim() && <p className="tabular-nums">{customer.phone.trim()}</p>}
+                {(customer.city.trim() || customer.province.trim()) && (
+                  <p>{[customer.city.trim(), customer.province.trim()].filter(Boolean).join(', ')}</p>
+                )}
               </div>
             )}
           </div>
@@ -293,7 +311,7 @@ export function PaymentModal({
                       id="pay-installments-detail"
                       className="font-semibold text-algarrobo tabular-nums text-right"
                     >
-                      3 cuotas sin interés de {formatARS(installmentAmount)}
+                      3 cuotas sin interés de {formatARS(installmentAmount)} (link MP por WhatsApp)
                     </span>
                   </div>
                 </>
@@ -346,29 +364,32 @@ export function PaymentModal({
               ) : (
                 <p className="text-muted leading-relaxed">
                   Enviá tu orden por WhatsApp con el código{' '}
-                  <strong className="text-ink font-semibold whitespace-nowrap">{orderCode}</strong> para recibir el link oficial de pago
-                  en 3 cuotas sin interés:
+                  <strong className="text-ink font-semibold whitespace-nowrap">{orderCode}</strong> para recibir el link oficial de Mercado Pago
+                  y abonar en 3 cuotas sin interés.
                 </p>
               )}
             </div>
           </>
         )}
+        </div>
 
-        {/* CTA principal WhatsApp */}
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="pay-whatsapp-cta"
-          onClick={onClose}
-          className="block w-full py-3.5 px-4 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors text-center shadow-sm"
-        >
-          {isExterior
-            ? 'Coordinar envío y pago por WhatsApp'
-            : isTransfer
-              ? 'Enviar comprobante por WhatsApp'
-              : 'Solicitar link de pago por WhatsApp'}
-        </a>
+        {/* Barra fija inferior con botón principal de WhatsApp */}
+        <div className="shrink-0 px-5 sm:px-7 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-hairline bg-alabaster/98 shadow-[0_-4px_16px_rgba(24,24,22,0.06)]">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="pay-whatsapp-cta"
+            onClick={onClose}
+            className="block w-full py-3.5 px-4 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors text-center shadow-sm"
+          >
+            {isExterior
+              ? 'Coordinar envío y pago por WhatsApp'
+              : isTransfer
+                ? 'Enviar comprobante por WhatsApp'
+                : 'Solicitar link de pago por WhatsApp'}
+          </a>
+        </div>
       </div>
     </div>
   );

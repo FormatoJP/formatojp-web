@@ -19,7 +19,8 @@ export const BANK_NAME = '';
 export const BANK_CBU = '';
 export const BANK_CUIT = '';
 
-export const HERO_IMAGE_URL = '/assets/catalog/hero-1.png';
+export const HERO_IMAGE_URL = '/assets/catalog/hero-1.webp';
+export const HERO_JPG_URL = '/assets/catalog/hero-1.jpg';
 export const HERO_FALLBACK_URL =
   'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=2000&q=85';
 
@@ -448,8 +449,8 @@ export const AUTOCTONO_DATA: RawArtworkData[] = [
     story: 'La Bestia reposando para volver a repetir su eterno viaje de día a día.',
     logNote: 'Toma realizada en invierno en la ciudad de Garza.',
     images: [
-      '/src/assets/images/locomotora_9090_room_1797455878737.jpg',
-      '/src/assets/images/locomotora_9090_pure_1797455879406.jpg',
+      '/assets/catalog/locomotora-9090-room.jpg',
+      '/assets/catalog/locomotora-9090-pure.jpg',
     ],
   },
   {

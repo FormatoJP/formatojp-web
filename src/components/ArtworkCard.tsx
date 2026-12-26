@@ -181,8 +181,11 @@ export function ArtworkCard({
         {/* Capa principal: vista en ambiente (cuadro enmarcado en pared) */}
         <img
           src={mockupImgUrl}
+          width={600}
+          height={750}
           alt={`${artwork.title} — Vista en ambiente`}
           loading="lazy"
+          decoding="async"
           draggable={false}
           onLoad={() => setMockupLoaded(true)}
           onError={(e) => {
@@ -203,8 +206,11 @@ export function ArtworkCard({
         {/* Capa de fotografía original en solitario */}
         <img
           src={pureImgUrl}
+          width={600}
+          height={750}
           alt={`${artwork.title} — Fotografía original`}
           loading="lazy"
+          decoding="async"
           draggable={false}
           onLoad={() => setPureLoaded(true)}
           onError={(e) => {

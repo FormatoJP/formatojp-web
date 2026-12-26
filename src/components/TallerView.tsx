@@ -8,7 +8,7 @@ import { ShippingSummaryBlocks } from './ShippingSummaryBlocks';
 import type { FinishId, SizeKey } from '../types';
 
 interface TallerViewProps {
-  onOpenConfigurator: (artworkId: string, forcedSize?: SizeKey) => void;
+  onOpenWallBuilderWithSize: (size: SizeKey, sampleArtworkId: string) => void;
 }
 
 const TALLER_FORMATS: {
@@ -144,9 +144,14 @@ const ALGARROBO_EDITORIAL_ITEMS = [
     title: 'Cuidado en casa',
     body: 'Limpiar únicamente con un paño seco y suave, sin productos abrasivos ni exposición a humedad directa.',
   },
+  {
+    number: '06',
+    title: 'Conservación a largo plazo',
+    body: 'Si con los años querés renovar la terminación del algarrobo, cambiar el paspartú o re-enmarcar por una mudanza, ofrecemos servicio de puesta a punto en taller para obras originales de Formato JP (con presupuesto a medida).',
+  },
 ] as const;
 
-export function TallerView({ onOpenConfigurator }: TallerViewProps) {
+export function TallerView({ onOpenWallBuilderWithSize }: TallerViewProps) {
   return (
     <section id="view-taller" className="view-section bg-[#F5F3EE]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pb-20">
@@ -212,8 +217,8 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
 
                   <button
                     type="button"
-                    onClick={() => onOpenConfigurator(fmt.sampleArtworkId, fmt.key)}
-                    className="mt-4 w-full min-h-[42px] py-2 px-4 rounded-full bg-alabaster text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-amber-100 active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+                    onClick={() => onOpenWallBuilderWithSize(fmt.key, fmt.sampleArtworkId)}
+                    className="mt-4 w-full min-h-[44px] py-2 px-4 rounded-full bg-alabaster text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-amber-100 active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 cursor-pointer"
                   >
                     Probar {fmt.title} en simulador
                   </button>
@@ -261,8 +266,8 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
 
                 <button
                   type="button"
-                  onClick={() => onOpenConfigurator(fmt.sampleArtworkId, fmt.key)}
-                  className="mt-4 w-full min-h-[42px] py-2 px-4 rounded-full bg-[#F3EFE8] border border-[#DDD6C9] text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-ink hover:text-alabaster hover:border-ink active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-algarrobo"
+                  onClick={() => onOpenWallBuilderWithSize(fmt.key, fmt.sampleArtworkId)}
+                  className="mt-4 w-full min-h-[44px] py-2 px-4 rounded-full bg-[#F3EFE8] border border-[#DDD6C9] text-ink text-[13.5px] sm:text-sm font-semibold hover:bg-ink hover:text-alabaster hover:border-ink active:scale-[0.99] transition-all inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-algarrobo cursor-pointer"
                 >
                   Probar {fmt.title} en simulador
                 </button>
@@ -281,7 +286,7 @@ export function TallerView({ onOpenConfigurator }: TallerViewProps) {
             3 Cuotas sin interés · 10% OFF Transferencia o Efectivo
           </h2>
           <p className="text-[15px] sm:text-base text-muted font-normal leading-relaxed max-w-3xl">
-            Podés abonar en 3 cuotas sin interés con tarjetas bancarias vía Mercado Pago, o aprovechar el 10% de descuento automático por transferencia o efectivo al confirmar tu carrito.
+            Podés abonar en 3 cuotas sin interés con tarjetas bancarias mediante un link oficial de Mercado Pago que te enviamos por WhatsApp al generar tu orden, o aprovechar el 10% de descuento automático por transferencia o efectivo al confirmar tu carrito.
           </p>
         </div>
 

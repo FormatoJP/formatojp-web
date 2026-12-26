@@ -4,6 +4,7 @@ import {
   FEATURED_ARTWORKS,
   HERO_FALLBACK_URL,
   HERO_IMAGE_URL,
+  HERO_JPG_URL,
 } from '../data/catalog';
 import { EDITORIAL_ASSETS } from '../data/editorialAssets';
 import { CraftLayerShowcase } from './CraftLayerShowcase';
@@ -29,16 +30,23 @@ export function HomeView({
       <div className="group relative w-full pt-16 overflow-hidden bg-[#141413]">
         {/* Contenedor de imagen despejada debajo del header fijo */}
         <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:h-[58vh] lg:min-h-[420px] lg:max-h-[580px] overflow-hidden bg-[#141413]">
-          <img
-            src={HERO_IMAGE_URL}
-            alt="Interior luminoso transformado con cuadros de fotografía de autor enmarcados en madera de algarrobo"
-            className="w-full h-full object-cover object-[50%_26%] transition-transform duration-[1400ms] ease-out group-hover:scale-[1.02]"
-            onError={(e) => {
-              const target = e.currentTarget;
-              target.onerror = null;
-              target.src = HERO_FALLBACK_URL;
-            }}
-          />
+          <picture className="block w-full h-full">
+            <source srcSet={HERO_IMAGE_URL} type="image/webp" />
+            <img
+              src={HERO_JPG_URL}
+              width={1280}
+              height={720}
+              fetchPriority="high"
+              decoding="async"
+              alt="Interior luminoso transformado con cuadros de fotografía de autor enmarcados en madera de algarrobo"
+              className="w-full h-full object-cover object-[50%_26%] transition-transform duration-[1400ms] ease-out group-hover:scale-[1.02]"
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.onerror = null;
+                target.src = HERO_FALLBACK_URL;
+              }}
+            />
+          </picture>
           {/* Desvanecimiento corto solo en el borde inferior (piso/alfombra) sin invadir los cuadros */}
           <div
             aria-hidden="true"
@@ -110,7 +118,7 @@ export function HomeView({
               </svg>
               <div className="min-w-0">
                 <p className="text-[14.5px] sm:text-[15px] font-semibold text-[#F7F4EF] leading-snug">
-                  Algarrobo macizo
+                  Algarrobo nativo
                 </p>
                 <p className="text-xs sm:text-sm text-[#F7F4EF]/70 leading-snug mt-0.5">
                   Madera noble del monte santiagueño
@@ -135,10 +143,10 @@ export function HomeView({
               </svg>
               <div className="min-w-0">
                 <p className="text-[14.5px] sm:text-[15px] font-semibold text-[#F7F4EF] leading-snug">
-                  Listos para colgar · Protegidos contra humedad
+                  Listos para colgar
                 </p>
                 <p className="text-xs sm:text-sm text-[#F7F4EF]/70 leading-snug mt-0.5">
-                  Sellado artesanal y conservación
+                  Sellado artesanal
                 </p>
               </div>
             </div>
@@ -217,8 +225,11 @@ export function HomeView({
                 <div className="relative aspect-[4/5] bg-[#F3F1EC] overflow-hidden select-none shrink-0">
                   <img
                     src={showPurePhoto ? pureImgUrl : mockupImgUrl}
+                    width={600}
+                    height={750}
                     alt={`${art.title} — ${showPurePhoto ? 'Fotografía original' : 'Vista en ambiente'}`}
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
                     onError={(e) => {
                       const target = e.currentTarget;
@@ -261,7 +272,7 @@ export function HomeView({
                     data-testid={`card-price-summary-${art.id}`}
                     className="text-[11px] sm:text-xs font-sans text-muted leading-snug tabular-nums line-clamp-2"
                   >
-                    Desde {pricingMeta.formattedMinPrice} · 3 cuotas sin interés
+                    Desde {pricingMeta.formattedMinPrice} · 3 cuotas sin interés (link MP)
                   </p>
                 </div>
               </article>
@@ -289,6 +300,10 @@ export function HomeView({
             >
               <img
                 src={AUTOCTONO_PORTAL_IMAGE_URL}
+                width={800}
+                height={500}
+                loading="lazy"
+                decoding="async"
                 alt="Colección Autóctono — Fotografía real del monte santiagueño"
                 className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-700"
                 onError={(e) => {
@@ -321,6 +336,10 @@ export function HomeView({
             >
               <img
                 src={EDITORIAL_ASSETS.ciudadSecretaPortal}
+                width={800}
+                height={500}
+                loading="lazy"
+                decoding="async"
                 alt="Colección Ciudad Secreta — Silueta cruzando el Puente Carretero al atardecer en Santiago del Estero"
                 className="absolute inset-0 w-full h-full object-cover object-bottom opacity-90 group-hover:scale-105 transition-transform duration-700"
                 onError={(e) => {
@@ -356,7 +375,7 @@ export function HomeView({
                 Armá tu pared antes de encargar
               </h3>
               <p className="text-sm sm:text-base text-muted leading-relaxed">
-                Cargá las medidas reales de tu muro en centímetros, probá duplas, trípticos o composiciones libres con nuestros marcos en algarrobo y llevá todo junto con 10% OFF desde 2 cuadros.
+                Probá tus cuadros a escala real con referencia de mueble, combiná duplas, trípticos o composiciones libres con nuestros marcos en algarrobo y llevá todo junto con 10% OFF desde 2 cuadros.
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted pt-0.5">
                 <span>Escala real en cm</span>
@@ -447,8 +466,11 @@ export function HomeView({
                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-linen border border-hairline shrink-0">
                       <img
                         src={item.artwork.image || item.artwork.images[0]}
+                        width={128}
+                        height={128}
                         alt={`${item.artwork.title} — fotografía documental de ${item.artwork.location}, enmarcada a mano en algarrobo por Formato JP`}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     </div>

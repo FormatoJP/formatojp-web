@@ -371,19 +371,6 @@ export function ConfiguratorModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, shareOpen, onClose]);
 
-  // Mantener las opciones desplegadas justo debajo de la imagen fija en pantallas angostas
-  useEffect(() => {
-    if (!isOpen || openDropdown === null) return;
-    if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
-    const rafId = requestAnimationFrame(() => {
-      const body = modalBodyRef.current;
-      const titleEl = titleBlockRef.current;
-      if (!body || !titleEl) return;
-      const targetTop = Math.max(0, titleEl.offsetTop + titleEl.offsetHeight + 16);
-      body.scrollTo({ top: targetTop, behavior: 'smooth' });
-    });
-    return () => cancelAnimationFrame(rafId);
-  }, [isOpen, openDropdown]);
 
   if (!isOpen) return null;
 
@@ -490,7 +477,7 @@ export function ConfiguratorModal({
     >
       <div className="relative bg-alabaster text-ink w-full sm:max-w-[600px] lg:max-w-6xl h-[100dvh] sm:h-[94dvh] rounded-none sm:rounded-2xl border-0 sm:border border-hairline shadow-2xl overflow-hidden flex flex-col">
         {/* Barra superior de galería: ruta editorial + compartir discreto + cerrar */}
-        <header className="shrink-0 px-4 sm:px-6 lg:px-8 py-3 bg-alabaster/95 backdrop-blur-xs border-b border-hairline flex items-center justify-between gap-3 z-30">
+        <header className="shrink-0 px-4 sm:px-6 lg:px-8 py-3 bg-alabaster border-b border-hairline flex items-center justify-between gap-3 z-40">
           <nav
             aria-label="Ruta de la obra"
             className="flex items-center gap-1.5 text-sm text-muted min-w-0 truncate"
@@ -543,7 +530,7 @@ export function ConfiguratorModal({
             {shareOpen && (
               <div
                 data-testid="cfg-share-menu"
-                className="absolute right-10 top-11 w-56 rounded-xl border border-hairline bg-alabaster shadow-xl p-1.5 z-40 text-sm font-medium"
+                className="absolute right-10 top-11 w-56 rounded-xl border border-hairline bg-alabaster shadow-xl p-1.5 z-50 text-sm font-medium"
               >
                 <button
                   type="button"
@@ -646,25 +633,15 @@ export function ConfiguratorModal({
             </div>
 
             <div className="lg:grid lg:grid-cols-12 lg:gap-10 lg:items-start">
-            {/* IZQUIERDA (de borde a borde sin márgenes blancos laterales en móvil/tablet; fija al elegir medidas/marcos) */}
-            <div
-              className={`-mx-4 sm:-mx-6 lg:mx-0 lg:col-span-6 lg:sticky lg:top-6 space-y-2.5 transition-all duration-300 ${
-                openDropdown !== null
-                  ? 'sticky top-0 z-20 pt-0 pb-2.5 bg-alabaster/95 backdrop-blur-xs border-b border-hairline shadow-xs lg:z-auto lg:pt-0 lg:pb-0 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0 lg:shadow-none'
-                  : ''
-              }`}
-            >
+            {/* IZQUIERDA (de borde a borde en móvil/tablet acompañando el scroll; sticky solo en escritorio) */}
+            <div className="-mx-4 sm:-mx-6 lg:mx-0 lg:col-span-6 lg:sticky lg:top-6 space-y-2.5">
               <div
                 ref={stageRef}
                 id="room-stage"
                 data-testid="room-stage"
                 onTouchStart={handleStageTouchStart}
                 onTouchEnd={handleStageTouchEnd}
-                className={`relative w-full rounded-none lg:rounded-2xl overflow-hidden border-y border-x-0 lg:border border-hairline transition-all duration-300 touch-pan-y shadow-xs ${
-                  openDropdown !== null
-                    ? 'h-[37dvh] min-h-[245px] max-h-[320px] lg:h-auto lg:min-h-0 lg:max-h-none lg:aspect-square'
-                    : 'aspect-square'
-                }`}
+                className="relative w-full aspect-square rounded-none lg:rounded-2xl overflow-hidden border-y border-x-0 lg:border border-hairline transition-all duration-300 touch-pan-y shadow-xs"
                 style={{ backgroundColor: currentRoom.wallBg }}
               >
                 {/* Cámara del ambiente */}
@@ -796,7 +773,7 @@ export function ConfiguratorModal({
                       ? `Ver ${art.title} en ambiente`
                       : `Ver fotografía original de ${art.title}`
                   }
-                  className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-ink/30 backdrop-blur-md border border-white/15 text-white/85 text-[11px] font-normal tracking-[0.01em] leading-none opacity-75 hover:opacity-100 hover:bg-ink/55 hover:text-white active:scale-95 transition-all cursor-pointer"
+                  className="absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-ink/55 backdrop-blur-md border border-white/20 text-white text-[11.5px] font-medium tracking-[0.01em] leading-none hover:bg-ink/75 active:scale-95 transition-all cursor-pointer"
                 >
                   {showSoloPhoto ? (
                     <svg
@@ -883,10 +860,10 @@ export function ConfiguratorModal({
                       <span className="block text-[15px] font-semibold text-ink leading-tight">
                         Elegir Medida
                       </span>
-                      <span className="mt-0.5 block text-[11.5px] sm:text-[13px] tracking-[-0.01em] sm:tracking-normal text-algarrobo font-medium tabular-nums whitespace-nowrap">
+                      <span className="mt-0.5 block text-[12px] sm:text-[13px] text-algarrobo font-medium tabular-nums leading-snug">
                         {committedIsLamina
                           ? `Lámina sin marco: ${activeDims.innerLabel.replace(/\s*×\s*/g, '×')}`
-                          : `Con marco: ${outerDimText.replace(/\s*×\s*/g, '×')}`}
+                          : `${activeDims.innerLabel.replace(/\s*×\s*/g, '×')} · Con marco: ${outerDimText.replace(/\s*×\s*/g, '×')}`}
                         {!committedIsLamina && editionInfo.isLimited && (
                           <span data-testid="cfg-size-edition-pill" className="text-muted font-normal">
                             {` · Ed. limitada (${editionInfo.maxCopies})`}
@@ -961,7 +938,7 @@ export function ConfiguratorModal({
                                 onSelectSize(key);
                               }
                             }}
-                            className={`px-2 py-2.5 rounded-lg border text-center transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+                              className={`min-h-[48px] px-2 py-2.5 rounded-lg border text-center transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                               !isAvailable
                                 ? 'bg-linen/40 text-muted/50 border-hairline/60 cursor-not-allowed'
                                 : isSelected
@@ -985,6 +962,16 @@ export function ConfiguratorModal({
                     </div>
                   )}
                 </div>
+
+                {/* Aviso visible al elegir gran formato (50×70 o 60×80 cm) */}
+                {isLargeFormatSize(size) && !committedIsLamina && (
+                  <p
+                    data-testid="cfg-large-format-glass-notice"
+                    className="text-xs sm:text-[12.5px] font-medium text-algarrobo bg-linen/80 border border-algarrobo/25 rounded-xl px-3.5 py-2.5 leading-snug"
+                  >
+                    Envíos fuera de Santiago del Estero: en <strong>{activeDims.innerLabel}</strong> viaja armado en algarrobo <strong>sin vidrio por seguridad</strong> (en Sgo. del Estero Capital / La Banda se entrega con vidrio).
+                  </p>
+                )}
 
                 {/* Pestaña desplegable 2: Elegir Marco y Terminación */}
                 <div className="rounded-xl border border-hairline bg-white/85 overflow-hidden transition-colors">
@@ -1166,10 +1153,14 @@ export function ConfiguratorModal({
 
                 <p className="text-xs sm:text-[13px] text-muted leading-snug tabular-nums">
                   <span id="cfg-installments" className="font-medium text-ink/90">
-                    3 cuotas sin interés de {formatARS(installmentPrice)}
+                    3 cuotas sin interés de {formatARS(installmentPrice)} (vía link de Mercado Pago por WhatsApp)
                   </span>
                   <span aria-hidden="true" className="mx-1.5 text-muted/60">·</span>
-                  <span>Armado artesanal en 5 a 7 días hábiles · Listo para colgar</span>
+                  <span>
+                    {committedIsLamina
+                      ? 'Preparación artesanal en 5 a 7 días hábiles · Lámina impresa lista para enmarcar'
+                      : 'Armado artesanal en 5 a 7 días hábiles · Listo para colgar'}
+                  </span>
                 </p>
               </div>
 
@@ -1243,12 +1234,12 @@ export function ConfiguratorModal({
 
                       <ul className="space-y-1.5 pt-1 text-xs sm:text-[13px]">
                         <li>
-                          <strong className="font-semibold text-ink">Algarrobo macizo:</strong>{' '}
+                          <strong className="font-semibold text-ink">Algarrobo nativo:</strong>{' '}
                           madera del monte lijada y sellada a mano (2 cm hasta 30×40; 2,5 cm desde 40×60 cm).
                         </li>
                         <li>
                           <strong className="font-semibold text-ink">Impresión de archivo:</strong>{' '}
-                          {PRINT_SPEC_TEXT}. Paspartú libre de ácido en versiones con margen.
+                          {PRINT_SPEC_TEXT} · Paspartú libre de ácido en versiones con margen.
                         </li>
                         <li>
                           <strong className="font-semibold text-ink">Certificado de origen al dorso:</strong>{' '}
@@ -1398,7 +1389,7 @@ export function ConfiguratorModal({
               <div
                 ref={similarRailRef}
                 onScroll={handleSimilarScroll}
-                className="flex gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-6 lg:px-8 scroll-px-4 sm:scroll-px-6 lg:scroll-px-8 pb-1"
+                className="flex gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-6 lg:px-8 scroll-px-4 sm:scroll-px-6 lg:scroll-px-8 pb-2"
               >
                 {loopedCarouselWorks.map((item, idx) => {
                   const isClone = idx >= similarWorks.length;
@@ -1408,7 +1399,7 @@ export function ConfiguratorModal({
                       key={`${item.id}-${isClone ? 'loop' : 'base'}`}
                       data-carousel-card={idx}
                       aria-hidden={isClone || undefined}
-                      className="snap-start shrink-0 w-[184px] sm:w-[214px] flex flex-col justify-between gap-2"
+                      className="snap-start shrink-0 w-[176px] sm:w-[204px] lg:w-[calc((100%-3rem)/4)] flex flex-col justify-between gap-2"
                     >
                       <button
                         type="button"

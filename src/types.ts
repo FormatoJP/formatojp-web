@@ -132,6 +132,13 @@ export interface GiftOptions {
   note?: string;
 }
 
+export interface CustomerInfo {
+  name: string;
+  phone: string;
+  province: string;
+  city: string;
+}
+
 export interface SimulatorGeometry {
   wallWidthCm: number;
   arrangement: WallArrangement;

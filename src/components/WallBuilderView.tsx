@@ -1664,8 +1664,8 @@ function TemplateSchematicSvg({
     const compW = Math.max(1, maxR - minL);
     const compH = Math.max(1, maxT - minB);
 
-    const padX = 11;
-    const padY = 7;
+    const padX = 15;
+    const padY = 10;
     const scale = Math.min((viewW - padX * 2) / compW, (viewH - padY * 2) / compH);
     const offsetX = (viewW - compW * scale) / 2;
     const offsetY = (viewH - compH * scale) / 2;
@@ -1877,11 +1877,11 @@ function DimensionStepper({
             onClick={() => onChange(clamp(value - step, min, max))}
             disabled={value <= min}
             aria-label={`Disminuir ${label}`}
-            className="w-6 h-6 rounded-md border border-hairline bg-alabaster hover:bg-linen disabled:opacity-35 text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-35 text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
           >
             −
           </button>
-          <span className="min-w-[48px] text-center text-[11px] sm:text-xs font-semibold text-ink tabular-nums">
+          <span className="min-w-[46px] text-center text-xs sm:text-sm font-semibold text-ink tabular-nums">
             {value} cm
           </span>
           <button
@@ -1889,22 +1889,24 @@ function DimensionStepper({
             onClick={() => onChange(clamp(value + step, min, max))}
             disabled={value >= max}
             aria-label={`Aumentar ${label}`}
-            className="w-6 h-6 rounded-md border border-hairline bg-alabaster hover:bg-linen disabled:opacity-35 text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg border border-hairline bg-alabaster hover:bg-linen disabled:opacity-35 text-ink font-semibold text-sm flex items-center justify-center transition-colors cursor-pointer"
           >
             +
           </button>
         </div>
       </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-label={label}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-algarrobo h-1 bg-hairline rounded-lg cursor-pointer block"
-      />
+      <div className="py-1">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-label={label}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full accent-algarrobo h-1 bg-hairline rounded-lg cursor-pointer block"
+        />
+      </div>
     </div>
   );
 }
@@ -2022,7 +2024,7 @@ function CompactFinishRow({
             aria-pressed={active}
             title={fin.name}
             onClick={() => onSelect(fin.id)}
-            className={`min-w-0 px-0.5 py-1.5 rounded-lg flex flex-col items-center justify-start gap-1 transition-all cursor-pointer ${
+            className={`min-w-0 min-h-[68px] px-0.5 py-1.5 rounded-lg flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
               active
                 ? 'border-[1.5px] border-[#141413] bg-[#F4F0E8] text-[#141413]'
                 : 'border border-black/10 bg-white hover:border-black/30 text-ink/85'
@@ -2030,7 +2032,7 @@ function CompactFinishRow({
           >
             <CompactFinishSwatch finishId={fin.id} />
             <span
-              className={`text-[10px] leading-tight text-center tracking-[-0.015em] ${
+              className={`min-h-[22px] flex items-center justify-center text-[9.5px] leading-[1.15] text-center tracking-[-0.015em] ${
                 active ? 'font-semibold text-[#141413]' : 'font-medium text-muted'
               }`}
             >
@@ -2121,6 +2123,7 @@ export function WallBuilderView({
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState<boolean>(false);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [isTopBarVisible, setIsTopBarVisible] = useState<boolean>(true);
   const [showHintBar, setShowHintBar] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('fjp_wall_hint_dismissed') !== '1';
@@ -2219,6 +2222,10 @@ export function WallBuilderView({
       }));
 
     setFrames(loadedFrames);
+    setCustomCount(Math.min(MAX_WALL_FRAMES, Math.max(1, loadedFrames.length)));
+    if (loadedFrames[0]?.size) {
+      setCustomSize(loadedFrames[0].size);
+    }
     setActiveTemplateId(null);
     setLayoutMode('auto');
     setUserAdjustedHeight(false);
@@ -2315,6 +2322,65 @@ export function WallBuilderView({
       window.removeEventListener('resize', applyLock);
       html.style.overflow = prevHtmlOverflow;
       body.style.overflow = prevBodyOverflow;
+    };
+  }, [pickerState, isFullscreenOpen, isHelpOpen]);
+
+  // Auto-ocultar la barra superior de controles en móvil/tablet tras 2 s sin interacción
+  useEffect(() => {
+    const overlayOpen = Boolean(pickerState) || isFullscreenOpen || isHelpOpen;
+    if (overlayOpen) {
+      setIsTopBarVisible(true);
+      return;
+    }
+
+    let hideTimer: number | null = null;
+    let isVisible = true;
+    let ignoreScrollUntil = 0;
+
+    const scheduleHide = () => {
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+      }
+      hideTimer = window.setTimeout(() => {
+        isVisible = false;
+        ignoreScrollUntil = Date.now() + 550;
+        setIsTopBarVisible(false);
+      }, 2000);
+    };
+
+    const handleInteraction = () => {
+      if (!isVisible) {
+        isVisible = true;
+        ignoreScrollUntil = Date.now() + 550;
+        setIsTopBarVisible(true);
+      }
+      scheduleHide();
+    };
+
+    const handleScroll = () => {
+      if (!isVisible || Date.now() < ignoreScrollUntil) return;
+      scheduleHide();
+    };
+
+    setIsTopBarVisible(true);
+    scheduleHide();
+    window.addEventListener('pointerdown', handleInteraction, { passive: true });
+    window.addEventListener('touchstart', handleInteraction, { passive: true });
+    window.addEventListener('touchmove', handleInteraction, { passive: true });
+    window.addEventListener('wheel', handleInteraction, { passive: true });
+    window.addEventListener('keydown', handleInteraction);
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+
+    return () => {
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+      }
+      window.removeEventListener('pointerdown', handleInteraction);
+      window.removeEventListener('touchstart', handleInteraction);
+      window.removeEventListener('touchmove', handleInteraction);
+      window.removeEventListener('wheel', handleInteraction);
+      window.removeEventListener('keydown', handleInteraction);
+      window.removeEventListener('scroll', handleScroll, true);
     };
   }, [pickerState, isFullscreenOpen, isHelpOpen]);
 
@@ -2804,7 +2870,9 @@ export function WallBuilderView({
       if (!selectedUid && metrics.placedFrames[0]) {
         setSelectedUid(metrics.placedFrames[0].item.uid);
       }
-      onShowToast?.('Modo libre: arrastrá cada cuadro');
+      if (!isFullscreenOpen) {
+        onShowToast?.('Modo libre: arrastrá cada cuadro');
+      }
     } else {
       setLayoutMode('auto');
       setSnapGuides({ xCm: [], yCm: [] });
@@ -3029,6 +3097,7 @@ export function WallBuilderView({
       heightCm: number;
     },
   ) => {
+    if (isFullscreen) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const isSwapMode = layoutMode === 'auto';
     if (isSwapMode && (metrics.placedFrames.length < 2 || swapSourceUid)) return;
@@ -3465,7 +3534,7 @@ export function WallBuilderView({
         {metrics.placedFrames.length >= 2 && (() => {
           const canScrollStrip = framesStripScroll.canLeft || framesStripScroll.canRight;
           return (
-            <div className="hidden lg:block space-y-1">
+            <div className="space-y-1">
               <div className="flex items-center gap-1">
                 {canScrollStrip && (
                   <button
@@ -3474,9 +3543,9 @@ export function WallBuilderView({
                     data-testid="wall-frames-strip-prev"
                     disabled={!framesStripScroll.canLeft}
                     onClick={() => scrollFramesStripBy(-180)}
-                    className="w-6 h-7 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-default"
+                    className="w-9 h-10 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-default"
                   >
-                    <span aria-hidden="true" className="text-sm leading-none">‹</span>
+                    <span aria-hidden="true" className="text-base leading-none">‹</span>
                   </button>
                 )}
 
@@ -3527,7 +3596,7 @@ export function WallBuilderView({
                               block: 'nearest',
                             });
                           }}
-                          className={`h-7 px-2.5 rounded-full text-[11.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          className={`h-10 px-3.5 rounded-full text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                             isCurrent
                               ? 'bg-ink text-alabaster font-semibold'
                               : 'border border-hairline bg-alabaster text-ink hover:border-ink/40 font-medium'
@@ -3547,9 +3616,9 @@ export function WallBuilderView({
                     data-testid="wall-frames-strip-next"
                     disabled={!framesStripScroll.canRight}
                     onClick={() => scrollFramesStripBy(180)}
-                    className="w-6 h-7 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-default"
+                    className="w-9 h-10 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-default"
                   >
-                    <span aria-hidden="true" className="text-sm leading-none">›</span>
+                    <span aria-hidden="true" className="text-base leading-none">›</span>
                   </button>
                 )}
               </div>
@@ -3601,7 +3670,7 @@ export function WallBuilderView({
               type="button"
               onClick={() => openReplacePicker(pf)}
               data-testid="wall-edit-change-artwork"
-              className="flex-1 min-w-0 h-8 px-2 rounded-lg border border-black/10 bg-[#EFEAE2] hover:bg-[#E6DFD4] text-xs font-medium text-ink transition-colors whitespace-nowrap truncate cursor-pointer"
+              className="flex-1 min-w-0 h-10 px-2.5 rounded-lg border border-black/10 bg-[#EFEAE2] hover:bg-[#E6DFD4] text-xs font-medium text-ink transition-colors whitespace-nowrap truncate cursor-pointer"
             >
               Cambiar obra
             </button>
@@ -3613,7 +3682,7 @@ export function WallBuilderView({
                   setSwapSourceUid(isSwappingThis ? null : pf.item.uid);
                 }}
                 aria-pressed={isSwappingThis}
-                className={`flex-1 min-w-0 h-8 px-2 rounded-lg text-xs font-medium whitespace-nowrap truncate transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 h-10 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap truncate transition-colors cursor-pointer ${
                   isSwappingThis
                     ? 'bg-[#141413] text-white border border-[#141413]'
                     : 'border border-[#6E472B]/40 bg-white text-[#6E472B] hover:bg-[#6E472B] hover:text-white'
@@ -3628,9 +3697,9 @@ export function WallBuilderView({
               disabled={frames.length >= MAX_WALL_FRAMES}
               aria-label="Duplicar cuadro seleccionado"
               title="Duplicar"
-              className="w-8 h-8 rounded-lg border border-black/12 bg-white hover:bg-[#EFEAE2] disabled:opacity-40 text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg border border-black/12 bg-white hover:bg-[#EFEAE2] disabled:opacity-40 text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
                 <rect x="9" y="9" width="11" height="11" rx="2" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
               </svg>
@@ -3640,9 +3709,9 @@ export function WallBuilderView({
               onClick={() => handleDeleteFrame(pf.item.uid)}
               aria-label="Eliminar cuadro seleccionado"
               title="Eliminar"
-              className="w-8 h-8 rounded-lg border border-black/12 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg border border-black/12 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-muted flex items-center justify-center shrink-0 transition-colors cursor-pointer"
             >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
@@ -3661,14 +3730,14 @@ export function WallBuilderView({
             <div
               role="group"
               aria-label="Aplicar marco a"
-              className="inline-flex items-center h-7 rounded-full border border-black/12 bg-white p-0.5 shrink-0"
+              className="inline-flex items-center h-11 rounded-full border border-black/12 bg-white p-0.5 shrink-0"
             >
               <button
                 type="button"
                 data-testid="wall-finish-scope-all"
                 aria-pressed={finishScope === 'all'}
                 onClick={() => setFinishScope('all')}
-                className={`h-6 px-2.5 rounded-full text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-10 px-3 rounded-full text-xs leading-none whitespace-nowrap transition-colors cursor-pointer ${
                   finishScope === 'all'
                     ? 'bg-[#141413] text-white font-semibold'
                     : 'text-muted hover:text-ink font-medium'
@@ -3681,7 +3750,7 @@ export function WallBuilderView({
                 data-testid="wall-finish-scope-single"
                 aria-pressed={finishScope === 'single'}
                 onClick={() => setFinishScope('single')}
-                className={`h-6 px-2.5 rounded-full text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-10 px-3 rounded-full text-xs leading-none whitespace-nowrap transition-colors cursor-pointer ${
                   finishScope === 'single'
                     ? 'bg-[#141413] text-white font-semibold'
                     : 'text-muted hover:text-ink font-medium'
@@ -3732,7 +3801,7 @@ export function WallBuilderView({
                   type="button"
                   disabled={!available}
                   onClick={() => handleUpdateSelectedFrame({ size: sizeKey })}
-                  className={`h-8 rounded-lg text-xs font-medium tabular-nums whitespace-nowrap transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                  className={`h-10 rounded-lg text-xs font-medium tabular-nums whitespace-nowrap transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                     active
                       ? 'bg-[#141413] text-white border border-[#141413] font-semibold'
                       : 'bg-white border border-black/12 hover:border-black/35 text-ink'
@@ -3808,19 +3877,18 @@ export function WallBuilderView({
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-1.5 min-w-0">
-              <p className="text-xs font-semibold text-ink">Plantillas</p>
-              <span className="text-[10.5px] text-muted truncate">10 plantillas · Deslizá</span>
+              <p className="text-xs font-semibold text-ink leading-none">Plantillas</p>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 pr-1.5 shrink-0">
               <button
                 type="button"
                 aria-label="Ver plantillas anteriores"
                 data-testid="wall-templates-prev"
                 disabled={!stripScroll.canLeft}
                 onClick={() => scrollTemplatesStripBy(-240)}
-                className="w-6 h-6 rounded-md border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default"
+                className="w-7 h-7 rounded-md border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default"
               >
-                <span aria-hidden="true" className="text-sm leading-none">‹</span>
+                <span aria-hidden="true" className="text-base leading-none">‹</span>
               </button>
               <button
                 type="button"
@@ -3828,9 +3896,9 @@ export function WallBuilderView({
                 data-testid="wall-templates-next"
                 disabled={!stripScroll.canRight}
                 onClick={() => scrollTemplatesStripBy(240)}
-                className="w-6 h-6 rounded-md border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default"
+                className="w-7 h-7 rounded-md border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 disabled:opacity-30 disabled:hover:bg-alabaster text-ink flex items-center justify-center transition-colors cursor-pointer disabled:cursor-default"
               >
-                <span aria-hidden="true" className="text-sm leading-none">›</span>
+                <span aria-hidden="true" className="text-base leading-none">›</span>
               </button>
             </div>
           </div>
@@ -3857,7 +3925,7 @@ export function WallBuilderView({
               onPointerUp={handleStripPointerUp}
               onPointerCancel={handleStripPointerUp}
               style={{ touchAction: 'pan-x pan-y', overscrollBehaviorY: 'auto' }}
-              className="flex flex-nowrap overflow-x-auto overflow-y-visible overscroll-y-auto no-scrollbar snap-x snap-proximity gap-1.5 pb-1 px-0.5 cursor-grab active:cursor-grabbing select-none"
+              className="flex flex-nowrap overflow-x-auto overscroll-y-auto no-scrollbar snap-x snap-proximity gap-1.5 pt-0.5 pb-2 px-0.5 pr-1.5 cursor-grab active:cursor-grabbing select-none"
             >
               {GALLERY_TEMPLATES.map((tpl) => {
                 const isActive = activeTemplateId === tpl.id;
@@ -3881,7 +3949,7 @@ export function WallBuilderView({
                         block: 'nearest',
                       });
                     }}
-                    className={`group shrink-0 snap-start w-[108px] sm:w-[118px] text-center rounded-lg border px-1 pt-1 pb-0.5 transition-all flex flex-col gap-0.5 cursor-pointer ${
+                    className={`group shrink-0 snap-start w-[100px] sm:w-[108px] text-center rounded-lg border px-1 py-1 transition-all flex flex-col gap-0.5 cursor-pointer ${
                       isActive
                         ? 'border-algarrobo bg-linen ring-1 ring-algarrobo/35'
                         : 'border-hairline bg-alabaster hover:border-ink/35 hover:bg-linen/45'
@@ -3889,17 +3957,17 @@ export function WallBuilderView({
                   >
                     <div className="relative w-full">
                       <TemplateSchematicSvg template={tpl} isActive={isActive} />
+                    </div>
+                    <div className="min-w-0 px-0.5 flex items-center justify-center gap-1">
+                      <p className="text-[9.5px] font-normal text-neutral-500 leading-[1.2] text-center whitespace-normal line-clamp-2">
+                        {tpl.shortName}
+                      </p>
                       <span
-                        aria-hidden="true"
-                        className="absolute top-1 right-1.5 text-[9.5px] font-medium text-neutral-500/90 tabular-nums leading-none pointer-events-none"
+                        aria-label={`${tpl.slots.length} cuadros`}
+                        className="shrink-0 inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full bg-black/[0.06] text-[9px] font-semibold text-neutral-600 tabular-nums leading-none"
                       >
                         {tpl.slots.length}
                       </span>
-                    </div>
-                    <div className="min-w-0 px-0.5 pt-0.5 pb-0">
-                      <p className="text-[9.5px] font-normal text-neutral-500 leading-[1.15] text-center whitespace-normal line-clamp-2">
-                        {tpl.shortName}
-                      </p>
                     </div>
                   </button>
                 );
@@ -3925,19 +3993,19 @@ export function WallBuilderView({
         {/* Tarjeta compacta en vivo: Armar a tu medida (toda la pared) */}
         <div
           data-testid="wall-custom-builder"
-          className="mt-2 pt-2.5 px-2.5 pb-2.5 rounded-xl border border-hairline bg-linen/45 space-y-2"
+          className="p-2 rounded-xl border border-hairline bg-linen/45 space-y-1.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-ink leading-tight">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <p className="text-xs font-semibold text-ink leading-tight whitespace-nowrap">
                 Armar a tu medida
               </p>
-              <p className="text-[10.5px] text-muted leading-tight mt-0.5">
-                Toda la pared
-              </p>
+              <span className="text-[10.5px] text-muted leading-tight truncate">
+                · Toda la pared
+              </span>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[11px] text-muted">Cantidad</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[10.5px] text-muted hidden min-[380px]:inline">Cant.</span>
               <div className="inline-flex items-center rounded-lg border border-hairline bg-alabaster overflow-hidden">
                 <button
                   type="button"
@@ -3949,7 +4017,7 @@ export function WallBuilderView({
                     setCustomCount(next);
                     applyCustomBuild(next, customSize);
                   }}
-                  className="w-7 h-7 flex items-center justify-center text-sm font-medium text-ink hover:bg-linen disabled:opacity-35 disabled:hover:bg-alabaster transition-colors cursor-pointer disabled:cursor-default"
+                  className="w-8 h-8 flex items-center justify-center text-sm font-medium text-ink hover:bg-linen disabled:opacity-35 disabled:hover:bg-alabaster transition-colors cursor-pointer disabled:cursor-default"
                 >
                   −
                 </button>
@@ -3969,7 +4037,7 @@ export function WallBuilderView({
                     setCustomCount(next);
                     applyCustomBuild(next, customSize);
                   }}
-                  className="w-7 h-7 flex items-center justify-center text-sm font-medium text-ink hover:bg-linen disabled:opacity-35 disabled:hover:bg-alabaster transition-colors cursor-pointer disabled:cursor-default"
+                  className="w-8 h-8 flex items-center justify-center text-sm font-medium text-ink hover:bg-linen disabled:opacity-35 disabled:hover:bg-alabaster transition-colors cursor-pointer disabled:cursor-default"
                 >
                   +
                 </button>
@@ -3996,7 +4064,7 @@ export function WallBuilderView({
                     setCustomSize(choice);
                     applyCustomBuild(customCount, choice);
                   }}
-                  className={`h-8 px-0.5 rounded-lg text-[10.5px] sm:text-[11px] tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-9 px-0.5 rounded-lg text-[10.5px] sm:text-xs tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'border border-ink bg-ink text-alabaster font-semibold'
                       : 'border border-hairline bg-alabaster hover:border-ink/45 text-ink font-medium'
@@ -4034,12 +4102,12 @@ export function WallBuilderView({
     const activeColorLabel = activeWallPreset ? activeWallPreset.label : 'Personalizado';
 
     return (
-      <div data-testid="wall-environment-panel" className="space-y-2.5">
+      <div data-testid="wall-environment-panel" className="space-y-2">
         {/* Bloque A: 6 tonos arquitectónicos reales + color libre + pill selector de mueble */}
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              <p className="text-xs font-semibold text-ink shrink-0">Color de pared</p>
+            <div className="flex items-baseline gap-1 min-w-0">
+              <p className="text-xs font-semibold text-ink shrink-0">Pared</p>
               <span className="text-[11px] text-muted truncate">· {activeColorLabel}</span>
             </div>
             <button
@@ -4055,7 +4123,7 @@ export function WallBuilderView({
                   showFurniture: nextFurniture.showFurniture,
                 }));
               }}
-              className={`h-7 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`h-8 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 config.showFurniture
                   ? 'border border-ink/30 bg-linen/90 text-ink font-semibold hover:border-ink/55 hover:bg-linen'
                   : 'border border-hairline bg-alabaster text-muted hover:text-ink hover:border-ink/40'
@@ -4076,7 +4144,7 @@ export function WallBuilderView({
           </div>
 
           <div
-            className="flex items-center justify-between sm:justify-start gap-2 pt-0.5"
+            className="flex items-center justify-between sm:justify-start gap-1.5"
             role="group"
             aria-label="Color de pared"
           >
@@ -4097,7 +4165,7 @@ export function WallBuilderView({
                     setHasChanges(true);
                   }}
                   style={{ backgroundColor: preset.hex }}
-                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full shrink-0 transition-all cursor-pointer relative ${
+                  className={`w-8 h-8 rounded-full shrink-0 transition-all cursor-pointer relative ${
                     active
                       ? 'ring-2 ring-ink ring-offset-2 ring-offset-alabaster border border-black/15 scale-[1.03]'
                       : isDarkSwatch
@@ -4111,7 +4179,7 @@ export function WallBuilderView({
             <label
               data-testid="wall-color-custom-label"
               title="Color libre"
-              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full shrink-0 flex items-center justify-center cursor-pointer relative overflow-hidden transition-all ${
+              className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center cursor-pointer relative overflow-hidden transition-all ${
                 isCustomColor
                   ? 'ring-2 ring-ink ring-offset-2 ring-offset-alabaster border border-black/20 scale-[1.03]'
                   : 'border border-dashed border-ink/40 bg-alabaster text-ink hover:border-ink hover:bg-linen'
@@ -4148,7 +4216,7 @@ export function WallBuilderView({
         {/* Bloque B: Únicamente Separación entre cuadros + 3 atajos rápidos */}
         <div
           data-testid="wall-exact-dimensions-panel"
-          className="space-y-2 pt-2 border-t border-hairline"
+          className="space-y-1.5 pt-2 border-t border-hairline"
         >
           <DimensionStepper
             label="Separación entre cuadros"
@@ -4167,15 +4235,15 @@ export function WallBuilderView({
           />
 
           <div
-            className="flex flex-wrap items-center gap-1.5"
+            className="grid grid-cols-3 gap-1.5"
             role="group"
             aria-label="Atajos de separación entre cuadros"
           >
             {(
               [
-                { label: 'Compacto 4 cm', value: 4 },
-                { label: 'Estándar 6 cm', value: 6 },
-                { label: 'Aireado 10 cm', value: 10 },
+                { label: 'Compacto · 4 cm', shortLabel: '4 cm · Comp.', value: 4 },
+                { label: 'Estándar · 6 cm', shortLabel: '6 cm · Estánd.', value: 6 },
+                { label: 'Aireado · 10 cm', shortLabel: '10 cm · Aire', value: 10 },
               ] as const
             ).map((preset) => {
               const active = config.gapCm === preset.value;
@@ -4184,6 +4252,7 @@ export function WallBuilderView({
                   key={preset.value}
                   type="button"
                   data-testid={`wall-gap-preset-${preset.value}`}
+                  aria-label={preset.label}
                   aria-pressed={active}
                   onClick={() => {
                     setHasChanges(true);
@@ -4195,36 +4264,31 @@ export function WallBuilderView({
                     }
                     setConfig((prev) => ({ ...prev, gapCm: preset.value }));
                   }}
-                  className={`h-7 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-7 px-1.5 rounded-md text-[10.5px] leading-none whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
                     active
-                      ? 'bg-ink text-alabaster font-semibold'
-                      : 'border border-hairline bg-alabaster text-muted hover:text-ink hover:border-ink/40'
+                      ? 'bg-linen border border-ink/35 text-ink font-semibold'
+                      : 'border border-hairline/80 bg-transparent text-muted/85 font-normal hover:text-ink hover:border-ink/25'
                   }`}
                 >
-                  {preset.label}
+                  {preset.shortLabel}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Bloque C: Lista compacta "Tus cuadros" aprovechando el espacio liberado */}
+        {/* Bloque C: Lista compacta "Tus cuadros" sin doble scroll en móvil */}
         <div
           data-testid="wall-frames-list"
-          className="space-y-1.5 pt-2.5 border-t border-hairline"
+          className="space-y-1 pt-2 border-t border-hairline"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-ink">
               Tus cuadros ({metrics.placedFrames.length})
             </p>
-            <button
-              type="button"
-              data-testid="wall-tab-add-frame"
-              onClick={openAddPicker}
-              className="text-[11px] font-semibold text-algarrobo hover:text-ink underline underline-offset-4 decoration-algarrobo/40 hover:decoration-ink transition-colors whitespace-nowrap cursor-pointer"
-            >
-              + Agregar cuadro
-            </button>
+            {metrics.placedFrames.length > 0 && (
+              <span className="text-[10.5px] text-muted">Tocá para editar</span>
+            )}
           </div>
 
           {metrics.placedFrames.length === 0 ? (
@@ -4232,7 +4296,7 @@ export function WallBuilderView({
               Todavía no sumaste cuadros a esta pared.
             </p>
           ) : (
-            <ul className="divide-y divide-hairline/75 max-h-[210px] overflow-y-auto pr-0.5">
+            <ul className="divide-y divide-hairline/75 lg:max-h-[210px] lg:overflow-y-auto pr-0.5">
               {metrics.placedFrames.map((itemPf, idx) => {
                 const isCurrent = itemPf.item.uid === selectedPlacedFrame?.item.uid;
                 const sizeShort = SIZE_PRICES[itemPf.item.size].label
@@ -4247,24 +4311,24 @@ export function WallBuilderView({
                         handleSelectFrame(itemPf.item.uid, false);
                         setActiveTab('diseno');
                       }}
-                      className={`w-full py-1.5 px-1.5 rounded-lg flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                      className={`w-full py-1 px-1.5 rounded-lg flex items-center gap-2 text-left transition-colors cursor-pointer ${
                         isCurrent ? 'bg-linen/85' : 'hover:bg-linen/50'
                       }`}
                     >
                       <img
                         src={itemPf.artwork.pureImage || itemPf.artwork.image}
                         alt={itemPf.artwork.title}
-                        className="w-8 h-10 rounded object-cover border border-hairline shrink-0"
+                        className="w-7 h-9 rounded object-cover border border-hairline shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-semibold text-ink truncate leading-tight">
                           {idx + 1}. {itemPf.artwork.title}
                         </p>
-                        <p className="text-[11px] text-muted truncate tabular-nums leading-tight mt-0.5">
+                        <p className="text-[10.5px] text-muted truncate tabular-nums leading-tight mt-0.5">
                           {sizeShort} cm · {COMPACT_FINISH_LABELS[itemPf.item.finish]}
                         </p>
                       </div>
-                      <span className="text-[11.5px] font-semibold text-ink tabular-nums shrink-0">
+                      <span className="text-[11px] font-semibold text-ink tabular-nums shrink-0">
                         {formatARS(itemPf.unitPrice)}
                       </span>
                     </button>
@@ -4317,10 +4381,10 @@ export function WallBuilderView({
           style={{
             width: `${activeView.boxWidthPx}px`,
             height: `${activeView.boxHeightPx}px`,
-            touchAction: layoutMode === 'free' ? 'none' : undefined,
+            touchAction: !isFullscreen && layoutMode === 'free' ? 'none' : undefined,
           }}
           className={`relative shrink-0 overflow-hidden select-none ${
-            layoutMode === 'free' ? 'touch-none overscroll-none' : ''
+            !isFullscreen && layoutMode === 'free' ? 'touch-none overscroll-none' : ''
           }`}
         >
           {/* Fotografía real del ambiente ocupando el 100% del contenedor de borde a borde */}
@@ -4504,7 +4568,7 @@ export function WallBuilderView({
                 boxShadow: isBeingDragged
                   ? '0 18px 34px rgba(18, 15, 12, 0.45)'
                   : effectiveFrameShadow,
-                touchAction: layoutMode === 'free' || canDragSwap ? 'none' : undefined,
+                touchAction: !isFullscreen && (layoutMode === 'free' || canDragSwap) ? 'none' : undefined,
                 zIndex: isBeingDragged
                   ? 35
                   : isSwapTarget
@@ -4516,9 +4580,11 @@ export function WallBuilderView({
               className={`absolute box-border ${
                 isBeingDragged
                   ? 'cursor-grabbing opacity-90 scale-[1.03] transition-none'
-                  : layoutMode === 'free' || canDragSwap
+                  : !isFullscreen && (layoutMode === 'free' || canDragSwap)
                     ? 'cursor-grab touch-none transition-shadow duration-150'
-                    : 'cursor-pointer transition-all duration-200'
+                    : isFullscreen
+                      ? 'cursor-default transition-all duration-200'
+                      : 'cursor-pointer transition-all duration-200'
               } ${
                 pf.isLamina
                   ? 'bg-transparent'
@@ -4678,29 +4744,27 @@ export function WallBuilderView({
           <h1 className="font-serif text-2xl font-medium text-ink leading-tight">
             Armá tu pared
           </h1>
-          <button
-            type="button"
-            data-testid="wall-help-trigger-desktop"
-            onClick={() => setIsHelpOpen(true)}
-            className="h-7 px-2.5 rounded-full border border-hairline bg-alabaster hover:bg-linen hover:border-ink/35 text-xs font-medium text-muted hover:text-ink inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <span aria-hidden="true" className="text-algarrobo font-semibold">?</span>
-            <span>Cómo funciona</span>
-          </button>
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:items-start">
-          {/* ZONA SUPERIOR FIJA (móvil/tablet) · COLUMNA STICKY IZQUIERDA (PC): TIRA FINA + SIMULADOR BORDE A BORDE */}
+          {/* ZONA SUPERIOR FIJA (móvil/tablet) · COLUMNA STICKY IZQUIERDA (PC): TIRA CÓMODA + SIMULADOR BORDE A BORDE */}
           <div className="shrink-0 w-full bg-alabaster lg:sticky lg:top-20 lg:self-start lg:bg-transparent">
             <div className="bg-transparent lg:bg-linen/45 p-0 lg:p-2.5 lg:rounded-2xl lg:border lg:border-hairline/80">
-              {/* Tira única ultra-fina de controles (h-10, una sola línea horizontal) */}
-              <div className="shrink-0 h-10 px-2.5 lg:px-0 lg:h-auto lg:pb-1.5 bg-[#F7F4EF] lg:bg-transparent border-b border-black/10 lg:border-b-0 flex items-center justify-between gap-1.5 flex-nowrap text-xs tabular-nums">
+              {/* Tira única compacta de controles (se oculta hacia arriba tras 2 s sin tocar la pantalla) */}
+              <div
+                className={`overflow-hidden transition-[max-height,opacity,transform] duration-300 ease-out lg:overflow-visible lg:max-h-none lg:opacity-100 lg:translate-y-0 lg:pointer-events-auto ${
+                  isTopBarVisible
+                    ? 'max-h-[48px] opacity-100 translate-y-0'
+                    : 'max-h-0 opacity-0 -translate-y-2 pointer-events-none'
+                }`}
+              >
+              <div className="shrink-0 min-h-[40px] py-1 px-2 lg:px-0 lg:py-0 lg:pb-1.5 bg-[#F7F4EF] lg:bg-transparent border-b border-black/10 lg:border-b-0 flex items-center justify-between gap-1.5 flex-nowrap text-xs tabular-nums">
                 <button
                   type="button"
                   onClick={openAddPicker}
                   disabled={frames.length >= MAX_WALL_FRAMES}
                   data-testid="wall-add-frame-btn"
-                  className="h-7 px-2.5 rounded-lg border border-black/15 bg-white hover:bg-linen disabled:opacity-45 text-xs font-medium text-ink transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="h-8 px-2.5 rounded-lg border border-black/15 bg-white hover:bg-linen disabled:opacity-45 text-[11.5px] font-semibold text-ink leading-none transition-colors whitespace-nowrap inline-flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   <span aria-hidden="true" className="text-sm leading-none">+</span>
                   <span>Cuadro</span>
@@ -4710,14 +4774,14 @@ export function WallBuilderView({
                   <div
                     role="group"
                     aria-label="Modo de ubicación de cuadros"
-                    className="inline-flex items-center h-7 p-0.5 rounded-lg bg-white border border-black/15"
+                    className="inline-flex items-center h-8 p-0.5 rounded-lg bg-white border border-black/15"
                   >
                     <button
                       type="button"
                       data-testid="wall-mode-auto"
                       aria-pressed={layoutMode === 'auto'}
                       onClick={() => handleSetLayoutMode('auto')}
-                      className={`h-6 px-2 rounded-md text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-7 px-2 rounded-md text-[11.5px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
                         layoutMode === 'auto'
                           ? 'bg-[#141413] text-white font-semibold'
                           : 'text-ink/80 hover:text-ink font-medium'
@@ -4730,7 +4794,7 @@ export function WallBuilderView({
                       data-testid="wall-mode-free"
                       aria-pressed={layoutMode === 'free'}
                       onClick={() => handleSetLayoutMode('free')}
-                      className={`h-6 px-2 rounded-md text-[11px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-7 px-2 rounded-md text-[11.5px] leading-none whitespace-nowrap transition-colors cursor-pointer ${
                         layoutMode === 'free'
                           ? 'bg-[#141413] text-white font-semibold'
                           : 'text-ink/80 hover:text-ink font-medium'
@@ -4746,9 +4810,10 @@ export function WallBuilderView({
                     onClick={() => setIsHelpOpen(true)}
                     aria-label="Cómo funciona"
                     title="Cómo funciona"
-                    className="w-7 h-7 rounded-lg border border-black/15 bg-white hover:bg-linen text-ink text-xs font-semibold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    className="h-8 min-w-[32px] px-2 rounded-lg border border-black/15 bg-white hover:bg-linen text-ink text-[11.5px] font-semibold leading-none inline-flex items-center justify-center gap-1 transition-colors shrink-0 cursor-pointer"
                   >
-                    ?
+                    <span aria-hidden="true" className="text-algarrobo font-bold">?</span>
+                    <span className="hidden sm:inline">Cómo funciona</span>
                   </button>
 
                   <button
@@ -4757,7 +4822,7 @@ export function WallBuilderView({
                     onClick={() => setIsFullscreenOpen(true)}
                     aria-label="Ver en grande"
                     title="Ver en grande"
-                    className="w-7 h-7 rounded-lg border border-black/15 bg-white hover:bg-linen text-ink flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    className="w-8 h-8 rounded-lg border border-black/15 bg-white hover:bg-linen text-ink flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                   >
                     <svg
                       className="w-3.5 h-3.5"
@@ -4776,11 +4841,12 @@ export function WallBuilderView({
                   </button>
                 </div>
               </div>
+              </div>
 
               {/* Simulador de pared a ancho completo sin franjas blancas laterales */}
               <div
                 ref={stageContainerRef}
-                className="w-full aspect-square lg:max-w-[min(100%,calc(100dvh-230px))] mx-auto overflow-hidden border-b border-black/10 lg:border lg:border-black/15 lg:rounded-xl bg-[#ECE8E0]"
+                className="w-full aspect-square lg:max-w-[min(100%,calc(100dvh-295px))] mx-auto overflow-hidden border-b border-black/10 lg:border lg:border-black/15 lg:rounded-xl bg-[#ECE8E0]"
               >
                 {renderWallStageCanvas()}
               </div>
@@ -4789,28 +4855,22 @@ export function WallBuilderView({
             </div>
           </div>
 
-          {/* ZONA CENTRAL: Pestañas siempre visibles y fijas arriba en móvil */}
+          {/* ZONA CENTRAL: Pestañas compactas que se desplazan y desaparecen al bajar */}
           <div
             ref={bottomPanelScrollRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-visible pb-3 lg:p-0 lg:pb-4"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-visible pb-6 lg:p-0 lg:pb-6"
           >
-            {/* Barra principal independiente [ Diseño | Tu pared ] — siempre visible y discreta arriba en móvil */}
-            <div
-              className={`${
-                explicitSelectedFrame
-                  ? 'sticky top-0 z-10 px-2 pt-1.5 pb-1 bg-[#F7F4EF]/95 backdrop-blur-sm lg:static lg:p-0 lg:bg-transparent lg:backdrop-blur-none'
-                  : 'px-2 pt-2 lg:p-0'
-              }`}
-            >
-              <div className="rounded-xl lg:rounded-2xl border border-hairline bg-alabaster overflow-hidden lg:shadow-none">
+            {/* Pestañas minimalistas [ Diseño | Tu pared ] — se ocultan naturalmente al hacer scroll hacia abajo */}
+            <div className="pl-2 pr-3 pt-1 lg:p-0">
+              <div className="rounded-xl lg:rounded-2xl border border-hairline bg-alabaster">
                 <div
                   role="tablist"
                   aria-label="Opciones de Armá tu pared"
                   className={`grid grid-cols-2 ${
                     explicitSelectedFrame
-                      ? 'p-0.5 gap-0.5 lg:p-1 lg:gap-1 lg:border-b lg:border-hairline'
-                      : 'p-1 gap-1 border-b border-hairline'
-                  } bg-linen/50`}
+                      ? 'lg:border-b lg:border-hairline/75'
+                      : 'border-b border-hairline/75'
+                  }`}
                 >
                   {(
                     [
@@ -4834,16 +4894,14 @@ export function WallBuilderView({
                             setSelectedUid(null);
                           }
                         }}
-                        className={`${
-                          explicitSelectedFrame
-                            ? 'min-h-[28px] text-[11.5px] font-medium lg:min-h-[34px] lg:text-sm lg:font-semibold'
-                            : 'min-h-[34px] text-xs sm:text-sm font-semibold'
-                        } px-2 sm:px-3 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                          mobileActive ? 'bg-[#141413] text-white shadow-xs' : 'text-muted hover:text-ink'
+                        className={`h-7 px-2 text-[11px] leading-none text-center border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                          mobileActive
+                            ? 'border-ink text-ink font-semibold'
+                            : 'border-transparent text-muted font-medium hover:text-ink'
                         } ${
                           desktopActive
-                            ? 'lg:bg-[#141413] lg:text-white lg:shadow-xs'
-                            : 'lg:bg-transparent lg:text-muted lg:shadow-none lg:hover:text-ink'
+                            ? 'lg:border-ink lg:text-ink lg:font-semibold'
+                            : 'lg:border-transparent lg:text-muted lg:font-medium lg:hover:text-ink'
                         }`}
                       >
                         {tab.label}
@@ -4852,7 +4910,7 @@ export function WallBuilderView({
                   })}
                 </div>
 
-                <div className={`${explicitSelectedFrame ? 'hidden lg:block' : 'block'} p-2.5 sm:p-3`}>
+                <div className={`${explicitSelectedFrame ? 'hidden lg:block' : 'block'} px-2.5 pt-2 pb-3 sm:p-3`}>
                   {activeTab === 'diseno' && renderDesignTab()}
                   {activeTab === 'pared' && renderWallTab()}
                 </div>
@@ -4871,11 +4929,25 @@ export function WallBuilderView({
                 >
                   <div
                     data-testid="wall-selected-frame-guide"
-                    className="px-2.5 py-1 border-b border-black/5 bg-linen/35 flex items-center gap-1.5 text-[11px] font-medium text-muted tabular-nums"
+                    className="px-2.5 py-2 border-b border-black/5 bg-linen/35 flex items-center justify-between gap-2 text-xs font-medium text-muted tabular-nums"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-algarrobo/75 shrink-0" aria-hidden="true" />
-                    <span>
-                      Cuadro {explicitSelectedFrameNumber} de {frames.length}
+                    <button
+                      type="button"
+                      data-testid="wall-back-to-templates-btn"
+                      onClick={() => {
+                        setSelectedUid(null);
+                        setSwapSourceUid(null);
+                      }}
+                      className="min-h-[40px] px-3 rounded-lg border border-black/12 bg-white hover:bg-linen text-xs font-semibold text-ink inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <span aria-hidden="true">←</span>
+                      <span>Volver a plantillas</span>
+                    </button>
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-algarrobo/75 shrink-0" aria-hidden="true" />
+                      <span>
+                        Cuadro {explicitSelectedFrameNumber} de {frames.length}
+                      </span>
                     </span>
                   </div>
                   <div className="p-2.5 sm:p-3">
@@ -4898,49 +4970,62 @@ export function WallBuilderView({
         </div>
       </div>
 
-      {/* ZONA INFERIOR FIJA: BARRA DE COMPRA (una sola línea horizontal compacta en móvil) */}
+      {/* ZONA INFERIOR FIJA: BARRA DE COMPRA (2 filas aireadas en móvil; 1 línea en tablet/PC) */}
       <div
         data-testid="wall-sticky-buy-bar"
-        className="shrink-0 z-30 bg-[#FCFBF8] border-t border-black/10 shadow-[0_-2px_12px_rgba(20,20,19,0.06)] px-3 py-2.5 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:inset-x-0"
+        className="shrink-0 z-30 bg-[#FCFBF8] border-t border-black/15 shadow-[0_-4px_16px_rgba(20,20,19,0.06)] px-3.5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3 lg:sticky lg:bottom-0 lg:inset-x-0"
       >
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1 tabular-nums">
-            <div className="flex items-center gap-1.5 flex-nowrap">
-              <span className="text-lg sm:text-xl font-bold text-[#141413] leading-none whitespace-nowrap">
+        <div className="max-w-[1400px] mx-auto flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0 flex-1 overflow-hidden tabular-nums flex items-baseline justify-between gap-2 sm:block">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[19px] sm:text-xl font-bold text-[#141413] leading-none whitespace-nowrap">
                 {formatARS(pricing.finalTotal)}
               </span>
               {pricing.qualifiesForSet && pricing.setDiscount > 0 && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#6E472B] text-white text-[10px] font-semibold leading-none whitespace-nowrap">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#6E472B] text-white text-[10px] font-semibold leading-none whitespace-nowrap shrink-0">
                   {pricing.setDiscountPctLabel}% OFF
                 </span>
               )}
             </div>
-            <p className="hidden sm:block text-xs text-muted leading-snug mt-0.5">
-              {pricing.count > 0
-                ? `3 cuotas sin interés de ${formatARS(pricing.installmentAmount)}`
-                : 'Elegí una plantilla para calcular el total'}
+            <p className="text-[11px] sm:text-xs text-muted leading-none sm:leading-snug sm:mt-1 whitespace-nowrap truncate shrink-0 text-right sm:text-left">
+              {pricing.count > 0 ? (
+                <>
+                  <span className="sm:hidden">3 cuotas sin interés</span>
+                  <span className="hidden sm:inline">
+                    3 cuotas sin interés de {formatARS(pricing.installmentAmount)} (vía link de Mercado Pago por WhatsApp)
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="sm:hidden">Elegí una plantilla</span>
+                  <span className="hidden sm:inline">
+                    Elegí una plantilla para calcular el total
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
             <a
               href={pricing.count > 0 ? whatsAppProposalUrl : undefined}
               target="_blank"
               rel="noopener noreferrer"
               aria-disabled={pricing.count === 0}
-              aria-label="Enviar propuesta por WhatsApp"
-              title="Enviar por WhatsApp"
+              aria-label="Consultar propuesta por WhatsApp"
+              title="Consultar por WhatsApp"
               data-testid="wall-whatsapp-proposal-btn"
               onClick={(e) => {
                 if (pricing.count === 0) e.preventDefault();
               }}
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-black/12 bg-white hover:bg-green-50 text-[#1E8E4A] flex items-center justify-center transition-colors shrink-0 ${
+              className={`h-11 px-3.5 rounded-xl border border-[#1E8E4A]/35 bg-white hover:bg-[#F1F9F4] text-[#1E8E4A] text-xs sm:text-[13px] font-semibold leading-none inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors shrink-0 ${
                 pricing.count === 0 ? 'opacity-40 pointer-events-none' : ''
               }`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
               </svg>
+              <span>Consultar</span>
             </a>
 
             <button
@@ -4948,16 +5033,11 @@ export function WallBuilderView({
               onClick={handleAddAllToCart}
               disabled={pricing.count === 0}
               data-testid="wall-add-all-cart-btn"
-              className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-lg bg-[#6E472B] hover:bg-[#5A3922] text-white disabled:opacity-40 text-xs font-semibold whitespace-nowrap transition-colors shadow-xs cursor-pointer"
+              className="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-[#6E472B] hover:bg-[#5A3922] text-white disabled:opacity-40 text-[13px] font-semibold leading-none whitespace-nowrap transition-colors shadow-xs cursor-pointer"
             >
-              <span className="sm:hidden">Agregar al carrito</span>
-              <span className="hidden sm:inline">
-                {pricing.count === 0
-                  ? 'Agregar al carrito'
-                  : pricing.count === 1
-                    ? 'Agregar 1 cuadro'
-                    : `Agregar ${pricing.count} cuadros al carrito`}
-              </span>
+              {pricing.count <= 1
+                ? 'Agregar cuadro'
+                : `Agregar set (${pricing.count})`}
             </button>
           </div>
         </div>
@@ -4973,9 +5053,9 @@ export function WallBuilderView({
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsFullscreenOpen(false);
           }}
-          className="fixed inset-0 z-50 bg-ink/88 backdrop-blur-sm flex flex-col p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm flex flex-col p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
         >
-          <div className="flex items-center justify-between gap-3 pb-3 text-white shrink-0">
+          <div className="flex items-center justify-between gap-3 pb-2.5 sm:pb-3 px-1 text-white shrink-0">
             <p className="font-serif text-lg sm:text-xl font-medium truncate">
               {activeTemplate ? activeTemplate.name : 'Composición personalizada'}
             </p>
@@ -4983,7 +5063,7 @@ export function WallBuilderView({
               type="button"
               onClick={() => setIsFullscreenOpen(false)}
               data-testid="wall-fullscreen-close-btn"
-              className="h-9 px-4 rounded-full bg-alabaster text-ink hover:bg-linen text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-10 px-4 rounded-full bg-alabaster text-ink hover:bg-linen text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               Cerrar
             </button>
@@ -4991,7 +5071,7 @@ export function WallBuilderView({
           <div className="flex-1 min-h-0 flex items-center justify-center">
             <div
               ref={fullscreenContainerRef}
-              className="w-full h-full max-h-[82dvh] lg:h-auto lg:aspect-[4/3] lg:max-w-[min(100%,calc(82dvh*1.3333),1160px)] overflow-hidden rounded-xl border border-white/15 shadow-2xl"
+              className="w-full h-full max-h-[88dvh] lg:h-auto lg:aspect-[4/3] lg:max-w-[min(100%,calc(84dvh*1.3333),1160px)] overflow-hidden rounded-xl border border-white/15 shadow-2xl"
             >
               {renderWallStageCanvas(true)}
             </div>
@@ -5345,7 +5425,7 @@ export function WallBuilderView({
                 {
                   n: '4',
                   title: 'Entrá a "Tu pared"',
-                  desc: 'Elegí el color de tu pared, sus medidas en cm y el mueble de referencia para ver la escala real exacta.',
+                  desc: 'Elegí el color de tu pared y el mueble de referencia para ver la escala real exacta.',
                 },
               ].map((step) => (
                 <li key={step.n} className="flex items-start gap-3">

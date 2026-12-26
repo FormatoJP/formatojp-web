@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { buildAppUrlSearch } from '../utils/urlState';
 import type { TabKey } from '../types';
 
 interface FooterProps {
@@ -49,16 +50,26 @@ export function Footer({ onSwitchTab }: FooterProps) {
                 aria-label="Secciones del sitio"
                 className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted"
               >
-                {FOOTER_LINKS.map((link) => (
-                  <button
-                    key={link.key}
-                    type="button"
-                    onClick={() => onSwitchTab(link.key)}
-                    className="hover:text-ink font-medium transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    {link.label}
-                  </button>
-                ))}
+                {FOOTER_LINKS.map((link) => {
+                  const qs = buildAppUrlSearch({ tab: link.key });
+                  const href = qs ? `/${qs}` : '/';
+                  return (
+                    <a
+                      key={link.key}
+                      href={href}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onSwitchTab(link.key);
+                      }}
+                      className="hover:text-ink font-medium transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      {link.label}
+                    </a>
+                  );
+                })}
               </nav>
             )}
 

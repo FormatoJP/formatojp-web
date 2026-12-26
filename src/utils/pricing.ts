@@ -4,6 +4,7 @@ import type {
   AutoctonoSegmentSpec,
   CartItem,
   CartTotals,
+  CustomerInfo,
   FinishId,
   GiftOptions,
   PaymentMode,
@@ -391,6 +392,7 @@ export function buildOrderSummaryText(
   cartPayment: PaymentMode,
   orderCode: string | null = null,
   gift?: GiftOptions,
+  customer?: CustomerInfo,
 ): string {
   const {
     subtotal,
@@ -410,7 +412,7 @@ export function buildOrderSummaryText(
       ? `Hola José, te envío mi orden internacional ${orderCode} de FORMATO JP para coordinar envío y pago:`
       : isTransfer
         ? `Hola José, te envío el comprobante de mi orden ${orderCode} de FORMATO JP:`
-        : `Hola José, te envío mi orden ${orderCode} de FORMATO JP para solicitar el link oficial de pago en 3 cuotas sin interés:`
+        : `Hola José, te envío mi orden ${orderCode} de FORMATO JP para solicitar el link oficial de pago de Mercado Pago en 3 cuotas sin interés:`
     : 'Hola José, quiero coordinar este pedido de FORMATO JP:';
 
   const lines = [headerLine, ''];
@@ -427,6 +429,14 @@ export function buildOrderSummaryText(
 
   const hasFramedItems = cart.some((item) => item.finish !== 'lamina-tubo');
   lines.push('');
+  if (customer && (customer.name.trim() || customer.phone.trim() || customer.province.trim() || customer.city.trim())) {
+    lines.push('Datos del comprador:');
+    if (customer.name.trim()) lines.push(`• Nombre: ${customer.name.trim()}`);
+    if (customer.phone.trim()) lines.push(`• WhatsApp / Tel.: ${customer.phone.trim()}`);
+    const locationParts = [customer.city.trim(), customer.province.trim()].filter(Boolean);
+    if (locationParts.length > 0) lines.push(`• Ubicación: ${locationParts.join(', ')}`);
+    lines.push('');
+  }
   lines.push(
     `Destino: ${
       cartShipping === 'argentina'
@@ -442,7 +452,7 @@ export function buildOrderSummaryText(
         ? 'A coordinar de forma personalizada por WhatsApp (envío internacional)'
         : isTransfer
           ? 'Transferencia (10% OFF)'
-          : `3 cuotas sin interés (3 × ${formatARS(installmentAmount)})`
+          : `3 cuotas sin interés (3 × ${formatARS(installmentAmount)} vía link de Mercado Pago por WhatsApp)`
     }`,
   );
   if (totalCount >= 2) {
@@ -451,7 +461,7 @@ export function buildOrderSummaryText(
         isExterior
           ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF en conjunto`
           : appliedDiscountSource === 'conjunto'
-            ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF aplicado`
+            ? `Beneficio por conjunto (${totalCount} obras): ${setPctLabel}% OFF aplicado (no acumulable con transferencia)`
             : `Pedido en conjunto (${totalCount} obras): 10% OFF aplicado (no acumulable con transferencia)`,
       );
     }
@@ -491,8 +501,9 @@ export function buildOrderWhatsAppUrl(
   cartPayment: PaymentMode,
   orderCode: string | null = null,
   gift?: GiftOptions,
+  customer?: CustomerInfo,
 ): string {
-  const summary = buildOrderSummaryText(cart, cartShipping, cartPayment, orderCode, gift);
+  const summary = buildOrderSummaryText(cart, cartShipping, cartPayment, orderCode, gift, customer);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(summary)}`;
 }
 

@@ -139,7 +139,7 @@ export const EDITORIAL_ASSETS = {
   tallerAlgarroboCraft: tallerAlgarroboCraftImg,
   marcoDorsoSellado: marcoDorsoSelladoImg,
   autorRetratoSantiago: autorRetratoSantiagoImg,
-  ciudadSecretaPortal: '/assets/aistudio/_DSC8657__1__c534e7b5.jpg',
+  ciudadSecretaPortal: '/assets/catalog/ciudad-secreta-portal.jpg',
 } as const;
 
 export const WALL_BUILDER_PHOTO_ASSETS = {

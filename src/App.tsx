@@ -23,8 +23,10 @@ import { WallBuilderView, type WallBuilderSeed } from './components/WallBuilderV
 import { ConfiguratorModal } from './components/ConfiguratorModal';
 import { CartDrawer } from './components/CartDrawer';
 import { PaymentModal } from './components/PaymentModal';
+import { HelpAssistant } from './components/HelpAssistant';
 import type {
   CartItem,
+  CustomerInfo,
   FinishId,
   PaymentMode,
   RoomEnvKey,
@@ -77,10 +79,17 @@ export default function App() {
   // Carrito persistente y Orden de Pago
   const [cart, setCart] = useState<CartItem[]>(initialPersistedCart.cart);
   const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cartShipping, setCartShipping] = useState<ShippingMode>(initialPersistedCart.shipping);
   const [cartPayment, setCartPayment] = useState<PaymentMode>(initialPersistedCart.payment);
   const [isGift, setIsGift] = useState<boolean>(initialPersistedCart.isGift);
   const [giftNote, setGiftNote] = useState<string>(initialPersistedCart.giftNote);
+  const [customerInfo, setCustomerInfo] = useState<CustomerInfo>({
+    name: '',
+    phone: '',
+    province: '',
+    city: '',
+  });
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [lastOrderCode, setLastOrderCode] = useState<string | null>(null);
   const [directOrderItems, setDirectOrderItems] = useState<CartItem[] | null>(null);
@@ -422,6 +431,24 @@ export default function App() {
     [configurator.artworkId, configurator.size, configurator.finish, handleSwitchTab],
   );
 
+  const handleOpenWallBuilderWithSize = useCallback(
+    (size: SizeKey, sampleArtworkId: string) => {
+      const art = CATALOG.find((item) => item.id === sampleArtworkId) || CATALOG[0];
+      setWallBuilderSeed({
+        artworks: [
+          {
+            artworkId: art.id,
+            size: getPreferredSizeForArtwork(art, size),
+            finish: 'algarrobo-paspartu',
+          },
+        ],
+        presetHint: 'single',
+      });
+      handleSwitchTab('arma-tu-pared');
+    },
+    [handleSwitchTab],
+  );
+
   const handleConsumeWallBuilderSeed = useCallback(() => {
     setWallBuilderSeed(null);
   }, []);
@@ -557,6 +584,7 @@ export default function App() {
         onSwitchTab={handleSwitchTab}
         onOpenCart={() => setCartOpen(true)}
         onBack={() => handleSwitchTab(previousTabRef.current)}
+        onMenuOpenChange={setMenuOpen}
       />
 
       <main id="app-content" className="min-h-screen">
@@ -602,7 +630,9 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'taller' && <TallerView onOpenConfigurator={openConfigurator} />}
+        {activeTab === 'taller' && (
+          <TallerView onOpenWallBuilderWithSize={handleOpenWallBuilderWithSize} />
+        )}
 
         {activeTab === 'sobre' && <SobreView onSwitchTab={handleSwitchTab} />}
       </main>
@@ -643,6 +673,9 @@ export default function App() {
         payment={cartPayment}
         isGift={isGift}
         giftNote={giftNote}
+        customer={customerInfo}
+        bannerMessage={cartOpen ? toastMessage : null}
+        onDismissBanner={() => setToastMessage(null)}
         onClose={() => setCartOpen(false)}
         onExploreWorks={() => {
           setCartOpen(false);
@@ -655,6 +688,7 @@ export default function App() {
         onSetPayment={setCartPayment}
         onToggleGift={setIsGift}
         onChangeGiftNote={setGiftNote}
+        onChangeCustomer={setCustomerInfo}
         onOpenPaymentModal={handleOpenOnlinePaymentModal}
       />
 
@@ -665,6 +699,7 @@ export default function App() {
         shipping={directOrderItems ? paymentModalShipping : cartShipping}
         payment={paymentModalMode}
         gift={!directOrderItems ? { isGift, note: giftNote } : undefined}
+        customer={!directOrderItems ? customerInfo : undefined}
         onSelectPayment={(mode) => {
           setPaymentModalMode(mode);
           if (!directOrderItems) {
@@ -678,8 +713,20 @@ export default function App() {
         onCopyAlias={handleCopyAlias}
       />
 
-      {/* Notificación Toast Compacta */}
-      {toastMessage && (
+      <HelpAssistant
+        activeTab={activeTab}
+        hidden={
+          cartOpen ||
+          menuOpen ||
+          configurator.isOpen ||
+          paymentModalOpen ||
+          activeTab === 'arma-tu-pared'
+        }
+        onOpenWallBuilder={() => handleSwitchTab('arma-tu-pared')}
+      />
+
+      {/* Notificación Toast Compacta (oculta cuando el carrito está abierto para no tapar el primer producto) */}
+      {toastMessage && !cartOpen && (
         <button
           type="button"
           id="toast-msg"

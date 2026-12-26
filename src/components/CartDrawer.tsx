@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isLargeFormatSize } from '../data/shipping';
+import { SHIPPING_DESTINATIONS, isLargeFormatSize } from '../data/shipping';
 import {
   SET_DISCOUNT_PCT,
   buildOrderWhatsAppUrl,
@@ -7,7 +7,7 @@ import {
   calculateOuterDimensions,
   formatARS,
 } from '../utils/pricing';
-import type { CartItem, PaymentMode, ShippingMode } from '../types';
+import type { CartItem, CustomerInfo, PaymentMode, ShippingMode } from '../types';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -16,6 +16,9 @@ interface CartDrawerProps {
   payment: PaymentMode;
   isGift: boolean;
   giftNote: string;
+  customer: CustomerInfo;
+  bannerMessage?: string | null;
+  onDismissBanner?: () => void;
   onClose: () => void;
   onExploreWorks: () => void;
   onUpdateQty: (index: number, delta: number) => void;
@@ -25,6 +28,7 @@ interface CartDrawerProps {
   onSetPayment: (mode: PaymentMode) => void;
   onToggleGift: (value: boolean) => void;
   onChangeGiftNote: (note: string) => void;
+  onChangeCustomer: (next: CustomerInfo) => void;
   onOpenPaymentModal: () => void;
 }
 
@@ -62,6 +66,9 @@ export function CartDrawer({
   payment,
   isGift,
   giftNote,
+  customer,
+  bannerMessage,
+  onDismissBanner,
   onClose,
   onExploreWorks,
   onUpdateQty,
@@ -71,10 +78,14 @@ export function CartDrawer({
   onSetPayment,
   onToggleGift,
   onChangeGiftNote,
+  onChangeCustomer,
   onOpenPaymentModal,
 }: CartDrawerProps) {
+  const [customerError, setCustomerError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
+    setCustomerError(null);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -83,6 +94,24 @@ export function CartDrawer({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const handleConfirmClick = () => {
+    const missing: string[] = [];
+    if (!customer.name.trim()) missing.push('nombre');
+    if (!customer.phone.trim()) missing.push('WhatsApp / teléfono');
+    if (!customer.province.trim()) missing.push(shipping === 'exterior' ? 'país' : 'provincia');
+    if (!customer.city.trim()) missing.push('localidad');
+
+    if (missing.length > 0) {
+      setCustomerError(`Completá tu ${missing.join(', ')} para generar la orden.`);
+      const targetEl = document.getElementById('cart-customer-section');
+      targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    setCustomerError(null);
+    onOpenPaymentModal();
+  };
 
   const {
     subtotal,
@@ -102,10 +131,17 @@ export function CartDrawer({
   const exteriorSetDiscount = isExterior && qualifiesForSet ? subtotal - exteriorTotal : 0;
   const finalDisplayTotal = isExterior ? exteriorTotal : total;
   const installmentAmount = Math.round(total / 3);
-  const whatsappUrl = buildOrderWhatsAppUrl(cart, shipping, payment, null, {
-    isGift,
-    note: giftNote,
-  });
+  const whatsappUrl = buildOrderWhatsAppUrl(
+    cart,
+    shipping,
+    payment,
+    null,
+    {
+      isGift,
+      note: giftNote,
+    },
+    customer,
+  );
 
   return (
     <div
@@ -141,7 +177,32 @@ export function CartDrawer({
           </button>
         </div>
 
-        {/* Único scroll fluido: primero todas las obras completas, debajo envío, pago, regalo y desglose */}
+        {/* Confirmación en línea debajo del encabezado (nunca tapa el primer producto) */}
+        {bannerMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="cart-inline-toast"
+            className="shrink-0 px-5 sm:px-6 py-2 bg-[#181816] text-alabaster text-xs font-medium flex items-center justify-between gap-2"
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-amber-200 shrink-0" />
+              <span className="truncate">{bannerMessage}</span>
+            </span>
+            {onDismissBanner && (
+              <button
+                type="button"
+                onClick={onDismissBanner}
+                aria-label="Cerrar aviso"
+                className="text-alabaster/75 hover:text-white text-sm leading-none px-1 cursor-pointer shrink-0"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Único scroll fluido: primero todas las obras completas, debajo envío, pago, datos, regalo y desglose */}
         <div
           id="cart-items-container"
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
@@ -205,7 +266,7 @@ export function CartDrawer({
                           </p>
                         );
                       })()}
-                      <p className="text-xs sm:text-sm text-muted line-clamp-1">{item.finishName}</p>
+                      <p className="text-xs sm:text-sm text-muted leading-snug">{item.finishName}</p>
 
                       <div className="flex items-center justify-between mt-2.5">
                         <div className="inline-flex items-center border border-hairline rounded-full overflow-hidden">
@@ -285,13 +346,26 @@ export function CartDrawer({
                       </button>
                     </div>
                   ) : (
-                    <p className="text-xs sm:text-sm text-muted mt-1.5 leading-snug">
-                      {isExterior
-                        ? 'Envío internacional en tubo protector de alta resistencia (formato Lámina sola para enmarcar en destino).'
-                        : cart.some((item) => isLargeFormatSize(item.size) && item.finish !== 'lamina-tubo')
-                          ? 'Incluye gran formato (50×70 o 60×80 cm): entrega completa con vidrio en Santiago del Estero; al resto del país se despacha armado en algarrobo sin vidrio (para evitar roturas) o por transporte especial a coordinar.'
-                          : 'Envío completo a toda Argentina: cuadro armado con vidrio protector y embalaje rígido anti-impacto, o entrega local en Santiago del Estero.'}
-                    </p>
+                    <div className="mt-2 space-y-2">
+                      <p className="text-xs sm:text-sm text-muted leading-snug">
+                        {isExterior
+                          ? 'Envío internacional en tubo protector de alta resistencia (formato Lámina sola para enmarcar en destino).'
+                          : cart.some((item) => isLargeFormatSize(item.size) && item.finish !== 'lamina-tubo')
+                            ? 'Incluye gran formato (50×70 o 60×80 cm): entrega completa con vidrio en Santiago del Estero; al resto del país se despacha armado en algarrobo sin vidrio (para evitar roturas) o por transporte especial a coordinar.'
+                            : 'Envío completo a toda Argentina: cuadro armado con vidrio protector y embalaje rígido anti-impacto, o entrega local en Santiago del Estero.'}
+                      </p>
+                      {!isExterior && (
+                        <div
+                          data-testid="cart-shipping-zones"
+                          className="rounded-lg border border-hairline bg-white/75 px-3 py-2 text-[11.5px] sm:text-xs text-muted space-y-1 leading-snug"
+                        >
+                          <p className="font-semibold text-ink">Referencia de envío por zona:</p>
+                          <p>• <strong className="font-medium text-ink">Sgo. del Estero (Capital / La Banda):</strong> sin costo.</p>
+                          <p>• <strong className="font-medium text-ink">NOA, Centro y Litoral:</strong> costo según medida y localidad (se confirma antes de despachar).</p>
+                          <p>• <strong className="font-medium text-ink">Patagonia e interior remoto:</strong> correo o transporte asegurado según bulto (embalaje rígido incluido).</p>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -325,13 +399,122 @@ export function CartDrawer({
                         onClick={() => onSetPayment('mercadopago')}
                         className={
                           payment === 'mercadopago'
-                            ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo cursor-pointer'
-                            : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline hover:bg-linen cursor-pointer'
+                            ? 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-algarrobo text-alabaster border border-algarrobo cursor-pointer leading-tight'
+                            : 'py-2.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-alabaster text-ink border border-hairline hover:bg-linen cursor-pointer leading-tight'
                         }
                       >
                         3 Cuotas sin interés
                       </button>
                     </div>
+                  )}
+                  {!isExterior && (
+                    <div className="mt-2 space-y-1.5">
+                      {payment === 'mercadopago' && (
+                        <p className="text-[11.5px] sm:text-xs text-muted leading-snug">
+                          Las 3 cuotas sin interés se abonan mediante un <strong className="font-medium text-ink">link oficial de Mercado Pago</strong> que te enviamos por WhatsApp al confirmar la orden.
+                        </p>
+                      )}
+                      <p
+                        data-testid="cart-discount-rule-note"
+                        className="text-[11.5px] sm:text-xs text-muted leading-snug"
+                      >
+                        <strong className="font-medium text-ink">Descuentos no acumulables:</strong> 10% OFF por transferencia o 10% OFF por conjunto (desde 2 obras); se aplica un único beneficio.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Datos básicos del comprador */}
+                <div
+                  id="cart-customer-section"
+                  data-testid="cart-customer-section"
+                  className="pt-2 border-t border-hairline/70 space-y-2"
+                >
+                  <span className="text-xs uppercase tracking-[0.14em] text-muted font-semibold block">
+                    Tus datos para la orden
+                  </span>
+                  <div className="grid grid-cols-1 gap-2">
+                    <input
+                      type="text"
+                      data-testid="cart-customer-name"
+                      aria-label="Nombre y apellido"
+                      placeholder="Nombre y apellido"
+                      value={customer.name}
+                      onChange={(e) => {
+                        setCustomerError(null);
+                        onChangeCustomer({ ...customer, name: e.target.value });
+                      }}
+                      className="w-full h-10 px-3 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:border-algarrobo transition-colors"
+                    />
+                    <input
+                      type="tel"
+                      data-testid="cart-customer-phone"
+                      aria-label="WhatsApp o teléfono"
+                      placeholder="WhatsApp / teléfono"
+                      value={customer.phone}
+                      onChange={(e) => {
+                        setCustomerError(null);
+                        onChangeCustomer({ ...customer, phone: e.target.value });
+                      }}
+                      className="w-full h-10 px-3 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:border-algarrobo transition-colors"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      {isExterior ? (
+                        <input
+                          type="text"
+                          data-testid="cart-customer-province"
+                          aria-label="País"
+                          placeholder="País"
+                          value={customer.province}
+                          onChange={(e) => {
+                            setCustomerError(null);
+                            onChangeCustomer({ ...customer, province: e.target.value });
+                          }}
+                          className="w-full h-10 px-3 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:border-algarrobo transition-colors"
+                        />
+                      ) : (
+                        <select
+                          data-testid="cart-customer-province"
+                          aria-label="Provincia"
+                          value={customer.province}
+                          onChange={(e) => {
+                            setCustomerError(null);
+                            onChangeCustomer({ ...customer, province: e.target.value });
+                          }}
+                          className={`w-full h-10 px-2.5 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm focus:outline-none focus:border-algarrobo transition-colors ${
+                            customer.province ? 'text-ink' : 'text-muted'
+                          }`}
+                        >
+                          <option value="">Provincia</option>
+                          {SHIPPING_DESTINATIONS.filter((d) => d.zone !== 'exterior').map((dest) => (
+                            <option key={dest.id} value={dest.label}>
+                              {dest.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <input
+                        type="text"
+                        data-testid="cart-customer-city"
+                        aria-label="Localidad o ciudad"
+                        placeholder="Localidad"
+                        value={customer.city}
+                        onChange={(e) => {
+                          setCustomerError(null);
+                          onChangeCustomer({ ...customer, city: e.target.value });
+                        }}
+                        className="w-full h-10 px-3 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:border-algarrobo transition-colors"
+                      />
+                    </div>
+                  </div>
+                  {customerError && (
+                    <p
+                      role="alert"
+                      data-testid="cart-customer-error"
+                      className="text-xs font-medium text-red-700 leading-snug"
+                    >
+                      {customerError}
+                    </p>
                   )}
                 </div>
 
@@ -362,7 +545,7 @@ export function CartDrawer({
                         value={giftNote}
                         onChange={(e) => onChangeGiftNote(e.target.value)}
                         maxLength={140}
-                        placeholder="Escribí la dedicatoria (opcional, máx. 140 caracteres)..."
+                        placeholder="Dedicatoria opcional (máx. 140)"
                         className="w-full h-10 px-3 rounded-lg border border-hairline bg-alabaster text-xs sm:text-sm text-ink placeholder:text-muted/75 focus:outline-none focus:border-algarrobo transition-colors"
                       />
                     </div>
@@ -452,7 +635,7 @@ export function CartDrawer({
                 </span>
                 {!isExterior && payment === 'mercadopago' ? (
                   <p className="text-[11px] sm:text-xs text-algarrobo font-medium leading-tight mt-0.5 truncate">
-                    3 cuotas sin interés de {formatARS(installmentAmount)}
+                    3 cuotas de {formatARS(installmentAmount)} · link MP por WhatsApp
                   </p>
                 ) : !isExterior && discount > 0 ? (
                   <p className="text-[11px] sm:text-xs text-algarrobo font-medium leading-tight mt-0.5 truncate">
@@ -469,7 +652,7 @@ export function CartDrawer({
 
             <button
               type="button"
-              onClick={onOpenPaymentModal}
+              onClick={handleConfirmClick}
               className="w-full h-11 px-4 rounded-full bg-ink text-alabaster text-sm font-semibold hover:bg-algarrobo transition-colors shadow-xs cursor-pointer"
             >
               Continuar / Confirmar pedido

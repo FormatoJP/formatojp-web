@@ -65,7 +65,7 @@ export function ShippingSummaryBlocks({
             Garantía de embalaje seguro
           </p>
           <p className="text-sm text-muted leading-relaxed">
-            Embalaje rígido con esquineros y doble protección. Si llega con algún daño, enviá una foto dentro de las 48 hs y lo reponemos sin cargo.
+            Embalaje rígido con esquineros y doble protección. Si llega con algún daño, enviá una foto dentro de las 72 hs y lo reponemos sin cargo.
           </p>
         </div>
       </div>
@@ -121,7 +121,7 @@ export function ShippingSummaryBlocks({
             Garantía de embalaje seguro
           </p>
           <p className="text-[15px] text-muted font-normal leading-relaxed">
-            Embalaje rígido con esquineros y doble protección. Si llega con algún daño, enviá una foto dentro de las 48 hs y lo reponemos sin cargo.
+            Embalaje rígido con esquineros y doble protección. Si llega con algún daño, enviá una foto dentro de las 72 hs y lo reponemos sin cargo.
           </p>
         </div>
         <span className="text-sm text-algarrobo font-semibold whitespace-nowrap shrink-0 sm:pt-0.5">
