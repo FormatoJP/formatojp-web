@@ -24,7 +24,7 @@ import {
   getEditionInfoForSize,
   isSizeAvailableForArtwork,
 } from '../utils/pricing';
-import { SIMULATOR_ROOM_SCENES } from '../data/editorialAssets';
+import { SIMULATOR_ROOM_SCENES, resolveArtworkImageUrl } from '../data/editorialAssets';
 import { ArtworkLocationMap } from './ArtworkLocationMap';
 import type { Artwork, FinishId, RoomEnvKey, SizeKey, TabKey } from '../types';
 
@@ -136,8 +136,8 @@ export function ConfiguratorModal({
   const [showSoloPhoto, setShowSoloPhoto] = useState<boolean>(false);
 
   const art = CATALOG.find((item) => item.id === artworkId) || CATALOG[0];
-  const primaryImgUrl = art.pureImage || art.images[1] || art.image;
-  const fallbackImgUrl = art.image || art.images[0] || primaryImgUrl;
+  const primaryImgUrl = resolveArtworkImageUrl(art.pureImage || art.images[1] || art.image);
+  const fallbackImgUrl = resolveArtworkImageUrl(art.image || art.images[0] || primaryImgUrl);
   const activeImgSrc = useFallbackImg ? fallbackImgUrl : primaryImgUrl;
 
   const similarWorks = useMemo(
@@ -1408,7 +1408,7 @@ export function ConfiguratorModal({
                         onClick={() => onSelectArtwork?.(item.id)}
                         className="group w-full text-left space-y-2 cursor-pointer"
                       >
-                        <SimilarCardImage src={item.image} alt={item.title} />
+                        <SimilarCardImage src={resolveArtworkImageUrl(item.image)} alt={item.title} />
                         <div className="space-y-0.5 px-0.5">
                           <p className="font-serif font-medium text-base sm:text-lg text-ink group-hover:text-algarrobo transition-colors leading-tight tracking-normal line-clamp-1">
                             {item.title}

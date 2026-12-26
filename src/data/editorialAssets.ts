@@ -12,7 +12,20 @@ import roomPasilloGaleriaImg from '../assets/images/room_pasillo_galeria_1797632
 import roomEscaleraImg from '../assets/images/room_escalera_arquitectonica_1797632597999.jpg';
 import roomLivingClaro4x3Img from '../assets/images/room_living_claro_1796916924565.jpg';
 import roomDormitorio4x3Img from '../assets/images/room_dormitorio_1796916928005.jpg';
+import ciudadSecretaPortalImg from '../assets/images/ciudad_secreta_puente_portal.jpg';
+import locomotora9090RoomImg from '../assets/images/locomotora_9090_room_v2.jpg';
+import locomotora9090PureImg from '../assets/images/locomotora_9090_pure_v2.jpg';
 import type { RoomEnvKey } from '../types';
+
+const BUNDLED_CATALOG_IMAGE_MAP: Record<string, string> = {
+  '/assets/catalog/locomotora-9090-room.jpg': locomotora9090RoomImg,
+  '/assets/catalog/locomotora-9090-pure.jpg': locomotora9090PureImg,
+  '/assets/catalog/ciudad-secreta-portal.jpg': ciudadSecretaPortalImg,
+};
+
+export function resolveArtworkImageUrl(url: string): string {
+  return BUNDLED_CATALOG_IMAGE_MAP[url] ?? url;
+}
 
 export type WallSampleSceneId =
   | 'living-claro'
@@ -139,7 +152,7 @@ export const EDITORIAL_ASSETS = {
   tallerAlgarroboCraft: tallerAlgarroboCraftImg,
   marcoDorsoSellado: marcoDorsoSelladoImg,
   autorRetratoSantiago: autorRetratoSantiagoImg,
-  ciudadSecretaPortal: '/assets/catalog/ciudad-secreta-portal.jpg',
+  ciudadSecretaPortal: ciudadSecretaPortalImg,
 } as const;
 
 export const WALL_BUILDER_PHOTO_ASSETS = {

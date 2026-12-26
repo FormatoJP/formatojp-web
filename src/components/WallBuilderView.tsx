@@ -6,7 +6,7 @@ import {
   SIZE_PRICES,
   WHATSAPP_NUMBER,
 } from '../data/catalog';
-import { WALL_BUILDER_PHOTO_ASSETS } from '../data/editorialAssets';
+import { WALL_BUILDER_PHOTO_ASSETS, resolveArtworkImageUrl } from '../data/editorialAssets';
 import {
   SET_DISCOUNT_PCT,
   calculateItemPrice,
@@ -3644,7 +3644,7 @@ export function WallBuilderView({
         {/* Fila 1: Miniatura cuadrada + título + exterior + precio (+ cerrar en móvil para volver a plantillas) */}
         <div className="flex items-center gap-2.5">
           <img
-            src={pf.artwork.pureImage || pf.artwork.image}
+            src={resolveArtworkImageUrl(pf.artwork.pureImage || pf.artwork.image)}
             alt={pf.artwork.title}
             className="w-11 h-11 rounded-lg object-cover border border-black/10 shrink-0"
           />
@@ -4316,7 +4316,7 @@ export function WallBuilderView({
                       }`}
                     >
                       <img
-                        src={itemPf.artwork.pureImage || itemPf.artwork.image}
+                        src={resolveArtworkImageUrl(itemPf.artwork.pureImage || itemPf.artwork.image)}
                         alt={itemPf.artwork.title}
                         className="w-7 h-9 rounded object-cover border border-hairline shrink-0"
                       />
@@ -4531,8 +4531,9 @@ export function WallBuilderView({
           const matPx =
             matCm > 0 ? Math.max(2.5, Math.min(20, matCm * scalePxPerCm)) : 0;
 
-          const imgSrc =
-            pf.artwork.pureImage || pf.artwork.images[1] || pf.artwork.image;
+          const imgSrc = resolveArtworkImageUrl(
+            pf.artwork.pureImage || pf.artwork.images[1] || pf.artwork.image,
+          );
 
           return (
             <div
@@ -5259,7 +5260,7 @@ export function WallBuilderView({
                       >
                         <div className="aspect-[4/3] w-full bg-linen overflow-hidden relative animate-pulse">
                           <img
-                            src={art.pureImage || art.image}
+                            src={resolveArtworkImageUrl(art.pureImage || art.image)}
                             alt={art.title}
                             loading="lazy"
                             onLoad={(e) => {

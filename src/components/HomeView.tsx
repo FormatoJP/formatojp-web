@@ -6,7 +6,7 @@ import {
   HERO_IMAGE_URL,
   HERO_JPG_URL,
 } from '../data/catalog';
-import { EDITORIAL_ASSETS } from '../data/editorialAssets';
+import { EDITORIAL_ASSETS, resolveArtworkImageUrl } from '../data/editorialAssets';
 import { CraftLayerShowcase } from './CraftLayerShowcase';
 import { getArtworkCardPricingMeta } from '../utils/pricing';
 import type { TabKey } from '../types';
@@ -197,8 +197,10 @@ export function HomeView({
           className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8"
         >
           {FEATURED_ARTWORKS.map((art) => {
-            const mockupImgUrl = art.image || art.images[0];
-            const pureImgUrl = art.pureImage || art.images[1] || mockupImgUrl;
+            const mockupImgUrl = resolveArtworkImageUrl(art.image || art.images[0]);
+            const pureImgUrl = resolveArtworkImageUrl(
+              art.pureImage || art.images[1] || mockupImgUrl,
+            );
             const showPurePhoto = (cardSlides[art.id] || 0) === 1;
             const isTopTenMockup = (art.seriesIndex ?? 99) < 10;
             const pricingMeta = getArtworkCardPricingMeta(art);
@@ -465,7 +467,7 @@ export function HomeView({
                   {item.artwork && (
                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-linen border border-hairline shrink-0">
                       <img
-                        src={item.artwork.image || item.artwork.images[0]}
+                        src={resolveArtworkImageUrl(item.artwork.image || item.artwork.images[0])}
                         width={128}
                         height={128}
                         alt={`${item.artwork.title} — fotografía documental de ${item.artwork.location}, enmarcada a mano en algarrobo por Formato JP`}

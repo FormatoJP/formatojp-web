@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getArtworkCardPricingMeta } from '../utils/pricing';
+import { resolveArtworkImageUrl } from '../data/editorialAssets';
 import type { Artwork } from '../types';
 
 interface ArtworkCardProps {
@@ -15,8 +16,10 @@ export function ArtworkCard({
   onSetSlide,
   onOpenConfigurator,
 }: ArtworkCardProps) {
-  const mockupImgUrl = artwork.image || artwork.images[0];
-  const pureImgUrl = artwork.pureImage || artwork.images[1] || mockupImgUrl;
+  const mockupImgUrl = resolveArtworkImageUrl(artwork.image || artwork.images[0]);
+  const pureImgUrl = resolveArtworkImageUrl(
+    artwork.pureImage || artwork.images[1] || mockupImgUrl,
+  );
   const isTopTenMockup = (artwork.seriesIndex ?? 99) < 10;
   const pricingMeta = getArtworkCardPricingMeta(artwork);
 

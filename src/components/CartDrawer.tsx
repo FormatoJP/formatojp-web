@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SHIPPING_DESTINATIONS, isLargeFormatSize } from '../data/shipping';
+import { resolveArtworkImageUrl } from '../data/editorialAssets';
 import {
   SET_DISCOUNT_PCT,
   buildOrderWhatsAppUrl,
@@ -241,7 +242,7 @@ export function CartDrawer({
                     key={`${item.artworkId}-${item.size}-${item.finish}`}
                     className="p-3.5 rounded-xl bg-white border border-hairline flex gap-3.5"
                   >
-                    <CartThumbnail src={item.image} alt={item.title} />
+                    <CartThumbnail src={resolveArtworkImageUrl(item.image)} alt={item.title} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <h4 className="font-serif font-medium text-lg text-ink leading-tight truncate">
